@@ -58,7 +58,7 @@
 
   Un error de Zod se convierte en `BAD_USER_INPUT` con el primer mensaje en castellano.
 - **Rationale**: la constitución exige Zod en los resolvers y mensajes que no repitan la
-  entrada (FR-008). Los mensajes de Zod son fijos ("El texto puede tener hasta 100
+  entrada (FR-008). Los mensajes de Zod son fijos ("El texto de búsqueda puede tener hasta 100
   caracteres") y no incluyen el valor.
 - **Nota sobre `tipo` inválido**: si viene como variable, Apollo 4 responde `BAD_USER_INPUT`
   por el error de coerción de variables. Si viene escrito en la query, responde

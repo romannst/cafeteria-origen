@@ -49,7 +49,7 @@ mensajes de error no repiten la entrada
 | Principio | Cumple | Cómo |
 |---|---|---|
 | I. Tipado estricto | ✅ | Tipos de resolver generados con un mapper `Producto: ProductoConPrecio`; `enumValues` para `TipoProducto` |
-| II. Spec → test rojo → verde | ✅ | 22 CA, cada uno con su test nombrado `CA-n:` (ver tasks.md); `spec:` ya commiteado |
+| II. Spec → test rojo → verde | ✅ | 23 CA, cada uno con su test nombrado `CA-n:` (ver tasks.md); `spec:` ya commiteado |
 | III. Otra puerta al mismo dominio | ✅ | El resolver solo valida y llama a `catalogo.listar` / `catalogo.obtener`; `precio` sale de `calcularPrecio()` |
 | IV. Seguridad sin regresiones | ✅ | Fallas 1–4: `tipo` y `origen` como `$n` y el texto fuera del SQL. Fallas 5–7: sin eco de filtros y front con `textContent` |
 | V. Errores con extensions.code | ✅ | Zod → `BAD_USER_INPUT`; producto inexistente → `null` (no es error) |
@@ -155,7 +155,7 @@ src/
 
 tests/
 ├── unit/catalogo.filtros.test.ts      # normalizarTexto, coincideTexto, Zod
-├── resolvers/producto.test.ts         # executeOperation: CA-1..16, 22
+├── resolvers/producto.test.ts         # executeOperation: CA-1..16, 22, 23
 ├── integracion/catalogo.http.test.ts  # 200 + errors, un solo POST
 └── seguridad/catalogo.seguridad.test.ts  # CA-17..21 (migrado de seguridad.test.ts)
 ```

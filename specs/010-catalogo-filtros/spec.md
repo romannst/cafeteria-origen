@@ -100,6 +100,9 @@ funciona sin esto.
 3. **CA-16** — **Dado** un identificador con formato inválido (por ejemplo `abc` o
    `1 OR 1=1`), **Cuando** se consulta, **Entonces** la respuesta es "nada", no un error, y la
    respuesta no repite el texto recibido.
+4. **CA-23** — **Dado** un producto dado de baja por el administrador, **Cuando** se consulta
+   su identificador, **Entonces** se recibe el producto, marcado como inactivo (el carrito y
+   los pedidos viejos lo siguen nombrando).
 
 ---
 
@@ -167,7 +170,8 @@ cada filtro y se verifica el resultado.
 - **FR-005**: Los valores de los filtros MUST tratarse siempre como datos literales: ningún
   valor puede modificar el criterio de búsqueda.
 - **FR-006**: La consulta por identificador MUST devolver "nada", sin error, cuando el
-  producto no existe o el identificador tiene un formato inválido.
+  producto no existe o el identificador tiene un formato inválido. Si el producto existe,
+  MUST devolverlo aunque esté dado de baja, indicando que está inactivo (CA-23).
 - **FR-007**: El sistema MUST rechazar con un error de datos inválidos (`BAD_USER_INPUT`) y un
   mensaje en castellano: un tipo inexistente, un precio máximo negativo o no entero y un texto
   de más de 100 caracteres.
@@ -182,8 +186,8 @@ cada filtro y se verifica el resultado.
 - **Producto**: identificador, tipo (expreso, filtrado o pastelería), nombre, descripción,
   tamaño (solo cafés), gramos de café (solo cafés), origen (solo cafés), precio final y si está
   activo.
-- **Origen (variedad)**: nombre (Brasil, Colombia, Etiopía), descripción de su perfil de sabor
-  y precio por gramo.
+- **Origen (variedad)**: nombre (Brasil, Colombia, Etiopía) y descripción de su perfil de
+  sabor. El precio por gramo es un dato de cada producto de café, no del origen.
 - **Filtro del catálogo**: tipo, origen, texto y precio máximo; todos opcionales.
 
 ## Success Criteria *(mandatory)*

@@ -29,7 +29,7 @@ implementación va en otro commit (`feat:`). El agente no modifica los tests en 
 
 - [ ] T003 Agregar el fragmento de [contracts/catalogo.graphql](contracts/catalogo.graphql) a `src/graphql/schema.graphql`
 - [ ] T004 Configurar en `codegen.ts` el mapper `Producto: ../tipos#ProductoConPrecio` y `enumValues` de `TipoProducto` (research R2, R3); correr `npm run codegen`
-- [ ] T005 [P] Crear `tests/helpers/catalogo.ts` con los ids y precios de referencia de [data-model.md](data-model.md)
+- [ ] T005 [P] Crear `tests/helpers/catalogo.ts` con los ids y los 20 precios de la tabla "Los 20 precios" de [data-model.md](data-model.md)
 - [ ] T006 Commit `spec: esquema del catálogo` (solo SDL y codegen, sin resolvers)
 
 **Checkpoint**: el esquema compila; las queries existen pero no tienen resolver.
@@ -44,7 +44,7 @@ implementación va en otro commit (`feat:`). El agente no modifica los tests en 
 
 ### Tests (rojo)
 
-- [ ] T007 [P] [US1] `tests/resolvers/producto.test.ts`: CA-1 (20 productos activos), CA-2 (expreso mediano Colombia = 7360, muffin = 2500), CA-3 (café con variedad `{nombre, descripcion}`, `tamanio`, `gramosCafe`), CA-4 (un producto con `activo=false` no aparece)
+- [ ] T007 [P] [US1] `tests/resolvers/producto.test.ts`: CA-1 (20 productos activos), CA-2 y SC-002 (los 20 precios contra la tabla de `tests/helpers/catalogo.ts`, entre ellos 7360, 5020, 9200 y 2500), CA-3 (café con variedad `{nombre, descripcion}`, `tamanio`, `gramosCafe`), CA-4 (un producto con `activo=false` no aparece)
 - [ ] T008 [P] [US1] Migrar a `tests/resolvers/producto.test.ts` las aserciones de listado de `tests/productos.test.ts` del TP4
 - [ ] T009 [P] [US1] `tests/integracion/catalogo.http.test.ts`: `POST /graphql` con la query `Productos` → HTTP 200, `data.productos` con 20 elementos
 - [ ] T010 [US1] Correr `npm test -- catalogo`: tienen que fallar. Commit `test: menú con precios (rojo)`
@@ -66,13 +66,13 @@ implementación va en otro commit (`feat:`). El agente no modifica los tests en 
 ### Tests (rojo)
 
 - [ ] T014 [P] [US2] `tests/unit/catalogo.filtros.test.ts`: `normalizarTexto` ("Etiopía" → "etiopia"), coincidencia en nombre y descripción, `precioMax` inclusivo
-- [ ] T015 [P] [US2] `tests/resolvers/producto.test.ts`: CA-5 (expreso: 9), CA-6 (pastelería: 2), CA-7 (Colombia: 6), CA-8 ("muffin"), CA-9 (texto en la descripción), CA-10 (`precioMax` 3000 → solo el muffin), CA-11 (borde inclusivo), CA-12 (filtros combinados), CA-13 (sin resultados → `[]`, sin error), CA-22 ("etiopia" → 6)
+- [ ] T015 [P] [US2] `tests/resolvers/producto.test.ts`: CA-5 (expreso: 9), CA-6 (pastelería: 2), CA-7 (Colombia: 6), CA-8 ("muffin"), CA-9 (texto en la descripción), CA-10 (`precioMax` 3000 → solo el muffin), CA-11 (borde inclusivo), CA-12 (filtros combinados), CA-13 (sin resultados → `[]`, sin error), CA-22 ("etiopia" → 6); casos borde: "MUFFIN" encuentra el muffin, `precioMax: 0` → `[]`, origen "Perú" → `[]`, texto de solo espacios → los 20
 - [ ] T016 [US2] Commit `test: filtros del menú (rojo)`
 
 ### Implementación (verde)
 
 - [ ] T017 [US2] `src/services/catalogo.service.ts`: `FiltrosCatalogo { tipo, origen, texto, precioMax }`; `tipo` y `origen` en SQL con `$n`; quitar el `ILIKE` de `q`; `texto` y `precioMax` en memoria después de `calcularPrecio()`; exportar `normalizarTexto` (research R1)
-- [ ] T018 [US2] `src/graphql/validacion/catalogo.ts`: `FiltroProductosSchema` (Zod) con los mensajes fijos del plan
+- [ ] T018 [US2] `src/graphql/validacion/catalogo.ts`: `FiltroProductosSchema` (Zod) según [data-model.md](data-model.md): `FiltroProductos.texto` (trim, ≤ 100), `FiltroProductos.origen` (trim, ≤ 40) y `FiltroProductos.precioMax` (entero ≥ 0), con los mensajes fijos del plan
 - [ ] T019 [US2] `Query.productos` valida el filtro y llama a `catalogo.listar(filtro)`
 - [ ] T020 [US2] Tests en verde. Commit `feat: filtros del menú (verde)`
 
@@ -86,7 +86,7 @@ implementación va en otro commit (`feat:`). El agente no modifica los tests en 
 
 ### Tests (rojo)
 
-- [ ] T021 [P] [US4] `tests/seguridad/catalogo.seguridad.test.ts`: CA-17 (texto `' OR '1'='1` → `[]`, sin error de SQL), CA-18 (origen `Colombia' OR '1'='1` → ningún producto de otro origen; extra: `'; DROP TABLE productos;--` → `[]` y la tabla sigue), CA-19 (texto con `<script>` → la respuesta no lo repite), CA-20 (`precioMax: -1` → `BAD_USER_INPUT`, mensaje sin la entrada), CA-21 (texto de 101 caracteres → `BAD_USER_INPUT`)
+- [ ] T021 [P] [US4] `tests/seguridad/catalogo.seguridad.test.ts`: CA-17 (texto `' OR '1'='1` → `[]`, sin error de SQL), CA-18 (origen `Colombia' OR '1'='1` → ningún producto de otro origen; extra: `'; DROP TABLE productos;--` → `[]` y la tabla sigue), CA-19 (texto con `<script>` → la respuesta no lo repite), CA-20 (`precioMax: -1` → `BAD_USER_INPUT`, mensaje sin la entrada), CA-21 (texto de 101 caracteres → `BAD_USER_INPUT`); FR-007: `tipo` fuera del enum enviado como variable → `BAD_USER_INPUT`
 - [ ] T022 [P] [US4] Migrar las pruebas de inyección SQL de catálogo de `tests/seguridad.test.ts` (líneas 173-258) a ese archivo, contra GraphQL
 - [ ] T023 [US4] Commit `test: seguridad del catálogo (rojo)` (los que ya pasen por T017–T019 se anotan en el mensaje del commit)
 
@@ -102,7 +102,7 @@ implementación va en otro commit (`feat:`). El agente no modifica los tests en 
 
 ### Tests (rojo)
 
-- [ ] T025 [P] [US3] `tests/resolvers/producto.test.ts`: CA-14 (id 5 → 7360), CA-15 (id 9999 → `null`, sin `errors`), CA-16 (`abc` y `-1` → `null`)
+- [ ] T025 [P] [US3] `tests/resolvers/producto.test.ts`: CA-14 (id 5 → 7360), CA-15 (id `99999` → `null`, sin `errors`), CA-16 (`abc` y `1 OR 1=1` → `null`, y el cuerpo de la respuesta no contiene la entrada), CA-23 (un producto con `activo=false` → se devuelve con `activo: false`)
 - [ ] T026 [US3] Migrar el resto de `tests/productos.test.ts` (detalle y 404 → `null`). Commit `test: producto por id (rojo)`
 
 ### Implementación (verde)
@@ -115,10 +115,12 @@ implementación va en otro commit (`feat:`). El agente no modifica los tests en 
 
 **Goal**: el sitio usa GraphQL con un solo `fetch` (SC-001).
 
-- [ ] T028 [P] `src/public/js/graphql.js` según [contracts/cliente-graphql.md](contracts/cliente-graphql.md) (`Origen.consultar`, `Origen.ErrorGraphQL`, código `RED`)
+- [X] T027a [P] `tests/unit/graphql-cliente.test.ts`: tests del cliente común según el contrato (rojo). Commit `test:` en `roman-strizzi/graphql-cliente`
+- [X] T028 [P] `src/public/js/graphql.js` según [contracts/cliente-graphql.md](contracts/cliente-graphql.md) (`Origen.consultar`, `Origen.ErrorGraphQL`, código `RED`)
 - [ ] T029 `src/public/index.html`: cargar `graphql.js` antes de `app.js`; chips `data-tipo` con `EXPRESO`/`FILTRADO`/`PASTELERIA`
 - [ ] T030 `src/public/js/app.js`: `OP_PRODUCTOS`; `cargarProductos()` con `Origen.consultar`; select → `origen`, buscador → `texto`; errores con `textContent` sin tocar el carrito ni los filtros
-- [ ] T031 Verificación manual del [quickstart.md](quickstart.md) (pasos 1–5). Si hay E2E de Persona 1, agregar uno del menú filtrado
+- [ ] T031 Verificación manual del [quickstart.md](quickstart.md) (pasos 1–5)
+- [ ] T031a E2E con Playwright (cuando lo deje Persona 1): el menú filtrado; con el servidor fallando, el error se muestra y el carrito y los filtros se conservan (FR-010, SC-004)
 - [ ] T032 Commit `feat: sitio con el catálogo en GraphQL`
 
 ---
@@ -126,6 +128,7 @@ implementación va en otro commit (`feat:`). El agente no modifica los tests en 
 ## Phase 8: Polish
 
 - [ ] T033 Eliminar `src/routes/productos.routes.ts`, su montaje en `src/app.ts` y `tests/productos.test.ts` (ya migrado), y justificarlo en el PR
+- [ ] T033a [P] Migrar `tests/unit/graphql-cliente.test.ts` de `node:test` a Vitest cuando lo instale Persona 1 (constitución, Restricciones técnicas)
 - [ ] T034 [P] Ejemplos de `productos` y `producto` en el README (sección de la API)
 - [ ] T035 `npm test`, `npm run test:seguridad` y `npm run check:security` en verde. Commit `refactor: limpia el catálogo REST`
 - [ ] T036 PR a `main` con los CA cubiertos; revisa Persona 1
