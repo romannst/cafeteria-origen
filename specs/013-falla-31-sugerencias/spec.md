@@ -95,8 +95,8 @@ se corrija y se cubra con un test.
 - Una consulta con varios errores de tipeo a la vez no sugiere nada en ninguno de sus errores.
 - Un nombre que coincide exactamente con uno existente no se ve afectado: funciona igual en
   los dos modos.
-- Lo que no esté explícitamente en modo producción ni en modo prueba se trata como
-  producción (ante la duda, no se revela nada).
+- Solo el modo desarrollo muestra sugerencias. En producción, en prueba y en cualquier modo no
+  definido se ocultan (ante la duda, no se revela nada).
 - La protección no depende de qué operación se pidió: vale también para las operaciones que
   agregan otros integrantes.
 
@@ -108,7 +108,8 @@ se corrija y se cubra con un test.
   operaciones, datos, argumentos o valores existentes.
 - **FR-002**: En producción, una consulta con nombres inexistentes MUST seguir rechazándose
   con un mensaje que indique que la consulta es inválida.
-- **FR-003**: Fuera de producción (desarrollo), las sugerencias MAY mantenerse.
+- **FR-003**: Solo en desarrollo las sugerencias MAY mantenerse; en prueba se ocultan igual
+  que en producción.
 - **FR-004**: Si el modo de ejecución no está definido, el sistema MUST comportarse como en
   producción.
 - **FR-005**: La protección MUST aplicarse a todas las operaciones del sistema, no solo a las
@@ -124,8 +125,8 @@ se corrija y se cubra con un test.
 
 - **SC-001**: En producción, 0 de las consultas mal escritas de la batería devuelven un nombre
   real del esquema en sus mensajes.
-- **SC-002**: En desarrollo, el 100% de los errores de tipeo de un solo carácter muestra su
-  sugerencia.
+- **SC-002**: En desarrollo, las consultas mal escritas de la batería (por ejemplo
+  `productoss`) muestran su sugerencia.
 - **SC-003**: La falla 31 queda documentada y cubierta por al menos un test que corre en la
   batería de seguridad.
 
@@ -137,4 +138,5 @@ se corrija y se cubra con un test.
 - El formato general de los errores lo define Persona 1. Esta spec solo exige que en
   producción no haya sugerencias, sin cambiar el resto del formato.
 - "Producción" es el modo en que corre la aplicación con Docker Compose; "prueba" es el modo
-  en que corren los tests y los E2E.
+  en que corren los tests y los E2E; "desarrollo" es el modo en que cada integrante corre la
+  aplicación en su máquina.
