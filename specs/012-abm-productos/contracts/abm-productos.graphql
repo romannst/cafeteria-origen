@@ -1,0 +1,43 @@
+# Fragmento SDL de 012-abm-productos (Persona 2).
+# No está en el esquema de referencia del enunciado: se agrega y se documenta en el README.
+# Usa TipoProducto y Producto de 010-catalogo-filtros.
+
+input ProductoNuevo {
+  nombre: String!          # 1–80 caracteres, único (se guarda con trim)
+  tipo: TipoProducto!
+  descripcion: String      # hasta 300 caracteres; ausente → ""
+  origen: String           # Brasil | Colombia | Etiopía. Obligatorio en café, prohibido en pastelería
+  tamanio: String          # 1–40 caracteres. Obligatorio en café, prohibido en pastelería
+  gramosCafe: Int          # 1–100. Obligatorio en café, prohibido en pastelería
+  precioBase: Int!         # 0–1.000.000
+  precioPorGramo: Int      # 0–1.000.000. Obligatorio en café; en pastelería, ausente o 0
+}
+
+input CambiosProducto {
+  # Todos opcionales. Ausente = se conserva. null en origen/tamanio/gramosCafe = se borra.
+  nombre: String
+  tipo: TipoProducto
+  descripcion: String
+  origen: String
+  tamanio: String
+  gramosCafe: Int
+  precioBase: Int
+  precioPorGramo: Int
+  activo: Boolean          # true reactiva un producto dado de baja
+}
+
+extend type Mutation {
+  "Alta de producto. Solo ADMIN."
+  crearProducto(datos: ProductoNuevo!): Producto!
+  "Modificación parcial. Solo ADMIN."
+  actualizarProducto(id: ID!, cambios: CambiosProducto!): Producto!
+  "Baja lógica (activo = false). Idempotente. Solo ADMIN."
+  eliminarProducto(id: ID!): Producto!
+}
+
+# Errores (extensions.code), en este orden:
+#   UNAUTHENTICATED  sin sesión
+#   FORBIDDEN        rol distinto de admin (antes de buscar el producto)
+#   NOT_FOUND        id inexistente o inválido (actualizar / eliminar)
+#   BAD_USER_INPUT   dato fuera de rango | incoherente con el tipo | nombre repetido
+#                    | tipo fuera del enum (coerción de GraphQL)
