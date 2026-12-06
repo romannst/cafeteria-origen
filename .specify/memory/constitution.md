@@ -10,6 +10,9 @@ Sync Impact Report
 - Secciones eliminadas: ninguna
 - TODO: el grupo aprueba esta constitución en un PR (Persona 1 la cruza con AGENTS.md).
   Al aprobarla se pasa a 1.0.0 y se quita este comentario.
+- TODO: acordar en esa revisión si la estructura admite las carpetas `src/graphql/validacion/`
+  y `src/graphql/seguridad/` y más de un archivo de resolvers por tipo (`producto.abm.ts`),
+  como proponen los planes 010, 012 y 013 (hallazgo F7 de /speckit-analyze).
 -->
 # Constitución de Cafetería Origen GraphQL
 
