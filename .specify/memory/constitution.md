@@ -1,50 +1,123 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+<!--
+Sync Impact Report
+- Versión: plantilla → 0.1.0 (borrador inicial, pendiente de aprobación del grupo)
+- Principios agregados: I. Tipado estricto de punta a punta; II. Especificación antes que código,
+  test antes que implementación (NO NEGOCIABLE); III. GraphQL es otra puerta al mismo dominio;
+  IV. Seguridad sin regresiones; V. Errores con extensions.code
+- Secciones agregadas: Restricciones técnicas; Flujo de trabajo del equipo
+- Secciones eliminadas: ninguna
+- TODO: el grupo aprueba esta constitución en un PR (Persona 1 la cruza con AGENTS.md).
+  Al aprobarla se pasa a 1.0.0 y se quita este comentario.
+-->
+# Constitución de Cafetería Origen GraphQL
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Tipado estricto de punta a punta
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+- Todo el código TypeScript usa `"strict": true`. Está prohibido `any`, también en resolvers,
+  loaders y tests.
+- El esquema SDL (`src/graphql/schema.graphql`) es la única fuente de verdad del contrato. Los
+  tipos de los resolvers se generan con GraphQL Code Generator (`npm run codegen`) y nunca se
+  escriben a mano.
+- Lo que llega del cliente se valida en ejecución: el tipo de TypeScript no garantiza la forma
+  de los datos.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+Razón: el TP integra TypeScript y POO (TP1) y exige un esquema tipado de punta a punta.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### II. Especificación antes que código, test antes que implementación (NO NEGOCIABLE)
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+- Cada funcionalidad (F1 a F10) y cada falla nueva (25 a 32) tiene su carpeta en `specs/` y se
+  aprueba en un PR, revisado por otro integrante, antes de pedir código al agente.
+- Los criterios de aceptación se numeran `CA-1`, `CA-2`… en formato Dado / Cuando / Entonces.
+  Cada criterio tiene al menos un test, y el nombre del test empieza con su CA
+  (por ejemplo `CA-3: rechaza cantidad 0 con BAD_USER_INPUT`).
+- Orden de commits por funcionalidad: `spec: <f>` → `test: <f> (rojo)` → `feat: <f> (verde)` →
+  `refactor: <f>` si hace falta. El commit en rojo tiene que fallar por la conducta pendiente,
+  no por un error de compilación o de configuración.
+- El agente MUST NOT modificar un test para que pase. Si un test está mal, primero se corrige la
+  especificación en un commit propio, y después el test.
+- Los commits generados por el agente llevan su trailer `Co-Authored-By`.
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+Razón: la rúbrica de agentes asigna 60 de 100 puntos a SDD y TDD trazables.
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### III. GraphQL es otra puerta al mismo dominio
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+- Se conservan la base de datos, `services/` y las reglas de negocio del TP4
+  (`calcularPrecio()`, totales, transiciones de estado).
+- Los resolvers son delgados: validan la entrada con Zod, controlan el rol y llaman a
+  `services/`. La lógica de negocio MUST NOT moverse a los resolvers.
+- Ni la API ni el front recalculan precios: `precio` sale siempre de `calcularPrecio()`.
+- Toda la API vive en `POST /graphql`. Las únicas rutas REST que quedan son
+  `POST /api/admin/imagenes` y `GET /api/salud`.
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+Razón: es la arquitectura que pide el enunciado y evita duplicar reglas entre capas.
+
+### IV. Seguridad sin regresiones
+
+- Ninguna de las 24 correcciones del TP4 se puede reabrir. Las fallas 25 a 32 se previenen
+  desde el primer commit.
+- Todo SQL es parametrizado (`$1`, `$2`…). Nunca se concatena un valor del cliente.
+- La autorización se controla en cada resolver o con una directiva, y en cada campo sensible,
+  no solo en la query raíz ni en el front.
+- El front muestra todo dato del usuario o del servidor con `textContent`, nunca con
+  `innerHTML`. Las operaciones del front tienen nombre, son constantes, y los valores viajan
+  siempre en `variables`.
+- `npm run test:seguridad` y `npm run check:security` MUST quedar en verde en cada PR.
+
+Razón: el TP final exige conservar el TP4 y suma las fallas propias de GraphQL.
+
+### V. Errores con extensions.code
+
+- Los errores se comunican en `errors[]`, con un `message` en castellano apto para mostrarse al
+  cliente y un `extensions.code` de esta lista: `BAD_USER_INPUT`, `NOT_FOUND`,
+  `UNAUTHENTICATED`, `FORBIDDEN`, `TOO_MANY_REQUESTS`, `INTERNAL_SERVER_ERROR`.
+- Un error esperado MUST NOT terminar como `INTERNAL_SERVER_ERROR`. Un error de Zod se
+  convierte en `BAD_USER_INPUT` con un mensaje legible.
+- `INTERNAL_SERVER_ERROR` lleva un mensaje genérico, sin stack trace ni SQL.
+- Los tests de error verifican el `extensions.code`, no solo que haya un error.
+
+Razón: es el contrato de errores del enunciado y lo que el front usa para reaccionar.
+
+## Restricciones técnicas
+
+- Servidor: Apollo Server 4 (`@apollo/server`) con `expressMiddleware` sobre el Express del
+  TP4, y `graphql` 16. Las versiones se fijan en `package.json`.
+- Estructura: `src/graphql/schema.graphql`, `src/graphql/resolvers/` (un archivo por tipo),
+  `src/graphql/contexto.ts`, `src/graphql/loaders.ts` y `src/graphql/seguridad.ts`.
+- DataLoader por petición, nunca global.
+- Tests: Vitest para unidad, resolvers (`server.executeOperation`) e integración HTTP
+  (Supertest contra `POST /graphql`); Playwright para E2E. `npm test` corre sin Docker.
+- Con `NODE_ENV=test` existen las mutaciones `resetear` y `sembrar`; en producción no.
+- En producción: sin introspección, sin Sandbox y sin sugerencias de campos.
+- Front: un único módulo `public/js/graphql.js` expone `consultar(operacion, variables)` y es
+  el único archivo que hace `fetch`.
+- Docker: `docker compose up -d --build` levanta todo, con la base usando usuario propio y
+  contraseña.
+
+## Flujo de trabajo del equipo
+
+- Todos los artefactos (specs, planes, tareas, docs) se escriben en castellano.
+- Herramienta de SDD: Spec-Kit, para todo el TP. En `spec.md` no se nombra tecnología. El
+  fragmento SDL, los errores, los resolvers, los servicios, los loaders, Zod y los riesgos
+  van en `plan.md` y `contracts/`.
+- Numeración de `specs/NNN-nombre/` por rangos, para que las ramas en paralelo no choquen:
+  Persona 1 → 001–009, Persona 2 → 010–019, Persona 3 → 020–029, Persona 4 → 030–039,
+  Persona 5 → 040–049.
+- Una rama por funcionalidad, integrada a `main` con un PR revisado por otro integrante:
+  1 revisa a 2, 2 a 3, 3 a 4, 4 a 5 y 5 a 1. El revisor verifica criterios de aceptación,
+  permisos, pruebas y evidencia de rojo y verde.
+- Un test funcional del TP4 que se elimine se justifica en el PR.
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+- Esta constitución está por encima de cualquier otra práctica del repo. `AGENTS.md` la
+  resume para el agente y no la puede contradecir.
+- Para enmendarla: PR propio, aprobado por al menos otro integrante, con la versión
+  actualizada.
+- Versionado semántico: MAJOR si se quita o redefine un principio, MINOR si se agrega uno o
+  se amplía, PATCH si son aclaraciones.
+- Cada `plan.md` incluye un "Constitution Check". Si algo la viola, se justifica ahí o se
+  cambia el plan.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Version**: 0.1.0 | **Ratified**: TODO(RATIFICATION_DATE): fecha en que el grupo apruebe el PR | **Last Amended**: 2026-12-06
