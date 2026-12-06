@@ -90,7 +90,7 @@ Resena.creadaEn → fila.creado_en.toISOString()
 | Texto > 500 caracteres | `BAD_USER_INPUT` | CA-11 |
 | Puntaje 0 o 6 | `BAD_USER_INPUT` | CA-12 |
 | Puntaje 3.5 (variable) | `BAD_USER_INPUT` (coerción de GraphQL) | CA-13 |
-| Argumento `autor` | `GRAPHQL_VALIDATION_FAILED` (no existe) | CA-7 |
+| Argumento `autor` | No existe en el SDL; el test de CA-7 lo verifica sobre el esquema (el código lo pone la validación de GraphQL, no este resolver) | CA-7 |
 
 ### Front: `src/public/js/app.js` (reseñas) e `index.html`
 
@@ -101,8 +101,9 @@ Resena.creadaEn → fila.creado_en.toISOString()
   - Si sale bien: limpia el formulario y recarga la lista.
   - Si falla: muestra `err.message` con `textContent` y **no** hace `reset()` (CA-14).
   - Si `err.code === 'UNAUTHENTICATED'`: además muestra el link a `URL_LOGIN` (research R6).
-- `index.html`: se quita `#resena-autor`. `#resena-texto` pasa a `maxlength="500"` y se quita
-  el `minlength` de 3. El select pasa a llamarse `#resena-puntaje`.
+- `index.html`: se quita `#resena-autor`. `#resena-texto` queda **sin `maxlength`** (el navegador cuenta
+  unidades UTF-16 y cortaría en unos 250 emojis) y se quita el `minlength` de 3. El límite de
+  500 lo valida el servidor. El select pasa a llamarse `#resena-puntaje`.
 
 ### Riesgos de seguridad
 
@@ -142,7 +143,7 @@ src/
 ├── services/comentarios.service.ts   # listar filtra puntajes válidos
 ├── routes/comentarios.routes.ts      # SE ELIMINA (avisar a Persona 5: check-security.ts:212)
 └── public/
-    ├── index.html                # formulario sin autor; 1–500
+    ├── index.html                # formulario sin autor ni maxlength
     └── js/app.js                 # reseñas migradas
 
 tests/

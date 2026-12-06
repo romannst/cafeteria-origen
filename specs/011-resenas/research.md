@@ -6,7 +6,8 @@
   lo pasa a `comentarios.crear({ autor, texto, calificacion })`. La mutation no tiene argumento
   `autor`.
 - **Por qué**: FR-004 y FR-005 (aclaración del 2026-12-06). Si el SDL no tiene el argumento,
-  mandar `autor` da un error de validación de GraphQL antes de llegar al resolver (CA-7).
+  no hay forma de indicar otro autor: mandar `autor` lo rechaza la validación de GraphQL
+  antes de llegar al resolver. El test de CA-7 verifica el esquema y el autor guardado.
 - **Alternativas descartadas**: guardar el `usuario_id` y resolver el nombre en cada lectura.
   Exige cambiar la tabla y un DataLoader, y no lo pide ninguna CA. Se deja anotado para una
   versión futura.

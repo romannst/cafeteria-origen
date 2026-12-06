@@ -58,8 +58,9 @@ aparece primera en la lista, con el autor de la sesión.
 3. **CA-6** — **Dado** un cliente con sesión, **Cuando** publica un texto con caracteres
    especiales (`<b>`, comillas, emojis, acentos), **Entonces** se guarda exactamente igual a
    como lo escribió.
-4. **CA-7** — **Dado** un cliente con sesión, **Cuando** publica una reseña, **Entonces** el
-   autor es siempre el usuario de la sesión, aunque intente indicar otro nombre.
+4. **CA-7** — **Dado** un cliente con sesión, **Cuando** publica una reseña, **Entonces** la
+   operación no ofrece ninguna forma de indicar el autor y la reseña queda guardada con el
+   autor de la sesión.
 5. **CA-8** — **Dado** un usuario del personal (barista, mozo o admin) con sesión, **Cuando**
    publica una reseña válida, **Entonces** se publica igual que la de un cliente.
 6. **CA-15** — **Dado** un usuario con sesión cuyo nombre de login es `vale` y su nombre
@@ -102,13 +103,16 @@ verifica el error y que no se guardó nada.
 
 ### Edge Cases
 
-- El largo se mide en caracteres, no en bytes: un texto de 500 emojis es válido.
+- El largo se mide en caracteres, no en bytes: un texto de 500 emojis es válido. Se cuentan
+  caracteres Unicode (code points): un emoji compuesto, como una bandera o un emoji con tono de
+  piel, puede contar más de 1.
 - Los espacios al principio y al final no cuentan para decidir si el texto está vacío, pero el
   texto se guarda tal cual.
 - Si la sesión venció entre que se cargó la página y se envió la reseña, el resultado es el
   mismo que sin sesión (CA-9) y el sitio invita a iniciar sesión sin perder el texto.
 - Las reseñas que ya existían del TP4 (anónimas, con autor escrito a mano) se siguen mostrando
-  con el autor que tenían.
+  con el autor que tenían ("Cliente" si no tenían ninguno), salvo las que no tienen un puntaje
+  de 1 a 5, que no se muestran.
 
 ## Clarifications
 

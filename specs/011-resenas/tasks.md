@@ -48,12 +48,12 @@ description: "Tareas de 011-resenas"
 ### Tests (rojo)
 
 - [ ] T011 [P] [US2] `tests/unit/resena.validacion.test.ts`: 1 carácter válido, 500 válidos, 500 emojis válidos, 501 inválido, solo espacios inválido, puntaje 1 y 5 válidos
-- [ ] T012 [P] [US2] `tests/resolvers/resena.test.ts`: CA-4 (cliente publica y queda primera), CA-5 (1 y 500 caracteres), CA-6 (`<b>`, comillas, emojis y acentos se guardan iguales, sin `trim`), CA-7 (mandar `autor` → error de validación y no se guarda nada), CA-8 (mozo, barista y admin publican), CA-15 ("Valentina", la respuesta no contiene `vale`; con `nombre: ''` → "Cliente")
+- [ ] T012 [P] [US2] `tests/resolvers/resena.test.ts`: CA-4 (cliente publica y queda primera), CA-5 (1 y 500 caracteres), CA-6 (`<b>`, comillas, emojis y acentos se guardan iguales, sin `trim`), CA-7 (el SDL no tiene argumento `autor` en `crearResena`, se verifica sobre el esquema; la reseña guardada tiene el autor de la sesión), CA-8 (mozo, barista y admin publican), CA-15 ("Valentina", la respuesta no contiene `vale`; con `nombre: ''` → "Cliente")
 - [ ] T013 [US2] Commit `test: publicar reseñas (rojo)`
 
 ### Implementación (verde)
 
-- [ ] T014 [US2] `src/graphql/validacion/resena.ts`: `ResenaSchema` con los mensajes de [data-model.md](data-model.md)
+- [ ] T014 [US2] `src/graphql/validacion/resena.ts`: `ResenaSchema` según [data-model.md](data-model.md): `crearResena.texto` (trim ≥ 1, ≤ 500 code points) y `crearResena.puntaje` (entero 1..5), con sus mensajes
 - [ ] T015 [US2] `Mutation.crearResena`: sesión → Zod → `autor` desde la sesión → `comentarios.crear`. Commit `feat: publicar reseñas (verde)`
 
 ---
@@ -75,9 +75,10 @@ description: "Tareas de 011-resenas"
 
 ## Phase 6: Front
 
-- [ ] T021 `src/public/index.html`: quitar `#resena-autor`; `#resena-texto` con `maxlength="500"` y sin `minlength`; select `#resena-puntaje`
+- [ ] T021 `src/public/index.html`: quitar `#resena-autor`; `#resena-texto` **sin `maxlength`** (el navegador cuenta unidades UTF-16 y un emoji ocupa 2, así que cortaría en unos 250) y sin `minlength`: el límite de 500 lo valida el servidor y ante el error el formulario conserva el texto (FR-009); select `#resena-puntaje`
 - [ ] T022 `src/public/js/app.js`: `OP_RESENAS`, `OP_CREAR_RESENA`; `cargarReseñas()` y `enviarReseña()` con `Origen.consultar`; ante un error, mensaje con `textContent` sin `reset()` (CA-14, FR-009); con `UNAUTHENTICATED`, link a `URL_LOGIN`
 - [ ] T023 Verificación manual del [quickstart.md](quickstart.md) (pasos 1–4). Commit `feat: reseñas del sitio en GraphQL`
+- [ ] T023a E2E con Playwright (cuando lo deje Persona 1): con la lista vacía se ve "Todavía no hay reseñas" (CA-2); ante un error el formulario conserva el texto (CA-14, FR-009)
 
 ---
 
