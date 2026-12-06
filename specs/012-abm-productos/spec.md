@@ -40,9 +40,9 @@ que aparece en el menú con el precio calculado.
    un tipo inexistente o con un precio negativo, **Entonces** recibe un error de datos
    inválidos (`BAD_USER_INPUT`) con un mensaje que indica qué dato está mal.
 5. **CA-5** — **Dado** una sesión de admin, **Cuando** da de alta un café sin origen, sin
-   tamaño o sin gramos, **Entonces** recibe un error de datos inválidos (`BAD_USER_INPUT`).
+   tamaño, sin gramos o sin precio por gramo, **Entonces** recibe un error de datos inválidos (`BAD_USER_INPUT`).
 6. **CA-6** — **Dado** una sesión de admin, **Cuando** da de alta una pastelería indicando un
-   origen o gramos de café, **Entonces** recibe un error de datos inválidos (`BAD_USER_INPUT`).
+   origen, gramos de café o un precio por gramo mayor a $0, **Entonces** recibe un error de datos inválidos (`BAD_USER_INPUT`).
 
 ---
 
@@ -139,11 +139,12 @@ que no es admin.
   nombre, tipo, descripción y precio base; y, si es un café, también origen, tamaño, gramos
   de café y precio por gramo.
 - **FR-002**: El sistema MUST validar antes de guardar: nombre de 1 a 80 caracteres y único,
-  tipo de la lista (expreso, filtrado, pastelería), origen de la lista de orígenes, gramos
-  enteros entre 1 y 100, precios enteros entre 0 y 1.000.000 y descripción de hasta 300
+  tipo de la lista (expreso, filtrado, pastelería), origen de la lista de orígenes, tamaño
+  de 1 a 40 caracteres, gramos enteros entre 1 y 100, precios enteros entre 0 y 1.000.000 y descripción de hasta 300
   caracteres. Un dato inválido MUST responderse con un error de datos inválidos
   (`BAD_USER_INPUT`) y un mensaje en castellano que diga qué dato está mal.
-- **FR-003**: Un café MUST tener origen, tamaño y gramos; una pastelería MUST NOT tenerlos.
+- **FR-003**: Un café MUST tener origen, tamaño, gramos y precio por gramo; una pastelería
+  MUST NOT tener origen, tamaño ni gramos, y su precio por gramo es 0.
 - **FR-004**: El precio final de un producto creado o modificado MUST seguir calculándose con
   la regla de precios del negocio; el administrador carga los componentes, no el precio final.
 - **FR-005**: La modificación MUST cambiar solo los datos enviados y conservar el resto.

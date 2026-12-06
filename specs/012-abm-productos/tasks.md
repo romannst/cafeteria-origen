@@ -50,13 +50,13 @@ por ese control.
 ### Tests (rojo)
 
 - [ ] T010 [P] [US1] `tests/unit/producto.validacion.test.ts`: cada regla y cada mensaje de research R3; coherencia café/pastelería; nombre con `trim`
-- [ ] T011 [P] [US1] `tests/resolvers/producto.abm.test.ts`: CA-1 (alfajor, $1.800, activo y en `productos`), CA-2 (filtrado Jarra 40 g → $10.400), CA-3 (nombre repetido, también con espacios alrededor → `BAD_USER_INPUT`, no se crea), CA-4 (sin nombre, precio negativo → `BAD_USER_INPUT` con un mensaje que nombra el campo y no repite el valor; tipo fuera del enum → `BAD_USER_INPUT`), CA-5 (café sin origen, sin tamaño o sin gramos), CA-6 (pastelería con origen o gramos)
+- [ ] T011 [P] [US1] `tests/resolvers/producto.abm.test.ts`: CA-1 (alfajor, $1.800, activo y en `productos`), CA-2 (filtrado Jarra 40 g → $10.400), CA-3 (nombre repetido, también con espacios alrededor → `BAD_USER_INPUT`, no se crea), CA-4 (sin nombre, precio negativo → `BAD_USER_INPUT` con un mensaje que nombra el campo y no repite el valor; tipo fuera del enum → `BAD_USER_INPUT`), CA-5 (café sin origen, sin tamaño, sin gramos o sin precio por gramo), CA-6 (pastelería con origen, con gramos o con `precioPorGramo > 0`)
 - [ ] T012 [P] [US1] `tests/seguridad/producto.abm.seguridad.test.ts`: un nombre `'); DROP TABLE productos;--` se guarda literal; un nombre con `<script>` vuelve literal en `productos`
 - [ ] T013 [US1] Commit `test: alta de productos (rojo)`
 
 ### Implementación (verde)
 
-- [ ] T014 [US1] `src/graphql/validacion/producto.ts`: `ProductoSchema` con `superRefine` y `validarProducto()`
+- [ ] T014 [US1] `src/graphql/validacion/producto.ts`: `ProductoSchema` con `superRefine` y `validarProducto()`, según [data-model.md](data-model.md): `ProductoNuevo.nombre` (trim, 1–80), `ProductoNuevo.descripcion` (≤ 300), `ProductoNuevo.tamanio` (trim, 1–40), `ProductoNuevo.gramosCafe` (1–100), `ProductoNuevo.precioBase` y `ProductoNuevo.precioPorGramo` (0–1.000.000), más la tabla "Coherencia por tipo"
 - [ ] T015 [US1] `catalogo.crear(datos: DatosProductoValidos)` devuelve `ProductoConPrecio` (research R6); reemplazar `DatosProductoEntrada`
 - [ ] T016 [US1] `Mutation.crearProducto`: `aEntrada` → validar → `crear`; `23505` → `BAD_USER_INPUT`. Commit `feat: alta de productos (verde)`
 
