@@ -1,0 +1,45 @@
+# Fragmento SDL de 010-catalogo-filtros (Persona 2).
+# Se integra en src/graphql/schema.graphql. Respecto del esquema de referencia agrega
+# Producto.descripcion y Producto.activo (ver research.md, R3).
+
+enum TipoProducto {
+  EXPRESO      # valor interno: 'espresso'
+  FILTRADO     # valor interno: 'filtrado'
+  PASTELERIA   # valor interno: 'pasteleria'
+}
+
+type Variedad {
+  nombre: String!        # Brasil | Colombia | Etiopía
+  descripcion: String!   # perfil de sabor (NOTAS_ORIGEN)
+}
+
+type Producto {
+  id: ID!
+  tipo: TipoProducto!
+  nombre: String!
+  descripcion: String!
+  tamanio: String        # null en pastelería
+  gramosCafe: Int        # null en pastelería
+  variedad: Variedad     # null en pastelería
+  precio: Int!           # resultado de calcularPrecio(), en pesos
+  activo: Boolean!
+}
+
+input FiltroProductos {
+  tipo: TipoProducto
+  origen: String         # nombre de la variedad; hasta 40 caracteres
+  texto: String          # busca en nombre y descripción; hasta 100 caracteres; sin acentos
+  precioMax: Int         # entero >= 0; inclusivo; compara contra el precio final
+}
+
+type Query {
+  "Productos activos del menú. Pública."
+  productos(filtro: FiltroProductos): [Producto!]!
+  "Un producto por id (activo o no). null si no existe o si el id es inválido. Pública."
+  producto(id: ID!): Producto
+}
+
+# Errores (extensions.code):
+#   BAD_USER_INPUT  texto > 100 caracteres | origen > 40 | precioMax < 0
+#                   | tipo fuera del enum enviado como variable
+#   (producto inexistente NO es error: devuelve null)
