@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -31,9 +31,8 @@
 
 ## Notes
 
-- Queda 1 marca [NEEDS CLARIFICATION] (búsqueda sin acentos). Se resuelve con
-  `/speckit-clarify` antes de `/speckit-plan`.
+- La marca de la búsqueda sin acentos se resolvió el 2026-12-06: se ignoran (FR-004b, CA-22).
 - Los códigos `BAD_USER_INPUT` que aparecen en los CA no son un detalle de implementación:
   son las categorías de error del contrato que fija el enunciado, y los tests los verifican.
-- Los criterios se numeran CA-1 a CA-21 de forma global, para que cada test lleve su CA en
+- Los criterios se numeran CA-1 a CA-22 de forma global, para que cada test lleve su CA en
   el nombre (constitución, principio II).

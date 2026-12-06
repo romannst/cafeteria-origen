@@ -62,6 +62,10 @@ aparece primera en la lista, con el autor de la sesión.
    autor es siempre el usuario de la sesión, aunque intente indicar otro nombre.
 5. **CA-8** — **Dado** un usuario del personal (barista, mozo o admin) con sesión, **Cuando**
    publica una reseña válida, **Entonces** se publica igual que la de un cliente.
+6. **CA-15** — **Dado** un usuario con sesión cuyo nombre de login es `vale` y su nombre
+   visible es "Valentina", **Cuando** publica una reseña, **Entonces** el autor que ve
+   cualquier visitante es "Valentina" y la respuesta no contiene `vale`; si no tuviera nombre
+   visible, el autor sería "Cliente".
 
 ---
 
@@ -106,6 +110,14 @@ verifica el error y que no se guardó nada.
 - Las reseñas que ya existían del TP4 (anónimas, con autor escrito a mano) se siguen mostrando
   con el autor que tenían.
 
+## Clarifications
+
+### Session 2026-12-06
+
+- Q: ¿Qué se muestra como autor de una reseña nueva? → A: El nombre visible del usuario, o
+  "Cliente" si no tiene. No se muestra el nombre de login, para no ayudar a quien quiera
+  adivinar contraseñas (FR-005, CA-15).
+
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
@@ -117,10 +129,9 @@ verifica el error y que no se guardó nada.
   rechazar el intento sin sesión con un error de falta de sesión (`UNAUTHENTICATED`).
 - **FR-004**: El autor de una reseña nueva MUST ser el usuario de la sesión. El sistema MUST
   NOT aceptar un autor enviado por el cliente.
-- **FR-005**: El autor que se muestra públicamente MUST ser
-  [NEEDS CLARIFICATION: ¿el nombre visible del usuario (por ejemplo "Valentina") o su nombre
-  de usuario de login? Mostrar el nombre de login lo expone a quien quiera adivinar
-  contraseñas].
+- **FR-005**: El autor que se muestra públicamente MUST ser el nombre visible del usuario
+  (por ejemplo "Valentina"), o "Cliente" si no tiene uno. El sistema MUST NOT mostrar el
+  nombre de usuario de login.
 - **FR-006**: El texto MUST tener entre 1 y 500 caracteres y no estar formado solo por
   espacios; el puntaje MUST ser un entero entre 1 y 5. Si no, el sistema MUST responder con un
   error de datos inválidos (`BAD_USER_INPUT`) con un mensaje en castellano.

@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -31,7 +31,6 @@
 
 ## Notes
 
-- Queda 1 marca [NEEDS CLARIFICATION] (FR-005: qué nombre se muestra como autor). Se resuelve
-  con `/speckit-clarify` antes de `/speckit-plan`.
+- La marca de FR-005 se resolvió el 2026-12-06: el autor es el nombre visible (CA-15).
 - `UNAUTHENTICATED` y `BAD_USER_INPUT` son categorías de error del contrato del enunciado.
-- Criterios numerados CA-1 a CA-14.
+- Criterios numerados CA-1 a CA-15.

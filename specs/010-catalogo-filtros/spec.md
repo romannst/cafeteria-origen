@@ -76,6 +76,8 @@ los productos devueltos lo cumplen y que no falta ninguno que lo cumpla.
    ($4.640) y el filtrado mediano ($6.800) de Etiopía.
 9. **CA-13** — **Dado** el catálogo inicial, **Cuando** el cliente busca un texto que no
    coincide con ningún producto, **Entonces** recibe una lista vacía, sin error.
+10. **CA-22** — **Dado** el catálogo inicial, **Cuando** el cliente busca "etiopia" (sin
+    tilde y en minúsculas), **Entonces** recibe los 6 productos de Etiopía.
 
 ---
 
@@ -137,9 +139,15 @@ cada filtro y se verifica el resultado.
   buscar.
 - Un origen que no existe (por ejemplo "Perú") devuelve una lista vacía, sin error.
 - La búsqueda por texto no distingue mayúsculas de minúsculas ("MUFFIN" encuentra el muffin).
-- La búsqueda por texto [NEEDS CLARIFICATION: ¿tiene que ignorar los acentos, es decir que
-  "etiopia" encuentre "Etiopía"? Hoy el TP4 no los ignora].
+- La búsqueda por texto ignora los acentos: "etiopia" encuentra "Etiopía" (CA-22).
 - Un precio máximo de $0 devuelve una lista vacía, no un error.
+
+## Clarifications
+
+### Session 2026-12-06
+
+- Q: ¿La búsqueda por texto ignora los acentos? → A: Sí. En el celular casi nadie escribe
+  tildes; "etiopia" tiene que encontrar "Etiopía" (FR-004b, CA-22).
 
 ## Requirements *(mandatory)*
 
@@ -155,6 +163,7 @@ cada filtro y se verifica el resultado.
   Ninguna otra parte del sistema (incluido el sitio) MUST recalcularlo.
 - **FR-004**: El filtro de precio máximo MUST compararse contra ese precio final, y MUST ser
   inclusivo.
+- **FR-004b**: La búsqueda por texto MUST ignorar mayúsculas, minúsculas y acentos.
 - **FR-005**: Los valores de los filtros MUST tratarse siempre como datos literales: ningún
   valor puede modificar el criterio de búsqueda.
 - **FR-006**: La consulta por identificador MUST devolver "nada", sin error, cuando el
