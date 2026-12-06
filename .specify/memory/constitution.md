@@ -1,6 +1,8 @@
 <!--
 Sync Impact Report
-- Versión: plantilla → 0.1.0 (borrador inicial, pendiente de aprobación del grupo)
+- Versión: 0.1.0 → 0.1.1 (PATCH, aclaración): spec.md puede nombrar los códigos de error del
+  contrato (surgió de /speckit-analyze sobre las specs 010–013)
+- Versión anterior: plantilla → 0.1.0 (borrador inicial, pendiente de aprobación del grupo)
 - Principios agregados: I. Tipado estricto de punta a punta; II. Especificación antes que código,
   test antes que implementación (NO NEGOCIABLE); III. GraphQL es otra puerta al mismo dominio;
   IV. Seguridad sin regresiones; V. Errores con extensions.code
@@ -100,7 +102,9 @@ Razón: es el contrato de errores del enunciado y lo que el front usa para reacc
 - Todos los artefactos (specs, planes, tareas, docs) se escriben en castellano.
 - Herramienta de SDD: Spec-Kit, para todo el TP. En `spec.md` no se nombra tecnología. El
   fragmento SDL, los errores, los resolvers, los servicios, los loaders, Zod y los riesgos
-  van en `plan.md` y `contracts/`.
+  van en `plan.md` y `contracts/`. Excepción: los criterios de aceptación pueden nombrar los
+  códigos de error del contrato (`BAD_USER_INPUT`, `UNAUTHENTICATED`, `FORBIDDEN`,
+  `NOT_FOUND`…), porque el enunciado los pide en los CA y son lo que el cliente observa.
 - Numeración de `specs/NNN-nombre/` por rangos, para que las ramas en paralelo no choquen:
   Persona 1 → 001–009, Persona 2 → 010–019, Persona 3 → 020–029, Persona 4 → 030–039,
   Persona 5 → 040–049.
@@ -120,4 +124,4 @@ Razón: es el contrato de errores del enunciado y lo que el front usa para reacc
 - Cada `plan.md` incluye un "Constitution Check". Si algo la viola, se justifica ahí o se
   cambia el plan.
 
-**Version**: 0.1.0 | **Ratified**: TODO(RATIFICATION_DATE): fecha en que el grupo apruebe el PR | **Last Amended**: 2026-12-06
+**Version**: 0.1.1 | **Ratified**: TODO(RATIFICATION_DATE): fecha en que el grupo apruebe el PR | **Last Amended**: 2026-12-06
