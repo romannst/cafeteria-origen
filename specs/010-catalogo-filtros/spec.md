@@ -1,6 +1,6 @@
 # Feature Specification: Catálogo con filtros y precio del dominio
 
-**Feature Branch**: `010-catalogo-filtros`
+**Feature Branch**: `roman-strizzi/010-catalogo-filtros`
 
 **Created**: 2026-12-06
 

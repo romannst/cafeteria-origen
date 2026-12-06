@@ -1,6 +1,6 @@
 # Feature Specification: Reseñas de clientes con sesión
 
-**Feature Branch**: `011-resenas`
+**Feature Branch**: `roman-strizzi/011-resenas`
 
 **Created**: 2026-12-06
 

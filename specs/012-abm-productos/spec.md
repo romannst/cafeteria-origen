@@ -1,6 +1,6 @@
 # Feature Specification: Alta, baja y modificación de productos
 
-**Feature Branch**: `012-abm-productos`
+**Feature Branch**: `roman-strizzi/012-abm-productos`
 
 **Created**: 2026-12-06
 
