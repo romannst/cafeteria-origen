@@ -1,0 +1,251 @@
+
+> cafeteria-origen@1.0.0 test:seguridad
+> node --import tsx --test --test-concurrency=1 tests/seguridad.test.ts tests/seguridad-login.test.ts tests/seguridad-fuerza-bruta.test.ts
+
+TAP version 13
+# Subtest: Seguridad · Fuerza bruta
+    # Subtest: el login bloquea o limita los intentos repetidos
+    ok 1 - el login bloquea o limita los intentos repetidos
+      ---
+      duration_ms: 3709.969352
+      type: 'test'
+      ...
+    # Subtest: el login correcto sigue funcionando después de un bloqueo
+    ok 2 - el login correcto sigue funcionando después de un bloqueo
+      ---
+      duration_ms: 17.695308
+      type: 'test'
+      ...
+    1..2
+ok 1 - Seguridad · Fuerza bruta
+  ---
+  duration_ms: 4414.617424
+  type: 'suite'
+  ...
+# Subtest: Seguridad · Login
+    # Subtest: los mensajes de login son genéricos (sin enumeración de usuarios)
+    ok 1 - los mensajes de login son genéricos (sin enumeración de usuarios)
+      ---
+      duration_ms: 1300.006532
+      type: 'test'
+      ...
+    # Subtest: el login NO acepta el bypass con payload SQL
+    ok 2 - el login NO acepta el bypass con payload SQL
+      ---
+      duration_ms: 297.449774
+      type: 'test'
+      ...
+    # Subtest: el login NO acepta el payload que comenta la contraseña
+    ok 3 - el login NO acepta el payload que comenta la contraseña
+      ---
+      duration_ms: 292.310325
+      type: 'test'
+      ...
+    1..3
+ok 2 - Seguridad · Login
+  ---
+  duration_ms: 2446.813572
+  type: 'suite'
+  ...
+# Subtest: Seguridad · Inyección SQL
+    # Subtest: la búsqueda del catálogo NO se puede ampliar con SQL
+    ok 1 - la búsqueda del catálogo NO se puede ampliar con SQL
+      ---
+      duration_ms: 25.623658
+      type: 'test'
+      ...
+    # Subtest: el filtro por origen NO se puede ampliar con SQL
+    ok 2 - el filtro por origen NO se puede ampliar con SQL
+      ---
+      duration_ms: 8.702598
+      type: 'test'
+      ...
+    # Subtest: el filtro por mesa NO se puede ampliar con SQL
+    ok 3 - el filtro por mesa NO se puede ampliar con SQL
+      ---
+      duration_ms: 7.218127
+      type: 'test'
+      ...
+    # Subtest: el reporte por origen NO filtra otras tablas con UNION
+    ok 4 - el reporte por origen NO filtra otras tablas con UNION
+      ---
+      duration_ms: 6.24223
+      type: 'test'
+      ...
+    # Subtest: la aplicación NO se conecta con un superusuario de la base
+    ok 5 - la aplicación NO se conecta con un superusuario de la base
+      ---
+      duration_ms: 3.204783
+      type: 'test'
+      ...
+    1..5
+ok 3 - Seguridad · Inyección SQL
+  ---
+  duration_ms: 434.604121
+  type: 'suite'
+  ...
+# Subtest: Seguridad · Cross-Site Scripting
+    # Subtest: el servidor NO devuelve HTML sin escapar en los errores
+    ok 1 - el servidor NO devuelve HTML sin escapar en los errores
+      ---
+      duration_ms: 5.730321
+      type: 'test'
+      ...
+    # Subtest: el login NO devuelve HTML sin escapar en el mensaje de error
+    ok 2 - el login NO devuelve HTML sin escapar en el mensaje de error
+      ---
+      duration_ms: 332.972022
+      type: 'test'
+      ...
+    # Subtest: el cliente NO inserta datos con innerHTML
+    ok 3 - el cliente NO inserta datos con innerHTML
+      ---
+      duration_ms: 11.971198
+      type: 'test'
+      ...
+    1..3
+ok 4 - Seguridad · Cross-Site Scripting
+  ---
+  duration_ms: 381.823807
+  type: 'suite'
+  ...
+# Subtest: Seguridad · CSRF
+    # Subtest: existe un token anti-CSRF y las peticiones sin token se rechazan
+    ok 1 - existe un token anti-CSRF y las peticiones sin token se rechazan
+      ---
+      duration_ms: 919.420733
+      type: 'test'
+      ...
+    1..1
+ok 5 - Seguridad · CSRF
+  ---
+  duration_ms: 968.056934
+  type: 'suite'
+  ...
+# Subtest: Seguridad · Validación de entrada
+    # Subtest: no se aceptan cantidades negativas
+    ok 1 - no se aceptan cantidades negativas
+      ---
+      duration_ms: 11.712234
+      type: 'test'
+      ...
+    # Subtest: no se aceptan cantidades no numéricas
+    ok 2 - no se aceptan cantidades no numéricas
+      ---
+      duration_ms: 11.97234
+      type: 'test'
+      ...
+    # Subtest: no se aceptan reseñas sin límite de longitud
+    ok 3 - no se aceptan reseñas sin límite de longitud
+      ---
+      duration_ms: 11.118305
+      type: 'test'
+      ...
+    # Subtest: no se aceptan archivos ejecutables ni se escribe fuera de uploads
+    ok 4 - no se aceptan archivos ejecutables ni se escribe fuera de uploads
+      ---
+      duration_ms: 885.862455
+      type: 'test'
+      ...
+    1..4
+ok 6 - Seguridad · Validación de entrada
+  ---
+  duration_ms: 968.779859
+  type: 'suite'
+  ...
+# Subtest: Seguridad · Autenticación y sesiones
+    # Subtest: las contraseñas NO se guardan en texto plano
+    ok 1 - las contraseñas NO se guardan en texto plano
+      ---
+      duration_ms: 1.599241
+      type: 'test'
+      ...
+    # Subtest: la cookie de sesión lleva HttpOnly, Secure y SameSite
+    ok 2 - la cookie de sesión lleva HttpOnly, Secure y SameSite
+      ---
+      duration_ms: 874.905294
+      type: 'test'
+      ...
+    # Subtest: el identificador de sesión es aleatorio y no predecible
+    ok 3 - el identificador de sesión es aleatorio y no predecible
+      ---
+      duration_ms: 1459.29861
+      type: 'test'
+      ...
+    # Subtest: el logout invalida la sesión en el servidor
+    ok 4 - el logout invalida la sesión en el servidor
+      ---
+      duration_ms: 883.019435
+      type: 'test'
+      ...
+    # Subtest: un usuario sin rol admin NO puede entrar al panel
+    ok 5 - un usuario sin rol admin NO puede entrar al panel
+      ---
+      duration_ms: 882.495575
+      type: 'test'
+      ...
+    # Subtest: un usuario NO puede cambiar su propio rol a admin
+    ok 6 - un usuario NO puede cambiar su propio rol a admin
+      ---
+      duration_ms: 873.476877
+      type: 'test'
+      ...
+    1..6
+ok 7 - Seguridad · Autenticación y sesiones
+  ---
+  duration_ms: 5025.661258
+  type: 'suite'
+  ...
+# Subtest: Seguridad · Inyección de comandos
+    # Subtest: el endpoint de conexión NO ejecuta el comando inyectado
+    ok 1 - el endpoint de conexión NO ejecuta el comando inyectado
+      ---
+      duration_ms: 888.084978
+      type: 'test'
+      ...
+    # Subtest: el endpoint de conexión NO ejecuta un segundo comando encadenado
+    ok 2 - el endpoint de conexión NO ejecuta un segundo comando encadenado
+      ---
+      duration_ms: 880.326791
+      type: 'test'
+      ...
+    1..2
+ok 8 - Seguridad · Inyección de comandos
+  ---
+  duration_ms: 1808.614033
+  type: 'suite'
+  ...
+# Subtest: Seguridad · Configuración y exposición de información
+    # Subtest: el endpoint de diagnóstico NO expone secretos
+    ok 1 - el endpoint de diagnóstico NO expone secretos
+      ---
+      duration_ms: 4.83506
+      type: 'test'
+      ...
+    # Subtest: la API NO devuelve stack traces al cliente
+    ok 2 - la API NO devuelve stack traces al cliente
+      ---
+      duration_ms: 3.734804
+      type: 'test'
+      ...
+    # Subtest: el sitio envía cabeceras de seguridad
+    ok 3 - el sitio envía cabeceras de seguridad
+      ---
+      duration_ms: 7.005939
+      type: 'test'
+      ...
+    1..3
+ok 9 - Seguridad · Configuración y exposición de información
+  ---
+  duration_ms: 60.063431
+  type: 'suite'
+  ...
+1..9
+# tests 29
+# suites 9
+# pass 29
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 19032.783425
