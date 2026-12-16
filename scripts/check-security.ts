@@ -597,6 +597,16 @@ const CONTROLES: Control[] = [
     critico: true,
   },
   {
+    id: 'GQL-02',
+    categoria: 'GraphQL',
+    titulo: 'La introspección está desactivada en producción (falla 25)',
+    detalle: 'introspection: false cuando NODE_ENV=production y sin Sandbox ni Playground (landing page deshabilitada).',
+    tipo: 'presente',
+    archivos: ['src/graphql/servidor.ts'],
+    patron: /introspection\s*:\s*!\s*produccion/,
+    critico: true,
+  },
+  {
     id: 'GQL-03',
     categoria: 'GraphQL',
     titulo: 'Las respuestas de error no incluyen el stack trace',
