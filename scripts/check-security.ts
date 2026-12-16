@@ -583,6 +583,39 @@ const CONTROLES: Control[] = [
     patron: /^\s*USER\s+\w+/m,
     critico: false,
   },
+  // -------------------------------------------------------------------------
+  // 9. GRAPHQL (fallas 25 a 27 del TP final: plataforma y sesión)
+  // -------------------------------------------------------------------------
+  {
+    id: 'GQL-01',
+    categoria: 'GraphQL',
+    titulo: 'Apollo Server rechaza las peticiones que podrían venir de otro sitio (CSRF)',
+    detalle: 'Configurar csrfPrevention: true en new ApolloServer(...): exige Content-Type: application/json o un header propio.',
+    tipo: 'presente',
+    archivos: ['src/graphql/servidor.ts'],
+    patron: /csrfPrevention\s*:\s*true/,
+    critico: true,
+  },
+  {
+    id: 'GQL-03',
+    categoria: 'GraphQL',
+    titulo: 'Las respuestas de error no incluyen el stack trace',
+    detalle: 'includeStacktraceInErrorResponses: false y un formatError que oculta el detalle interno.',
+    tipo: 'presente',
+    archivos: ['src/graphql/servidor.ts'],
+    patron: /includeStacktraceInErrorResponses\s*:\s*false/,
+    critico: true,
+  },
+  {
+    id: 'GQL-07',
+    categoria: 'GraphQL',
+    titulo: 'Las reglas de seguridad están conectadas al servidor',
+    detalle: 'servidor.ts tiene que pasar reglasDeSeguridad() (profundidad y alias) a validationRules.',
+    tipo: 'presente',
+    archivos: ['src/graphql/servidor.ts'],
+    patron: /validationRules\s*:[^,]*reglasDeSeguridad\s*\(/,
+    critico: true,
+  },
 ];
 
 /* ============================== evaluación ============================== */
