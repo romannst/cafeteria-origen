@@ -90,9 +90,40 @@ export function reglaLimiteProfundidad(_max: number = MAX_PROFUNDIDAD): Validati
   return (): ASTVisitor => ({});
 }
 
-/** Falla 26: PENDIENTE (esqueleto, ciclo 4). Todavía no rechaza nada. */
-export function reglaLimiteAlias(_max: number = MAX_ALIAS): ValidationRule {
-  return (): ASTVisitor => ({});
+/** Falla 26: rechaza operaciones con más de `max` alias (cada alias repite un campo). */
+export function reglaLimiteAlias(max: number = MAX_ALIAS): ValidationRule {
+  return (contexto: ValidationContext): ASTVisitor => ({
+    OperationDefinition(operacion) {
+      const fragmentosContados = new Set<string>();
+
+      const contar = (seleccion: SelectionSetNode): number => {
+        let total = 0;
+        for (const nodo of seleccion.selections) {
+          if (nodo.kind === Kind.FIELD) {
+            if (nodo.alias) total += 1;
+            if (nodo.selectionSet) total += contar(nodo.selectionSet);
+          } else if (nodo.kind === Kind.INLINE_FRAGMENT) {
+            total += contar(nodo.selectionSet);
+          } else if (!fragmentosContados.has(nodo.name.value)) {
+            fragmentosContados.add(nodo.name.value);
+            const fragmento = contexto.getFragment(nodo.name.value);
+            if (fragmento) total += contar(fragmento.selectionSet);
+          }
+        }
+        return total;
+      };
+
+      const alias = contar(operacion.selectionSet);
+      if (alias > max) {
+        contexto.reportError(
+          new GraphQLError(`La operación usa ${alias} alias y el máximo es ${max}.`, {
+            nodes: [operacion],
+            extensions: { code: 'TOO_MANY_REQUESTS' },
+          })
+        );
+      }
+    },
+  });
 }
 
 /** Reglas de validación que se agregan a las estándar de GraphQL. */
