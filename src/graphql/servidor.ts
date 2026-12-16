@@ -2,6 +2,7 @@
  * Apollo Server 4 montado sobre el Express del TP4 (`POST /graphql`).
  *
  * Configuración de seguridad:
+ *  - introspection: false en producción y sin explorador (falla 25).
  *  - csrfPrevention: exige Content-Type application/json o un header propio (falla 8).
  *  - includeStacktraceInErrorResponses: false + formatearError (fallas 21-22).
  *  - validationRules: límites de profundidad y de alias (fallas 26-27).
@@ -12,6 +13,7 @@ import path from 'node:path';
 
 import { ApolloServer } from '@apollo/server';
 import { expressMiddleware } from '@apollo/server/express4';
+import { ApolloServerPluginLandingPageDisabled } from '@apollo/server/plugin/disabled';
 import type { RequestHandler } from 'express';
 import type { ValidationRule } from 'graphql';
 
@@ -31,13 +33,17 @@ export function cargarEsquema(): string {
 }
 
 export function crearServidorApollo(opciones: OpcionesServidor = {}): ApolloServer<Contexto> {
+  const produccion = opciones.produccion ?? process.env.NODE_ENV === 'production';
+
   return new ApolloServer<Contexto>({
     typeDefs: cargarEsquema(),
     resolvers,
+    introspection: !produccion,
     csrfPrevention: true,
     includeStacktraceInErrorResponses: false,
     validationRules: opciones.reglas ?? reglasDeSeguridad(),
     formatError: formatearError,
+    plugins: produccion ? [ApolloServerPluginLandingPageDisabled()] : [],
   });
 }
 
