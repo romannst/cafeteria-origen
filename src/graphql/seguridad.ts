@@ -85,9 +85,62 @@ export function formatearError(formateado: GraphQLFormattedError, error: unknown
 
 /* ------------------------- límites de la operación ------------------------ */
 
-/** Falla 27: PENDIENTE (esqueleto, ciclo 5). Todavía no rechaza nada. */
-export function reglaLimiteProfundidad(_max: number = MAX_PROFUNDIDAD): ValidationRule {
-  return (): ASTVisitor => ({});
+/**
+ * Altura máxima de un conjunto de selección. Los campos de introspección
+ * (`__typename`, `__schema`) no cuentan: la introspección se controla aparte
+ * (falla 25). Cada fragmento se mide una sola vez (memo), así un documento
+ * con fragmentos encadenados no hace crecer el costo de esta regla.
+ */
+function crearMedidor(contexto: ValidationContext) {
+  const memo = new Map<string, number>();
+
+  function alturaDeFragmento(fragmento: FragmentDefinitionNode): number {
+    const conocido = memo.get(fragmento.name.value);
+    if (conocido !== undefined) return conocido;
+    memo.set(fragmento.name.value, 0); // un ciclo no suma niveles (otra regla lo rechaza)
+    const altura = altura_(fragmento.selectionSet);
+    memo.set(fragmento.name.value, altura);
+    return altura;
+  }
+
+  function altura_(seleccion: SelectionSetNode): number {
+    let maximo = 0;
+    for (const nodo of seleccion.selections) {
+      if (nodo.kind === Kind.FIELD) {
+        if (nodo.name.value.startsWith('__')) continue;
+        const hijos = nodo.selectionSet ? altura_(nodo.selectionSet) : 0;
+        maximo = Math.max(maximo, 1 + hijos);
+      } else if (nodo.kind === Kind.INLINE_FRAGMENT) {
+        maximo = Math.max(maximo, altura_(nodo.selectionSet));
+      } else {
+        const fragmento = contexto.getFragment(nodo.name.value);
+        if (fragmento) maximo = Math.max(maximo, alturaDeFragmento(fragmento));
+      }
+    }
+    return maximo;
+  }
+
+  return altura_;
+}
+
+/** Falla 27: rechaza operaciones con más de `max` niveles de anidación. */
+export function reglaLimiteProfundidad(max: number = MAX_PROFUNDIDAD): ValidationRule {
+  return (contexto: ValidationContext): ASTVisitor => {
+    const medir = crearMedidor(contexto);
+    return {
+      OperationDefinition(operacion) {
+        const profundidad = medir(operacion.selectionSet);
+        if (profundidad > max) {
+          contexto.reportError(
+            new GraphQLError(
+              `La consulta tiene ${profundidad} niveles de profundidad y el máximo es ${max}.`,
+              { nodes: [operacion], extensions: { code: 'TOO_MANY_REQUESTS' } }
+            )
+          );
+        }
+      },
+    };
+  };
 }
 
 /** Falla 26: rechaza operaciones con más de `max` alias (cada alias repite un campo). */
