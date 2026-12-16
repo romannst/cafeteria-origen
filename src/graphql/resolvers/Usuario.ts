@@ -1,4 +1,16 @@
-import type { UsuarioResolvers } from '../generated/tipos';
+import type { Rol as RolGraphQL, UsuarioResolvers } from '../generated/tipos';
+import type { Rol } from '../../tipos';
 
-/** ESQUELETO: el ciclo 2 traduce id y rol. */
-export const Usuario: UsuarioResolvers = {};
+/** La base guarda el rol en minúscula; el esquema lo expone como enum. */
+const ROL_A_ENUM: Record<Rol, RolGraphQL> = {
+  admin: 'ADMIN',
+  barista: 'BARISTA',
+  mozo: 'MOZO',
+  cliente: 'CLIENTE',
+};
+
+export const Usuario: UsuarioResolvers = {
+  id: (usuario) => String(usuario.id),
+  usuario: (usuario) => usuario.username,
+  rol: (usuario) => ROL_A_ENUM[usuario.rol],
+};

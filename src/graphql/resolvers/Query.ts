@@ -1,6 +1,7 @@
 import type { QueryResolvers } from '../generated/tipos';
 
-/** ESQUELETO: el ciclo 2 devuelve el usuario de la sesión. */
 export const Query: QueryResolvers = {
-  yo: () => null,
+  // --- Persona 1: sesión ---------------------------------------------------
+  /** El usuario de la sesión actual o null (nunca error: un visitante es válido). */
+  yo: (_padre, _args, ctx) => ctx.usuario,
 };

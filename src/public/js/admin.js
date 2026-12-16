@@ -6,6 +6,14 @@
 
   var API = '/api';
   var usuario = null;
+
+  // Operaciones GraphQL de la sesión: constantes con nombre; los valores del
+  // usuario viajan sólo en `variables` (nunca concatenados en el texto).
+  var OP_LOGIN =
+    'mutation Login($usuario: String!, $contrasena: String!) {' +
+    ' login(usuario: $usuario, contrasena: $contrasena) { id usuario rol } }';
+  var OP_LOGOUT = 'mutation Logout { logout }';
+  var OP_YO = 'query Yo { yo { id usuario rol } }';
   var productosCache = {};
 
   function $(sel) { return document.querySelector(sel); }
@@ -124,25 +132,25 @@
     var caja = $('#login-feedback');
     caja.className = 'form-feedback';
 
-    postJSON('/auth/login', {
-      username: $('#login-usuario').value,
-      password: $('#login-password').value,
-    }).then(function (resp) {
-      if (!resp.ok) {
-        feedback(caja, 'No pudimos iniciar sesión: ' + (resp.data.error || 'error desconocido'), false);
-        return;
-      }
-      usuario = resp.data.usuario;
+    window.consultar(OP_LOGIN, {
+      usuario: $('#login-usuario').value,
+      contrasena: $('#login-password').value,
+    }).then(function (datos) {
+      usuario = datos.login;
       mostrarPanel();
+    }, function (error) {
+      feedback(caja, 'No pudimos iniciar sesión: ' + error.message, false);
     });
   }
 
   function cerrarSesion() {
-    postJSON('/auth/logout', {}).then(function () {
+    window.consultar(OP_LOGOUT).then(function () {
       usuario = null;
       $('#vista-login').hidden = false;
       $('#vista-panel').hidden = true;
       $('#admin-user').replaceChildren();
+    }, function (error) {
+      alert('No se pudo cerrar la sesión: ' + error.message);
     });
   }
 
@@ -151,11 +159,11 @@
     $('#vista-panel').hidden = false;
     $('#admin-user').replaceChildren(
       'Sesión de ',
-      crearEl('strong', null, usuario.nombre),
+      crearEl('strong', null, usuario.usuario),
       ' · rol: ',
-      crearEl('strong', null, usuario.rol)
+      crearEl('strong', null, usuario.rol.toLowerCase())
     );
-    $('#panel-bienvenida').textContent = 'Hola, ' + usuario.nombre;
+    $('#panel-bienvenida').textContent = 'Hola, ' + usuario.usuario;
     cargarTodo();
   }
 
@@ -493,12 +501,12 @@
     $('#btn-diagnostico').addEventListener('click', verDiagnostico);
 
     // ¿Ya hay sesión?
-    api('/auth/yo').then(function (resp) {
-      if (resp.ok) {
-        usuario = resp.data.usuario;
+    window.consultar(OP_YO).then(function (datos) {
+      if (datos.yo) {
+        usuario = datos.yo;
         mostrarPanel();
       }
-    });
+    }, function () { /* sin servidor: se queda en el login */ });
   }
 
   if (document.readyState === 'loading') {
