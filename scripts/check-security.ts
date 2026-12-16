@@ -617,6 +617,16 @@ const CONTROLES: Control[] = [
     critico: true,
   },
   {
+    id: 'GQL-04',
+    categoria: 'GraphQL',
+    titulo: 'Hay un límite de profundidad de consulta de 6 niveles o menos (falla 27)',
+    detalle: 'Regla de validación con MAX_PROFUNDIDAD <= 6 registrada en validationRules.',
+    tipo: 'presente',
+    archivos: ['src/graphql/seguridad.ts'],
+    patron: /MAX_PROFUNDIDAD\s*=\s*[1-6]\s*;[\s\S]*profundidad\s*>\s*max/,
+    critico: true,
+  },
+  {
     id: 'GQL-05',
     categoria: 'GraphQL',
     titulo: 'Hay un límite de alias por operación (falla 26)',
