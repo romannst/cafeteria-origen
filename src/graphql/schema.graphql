@@ -1,0 +1,70 @@
+# =============================================================================
+# Esquema GraphQL de Cafetería Origen — única fuente de verdad del contrato.
+# Los tipos de TypeScript se generan con `npm run codegen`.
+#
+# Reparto: la plataforma y la sesión (Query.yo, Mutation.login/logout, Usuario)
+# son de Persona 1. El resto del contrato es el esquema de referencia de la
+# consigna: cada integrante agrega sus resolvers sin cambiar estas firmas.
+# =============================================================================
+
+enum TipoProducto { EXPRESO FILTRADO PASTELERIA }
+enum EstadoPedido { PENDIENTE EN_PREPARACION LISTO ENTREGADO CANCELADO }
+enum Rol { ADMIN BARISTA MOZO CLIENTE }
+
+type Variedad { nombre: String!  descripcion: String! }
+
+type Producto {
+  id: ID!
+  tipo: TipoProducto!
+  nombre: String!
+  tamanio: String
+  gramosCafe: Int
+  variedad: Variedad
+  precio: Int!            # resultado de calcularPrecio(), en pesos
+}
+
+type ItemPedido { producto: Producto!  cantidad: Int!  subtotal: Int! }
+
+type Mesa {
+  id: ID!
+  numero: Int!
+  pedidos(estado: EstadoPedido): [Pedido!]!
+}
+
+type Pedido {
+  id: ID!
+  mesa: Mesa              # null = para retirar en la barra
+  estado: EstadoPedido!
+  items: [ItemPedido!]!
+  total: Int!
+  creadoEn: String!       # ISO 8601
+}
+
+type Resena { id: ID!  autor: String!  texto: String!  puntaje: Int!  creadaEn: String! }
+type Usuario { id: ID!  usuario: String!  rol: Rol! }
+type ReporteOrigen { origen: String!  unidades: Int!  facturado: Int! }
+
+input FiltroProductos { tipo: TipoProducto  origen: String  texto: String  precioMax: Int }
+input ItemPedidoInput { productoId: ID!  cantidad: Int! }
+input NuevoPedidoInput { mesaId: Int  items: [ItemPedidoInput!]! }
+
+type Query {
+  productos(filtro: FiltroProductos): [Producto!]!
+  producto(id: ID!): Producto
+  pedido(id: ID!): Pedido
+  pedidos(mesaId: Int, estado: EstadoPedido): [Pedido!]!          # BARISTA, MOZO, ADMIN
+  resenas: [Resena!]!
+  reportePorOrigen(desde: String, hasta: String): [ReporteOrigen!]! # ADMIN
+  usuarios: [Usuario!]!                                            # ADMIN
+  yo: Usuario
+}
+
+type Mutation {
+  login(usuario: String!, contrasena: String!): Usuario!
+  logout: Boolean!
+  crearPedido(input: NuevoPedidoInput!): Pedido!
+  cambiarEstadoPedido(id: ID!, estado: EstadoPedido!): Pedido!     # BARISTA, ADMIN
+  crearResena(texto: String!, puntaje: Int!): Resena!              # usuario logueado
+  cambiarRol(usuarioId: ID!, rol: Rol!): Usuario!                  # ADMIN
+  probarConexion(host: String!): Boolean!                          # ADMIN
+}
