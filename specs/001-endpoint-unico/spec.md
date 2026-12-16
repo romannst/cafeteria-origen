@@ -1,6 +1,6 @@
 # Especificación 001 — Endpoint único `POST /graphql` (F1)
 
-**Responsable:** Integrante 1 · **Estado:** aprobada · **Tests:** `tests/unit/graphql/formatear-error.test.ts`, `tests/unit/graphql/autorizacion.test.ts`, `tests/integration/graphql-http.test.ts`
+**Responsable:** Julián Peralta · **Estado:** aprobada · **Tests:** `tests/unit/graphql/formatear-error.test.ts`, `tests/unit/graphql/autorizacion.test.ts`, `tests/integration/graphql-http.test.ts`
 
 ## Historia
 Como cliente de la API quiero hablar con **un único endpoint** (`POST /graphql`) que responda con un formato de error uniforme, para que ninguna pantalla dependa de rutas REST y ningún error filtre detalles internos.
