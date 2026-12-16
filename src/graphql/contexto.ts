@@ -16,6 +16,12 @@
  */
 import type { Request, Response } from 'express';
 
+import {
+  borrarCookieSesion,
+  crearSesion,
+  destruirSesion,
+  obtenerSesion,
+} from '../middleware/sesion';
 import type { UsuarioSesion } from '../tipos';
 import { crearLoaders, type Loaders } from './loaders';
 
@@ -38,12 +44,20 @@ export interface EntornoHttp {
   res: Response;
 }
 
-/** ESQUELETO: todavía no lee la cookie de sesión (ciclo 1) ni abre sesiones (ciclo 2). */
-export async function crearContexto(_entorno: EntornoHttp): Promise<Contexto> {
+/** Contexto de una petición Express: lee el usuario desde la cookie de sesión. */
+export async function crearContexto({ req, res }: EntornoHttp): Promise<Contexto> {
   return {
-    usuario: null,
-    ip: 'desconocida',
+    usuario: obtenerSesion(req)?.usuario ?? null,
+    ip: req.ip ?? 'desconocida',
     loaders: crearLoaders(),
-    sesion: { iniciar: () => undefined, cerrar: () => undefined },
+    sesion: {
+      iniciar: (usuario) => {
+        crearSesion(req, res, usuario);
+      },
+      cerrar: () => {
+        destruirSesion(req);
+        borrarCookieSesion(res);
+      },
+    },
   };
 }

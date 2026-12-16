@@ -12,6 +12,7 @@ import comentariosRoutes from './routes/comentarios.routes';
 import adminRoutes from './routes/admin.routes';
 import debugRoutes from './routes/debug.routes';
 import { obtenerToken, protegerCsrf } from './middleware/csrf';
+import { crearManejadorGraphQL } from './graphql/servidor';
 
 const app = express();
 
@@ -56,6 +57,9 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.get('/api/salud', (req, res) => {
   res.json({ ok: true, servicio: 'cafeteria-origen', hora: new Date().toISOString() });
 });
+
+// Única API de negocio: GraphQL. Las mutaciones nunca se aceptan por GET.
+app.use('/graphql', crearManejadorGraphQL());
 
 app.get('/api/csrf-token', obtenerToken);
 app.use('/api', protegerCsrf);
