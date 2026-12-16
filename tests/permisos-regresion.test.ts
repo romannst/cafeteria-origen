@@ -15,6 +15,7 @@ import {
   prepararBase,
   productoPorNombre,
   putConToken,
+  yo,
 } from './helpers';
 import type { Pedido, Rol } from '../src/tipos';
 
@@ -70,7 +71,7 @@ describe('Permisos', () => {
     assert.equal(cambio.status, 200);
     assert.equal(cambio.body.password, undefined);
     // La sesión anterior del usuario modificado ya no vale.
-    assert.equal((await otro.http.get('/api/auth/yo')).status, 401);
+    assert.equal((await yo(otro.http)).status, 401);
     assert.equal((await login(agente(), 'sec_p_otro', NUEVA)).status, 200);
   });
 
@@ -87,8 +88,8 @@ describe('Permisos', () => {
     const res = await postConToken(http, url, { actual: CLAVE, nueva: NUEVA });
     assert.equal(res.status, 200);
     assert.doesNotMatch(JSON.stringify(res.body), /password|\$2[aby]\$/);
-    assert.equal((await http.get('/api/auth/yo')).status, 200);
-    assert.equal((await otra.get('/api/auth/yo')).status, 401);
+    assert.equal((await yo(http)).status, 200);
+    assert.equal((await yo(otra)).status, 401);
     assert.equal((await login(agente(), 'sec_p_clave', CLAVE)).status, 401);
     assert.equal((await login(agente(), 'sec_p_clave', NUEVA)).status, 200);
   });

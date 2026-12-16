@@ -4,8 +4,9 @@ import {
   agente,
   prepararBase,
   login,
+  yo,
+  logout,
   crearUsuarioDePrueba,
-  postConToken,
 } from './helpers';
 
 /**
@@ -30,13 +31,13 @@ describe('Autenticación', () => {
     assert.equal(res.body.usuario.rol, 'admin');
   });
 
-  test('GET /api/auth/yo devuelve el usuario de la sesión', async () => {
+  test('la consulta yo devuelve el usuario de la sesión', async () => {
     await crearUsuarioDePrueba('func_barista', 'Clave_Funcional_2024!', 'barista');
 
     const http = agente();
     await login(http, 'func_barista', 'Clave_Funcional_2024!');
 
-    const res = await http.get('/api/auth/yo');
+    const res = await yo(http);
     assert.equal(res.status, 200);
     assert.equal(res.body.usuario.username, 'func_barista');
     assert.equal(res.body.usuario.rol, 'barista');
@@ -53,8 +54,8 @@ describe('Autenticación', () => {
     assert.equal(res.status, 401);
   });
 
-  test('sin sesión, /api/auth/yo responde 401', async () => {
-    const res = await agente().get('/api/auth/yo');
+  test('sin sesión, la consulta yo no devuelve usuario', async () => {
+    const res = await yo(agente());
     assert.equal(res.status, 401);
   });
 
@@ -64,7 +65,7 @@ describe('Autenticación', () => {
     const http = agente();
     await login(http, 'func_logout', 'Clave_Funcional_2024!');
 
-    const res = await postConToken(http, '/api/auth/logout', {});
+    const res = await logout(http);
     assert.equal(res.status, 200);
   });
 });
