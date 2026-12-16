@@ -1,6 +1,6 @@
 # Especificación 003 — Falla 25: introspección y explorador abiertos
 
-**Responsable:** Integrante 1 · **Test:** `tests/seguridad/falla-25-introspeccion.test.ts` · **Control:** `GQL-02`
+**Responsable:** Julián Peralta · **Test:** `tests/seguridad/falla-25-introspeccion.test.ts` · **Control:** `GQL-02`
 
 ## Amenaza
 GraphQL permite preguntar por su propio esquema (`__schema`, `__type`). Con eso un atacante obtiene gratis el mapa completo: `probarConexion`, `cambiarRol`, `reportePorOrigen`, argumentos y tipos. Un explorador (Sandbox/Playground) abierto en producción lo hace cómodo.
