@@ -227,3 +227,36 @@ describe('US3 · rechazar reseñas inválidas o anónimas', () => {
     expect(db.query).not.toHaveBeenCalled();
   });
 });
+
+describe('US4 · moderar reseñas', () => {
+  const ELIMINAR = 'mutation Eliminar($id: ID!) { eliminarResena(id: $id) { id autor texto puntaje } }';
+  const admin = () => sesion('admin');
+
+  it('CA-16: admin elimina una reseña, la recibe y deja de aparecer en la lista', async () => {
+    usarFilas([comentario(1, { autor: 'Ana', texto: 'spam', calificacion: 1 }), comentario(2)]);
+
+    const resultado = await ejecutar(servidor, ELIMINAR, { id: '1' }, admin());
+    const lista = await ejecutar(servidor, RESENAS);
+
+    expect(resultado).toEqual({ data: { eliminarResena: { id: '1', autor: 'Ana', texto: 'spam', puntaje: 1 } } });
+    expect((lista.data?.resenas as ResenaGraphQL[]).map((r) => r.id)).toEqual(['2']);
+  });
+
+  it('CA-19: un id que no existe → NOT_FOUND', async () => {
+    usarFilas([comentario(1)]);
+
+    const resultado = await ejecutar(servidor, ELIMINAR, { id: '999' }, admin());
+
+    expect(codigoDe(resultado)).toBe('NOT_FOUND');
+    expect(tabla.filas).toHaveLength(1);
+  });
+
+  it.each(['abc', '0', '-1', '1.5'])('CA-19: el id %s → NOT_FOUND sin consultar la base', async (id) => {
+    usarFilas([comentario(1)]);
+
+    const resultado = await ejecutar(servidor, ELIMINAR, { id }, admin());
+
+    expect(codigoDe(resultado)).toBe('NOT_FOUND');
+    expect(db.query).not.toHaveBeenCalled();
+  });
+});
