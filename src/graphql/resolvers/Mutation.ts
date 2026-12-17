@@ -1,10 +1,13 @@
+import { destruirSesionesDeUsuario } from '../../middleware/sesion';
 import * as usuarios from '../../services/usuarios.service';
 import type { UsuarioSesion } from '../../tipos';
 import { exigirRol } from '../autorizacion';
 import { errorGraphQL } from '../errores';
 import type { MutationResolvers } from '../generated/tipos';
 import { devolverIntentoDeLogin, reservarIntentoDeLogin } from '../rate-limit-login';
+import { validarIdUsuario } from '../validacion-admin';
 import { validarLogin } from '../validacion-sesion';
+import { ENUM_A_ROL } from './Usuario';
 
 /** Una única respuesta para cualquier credencial que no sirva (falla 17 del TP4). */
 export const CREDENCIALES_INVALIDAS = 'Usuario o contraseña incorrectos.';
@@ -43,9 +46,20 @@ export const Mutation: MutationResolvers = {
   },
 
   // --- 040: administración (solo ADMIN; el rol se controla antes que nada) --
-  cambiarRol: (_padre, _args, ctx) => {
-    exigirRol(ctx, 'admin');
-    throw new Error('No implementado');
+  /**
+   * Cambia el rol de OTRO usuario (nunca el propio) y cierra todas sus
+   * sesiones, para que la próxima operación use el rol nuevo.
+   */
+  cambiarRol: async (_padre, { usuarioId, rol }, ctx) => {
+    const yo = exigirRol(ctx, 'admin');
+    const id = validarIdUsuario(usuarioId);
+    if (id === yo.id) throw errorGraphQL('FORBIDDEN', 'No podés cambiar tu propio rol.');
+
+    const usuario = await usuarios.actualizar(id, { rol: ENUM_A_ROL[rol] });
+    if (!usuario) throw errorGraphQL('NOT_FOUND', 'Usuario no encontrado.');
+
+    destruirSesionesDeUsuario(id);
+    return usuario;
   },
 
   probarConexion: (_padre, _args, ctx) => {
