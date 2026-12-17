@@ -27,7 +27,10 @@
   un `extensions.code` de la consigna (las reglas de profundidad y de alias de la PR #11 lo
   ponen así, y `formatearError` ya lo respeta). Los de `graphql-js` no traen código propio:
   Apollo les pone `GRAPHQL_PARSE_FAILED`, `GRAPHQL_VALIDATION_FAILED` o `BAD_USER_INPUT`
-  después. La decisión no depende de ese código, así que el filtro y el plan dicen lo mismo.
+  después. Solo se reemplazan los errores con uno de esos tres códigos: los demás rechazos
+  de Apollo (`BAD_REQUEST`: el bloqueo por CSRF, un body inválido) tienen mensajes fijos que no
+  repiten la entrada ni nombran el esquema, y se conservan. Lo mostró el test de CSRF de la
+  PR #11 (`tests/integration/graphql-http.test.ts`), que espera "CSRF" en el mensaje.
 - **Por qué dos capas**: la opción cubre lo que Apollo decidió cubrir, y el paso propio cubre
   la coerción de variables, los mensajes que repiten la entrada y cualquier cambio de versión.
   Si la opción no existe en la versión fijada, el paso propio alcanza solo, y los tests lo
