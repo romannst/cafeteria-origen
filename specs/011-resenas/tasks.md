@@ -38,8 +38,8 @@ description: "Tareas de 011-resenas"
 
 ### Implementación (verde)
 
-- [ ] T009 [US1] `src/services/comentarios.service.ts`: `listar()` con `WHERE calificacion BETWEEN 1 AND 5`; quitar los comentarios de FALLA que ya no aplican
-- [ ] T010 [US1] `src/graphql/resolvers/Query.ts` (`Query.resenas`) y `src/graphql/resolvers/Resena.ts` (campos `autor`, `texto`, `puntaje`, `creadaEn`). Commit `feat: lectura de reseñas (verde)`
+- [X] T009 [US1] `src/services/comentarios.service.ts`: `listar()` con `WHERE calificacion BETWEEN 1 AND 5`; quitar los comentarios de FALLA que ya no aplican
+- [X] T010 [US1] `src/graphql/resolvers/Query.ts` (`Query.resenas`) y `src/graphql/resolvers/Resena.ts` (campos `autor`, `texto`, `puntaje`, `creadaEn`). Commit `feat: lectura de reseñas (verde)`
 
 ---
 
