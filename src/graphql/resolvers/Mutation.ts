@@ -97,4 +97,22 @@ export const Mutation: MutationResolvers = {
     if (!eliminada) throw errorGraphQL('NOT_FOUND', RESENA_INEXISTENTE);
     return eliminada;
   },
+
+  // --- ABM de productos (spec 012) ------------------------------------------
+  // El rol se controla antes que nada (fallas 18/19): quien no es admin no
+  // llega a la base ni puede averiguar qué productos existen (CA-18).
+  crearProducto: (_padre, _args, ctx) => {
+    exigirRol(ctx, 'admin');
+    throw new Error('No implementado');
+  },
+
+  actualizarProducto: (_padre, _args, ctx) => {
+    exigirRol(ctx, 'admin');
+    throw new Error('No implementado');
+  },
+
+  eliminarProducto: (_padre, _args, ctx) => {
+    exigirRol(ctx, 'admin');
+    throw new Error('No implementado');
+  },
 };
