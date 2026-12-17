@@ -36,8 +36,8 @@ por ese control.
 
 ### Tests (rojo)
 
-- [ ] T006 [P] [US4] `tests/seguridad/producto.abm.seguridad.test.ts`: matriz 3 operaciones × {anónimo → `UNAUTHENTICATED` (CA-16); cliente, mozo, barista → `FORBIDDEN` (CA-17)}, y en todos los casos el catálogo no cambia; CA-18 (mozo actualiza el id 9999 → `FORBIDDEN`, no `NOT_FOUND`)
-- [ ] T007 [US4] Commit `test: permisos del ABM (rojo)`
+- [X] T006 [P] [US4] `tests/seguridad/producto.abm.seguridad.test.ts`: matriz 3 operaciones × {anónimo → `UNAUTHENTICATED` (CA-16); cliente, mozo, barista → `FORBIDDEN` (CA-17)}, y en todos los casos el catálogo no cambia; CA-18 (mozo actualiza el id 9999 → `FORBIDDEN`, no `NOT_FOUND`)
+- [X] T007 [US4] Commit `test: permisos del ABM (rojo)`
 
 ### Implementación (verde)
 
