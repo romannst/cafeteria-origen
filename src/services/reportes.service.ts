@@ -145,14 +145,15 @@ export interface ResumenVentas {
 /** Orígenes del reporte, en el orden en que se muestran. */
 const ORIGENES: readonly Variedad[] = ['Brasil', 'Colombia', 'Etiopía'];
 
-/** Zona de la cafetería: constante, nunca un valor del cliente (research R1). */
-const ZONA_CAFETERIA = 'America/Argentina/Buenos_Aires';
-
 /**
  * Unidades y facturado por producto de cada origen. Las fechas viajan como
  * parámetros ($1, $2; `null` = sin límite) y se interpretan como días de la
  * zona de la cafetería: "hasta" cuenta el día completo. Lo facturado usa el
  * precio al que se vendió (`precio_unitario`), no el actual.
+ *
+ * La zona de la cafetería (America/Argentina/Buenos_Aires) va escrita como
+ * literal en el texto SQL: es fija, nunca un valor del cliente (research R1), y
+ * así el SQL no tiene ninguna interpolación `${...}` (SQLI-01).
  */
 const SQL_VENTAS_POR_ORIGEN = `
   SELECT pr.variedad, pr.nombre,
@@ -163,9 +164,9 @@ const SQL_VENTAS_POR_ORIGEN = `
     JOIN productos pr ON pr.id = pi.producto_id
    WHERE pr.variedad = ANY($3::text[])
      AND ($1::date IS NULL
-          OR p.creado_en >= ($1::date)::timestamp AT TIME ZONE '${ZONA_CAFETERIA}')
+          OR p.creado_en >= ($1::date)::timestamp AT TIME ZONE 'America/Argentina/Buenos_Aires')
      AND ($2::date IS NULL
-          OR p.creado_en < ($2::date + 1)::timestamp AT TIME ZONE '${ZONA_CAFETERIA}')
+          OR p.creado_en < ($2::date + 1)::timestamp AT TIME ZONE 'America/Argentina/Buenos_Aires')
    GROUP BY pr.variedad, pr.id, pr.nombre`;
 
 interface FilaVentaOrigen {
