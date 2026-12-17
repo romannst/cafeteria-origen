@@ -1,5 +1,5 @@
 import * as db from '../db';
-import type { Numerico } from '../tipos';
+import type { Numerico, TipoProducto, Variedad } from '../tipos';
 
 export interface Facturacion {
   facturado: Numerico;
@@ -99,4 +99,49 @@ export async function ticketPromedio(): Promise<{ promedio: Numerico }> {
     'SELECT COALESCE(AVG(total), 0) AS promedio FROM pedidos'
   );
   return rows[0];
+}
+
+// -----------------------------------------------------------------------------
+// 040-administracion: reporte por origen y resumen del panel.
+// Esqueletos: la conducta se implementa en US3 y US4 con su test en rojo antes.
+// -----------------------------------------------------------------------------
+
+/** Rango de fechas `AAAA-MM-DD` (hora de Argentina); sin límite si falta. */
+export interface RangoFechas {
+  desde?: string;
+  hasta?: string;
+}
+
+/** Una fila del detalle por producto de un origen. Montos en pesos enteros. */
+export interface VentaProductoOrigen {
+  nombre: string;
+  unidades: number;
+  total: number;
+}
+
+/** Ventas de un origen: siempre Brasil, Colombia y Etiopía, en ese orden. */
+export interface ReporteOrigen {
+  origen: Variedad;
+  unidades: number;
+  facturado: number;
+  productos: VentaProductoOrigen[];
+}
+
+/** Indicadores del panel. Todos los números son enteros. */
+export interface ResumenVentas {
+  facturacion: number;
+  pedidos: number;
+  ticketPromedio: number;
+  masVendido: { productoId: number; nombre: string; unidades: number } | null;
+  unidadesPorTipo: { tipo: TipoProducto; unidades: number }[];
+}
+
+/** Ventas por origen dentro del rango (US3). */
+export async function ventasPorOrigen(_rango: RangoFechas): Promise<ReporteOrigen[]> {
+  throw new Error('No implementado');
+}
+
+/** Resumen del panel en una sola llamada (US4). */
+export async function resumenVentas(): Promise<ResumenVentas> {
+  throw new Error('No implementado');
 }
