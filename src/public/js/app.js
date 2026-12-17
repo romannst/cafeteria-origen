@@ -13,6 +13,14 @@
     'query Productos($filtro: FiltroProductos) {' +
     ' productos(filtro: $filtro) { id tipo nombre descripcion tamanio precio variedad { nombre } } }';
 
+  // Reseñas por GraphQL (spec 011). El autor no se manda: sale de la sesión.
+  var OP_RESENAS = 'query Resenas { resenas { id autor texto puntaje creadaEn } }';
+  var OP_CREAR_RESENA =
+    'mutation CrearResena($texto: String!, $puntaje: Int!) {' +
+    ' crearResena(texto: $texto, puntaje: $puntaje) { id } }';
+  // El sitio público no tiene login propio: está en el panel (research R6).
+  var URL_LOGIN = '/admin.html';
+
   var ETIQUETA_TIPO = { EXPRESO: 'Espresso', FILTRADO: 'Filtrado', PASTELERIA: 'Pastelería' };
 
   var estado = {
@@ -301,55 +309,70 @@
 
   /* --------------------------------------------------------------- reseñas */
   function cargarReseñas() {
-    return api('/comentarios').then(function (resp) {
-      var cont = $('#lista-resenas');
-      if (!resp.ok || !resp.data.comentarios || resp.data.comentarios.length === 0) {
+    var cont = $('#lista-resenas');
+    return window.consultar(OP_RESENAS).then(function (data) {
+      if (!data.resenas || data.resenas.length === 0) {
         cont.replaceChildren(crearEl('p', 'empty', 'Todavía no hay reseñas. ¡Sé el primero!'));
         return;
       }
 
-      // Cada reseña se arma nodo por nodo. El autor y el texto vienen de la
-      // base (los escribió cualquier visitante), por eso van con textContent:
-      // un <script> guardado se muestra como texto y no se ejecuta.
-      var articulos = resp.data.comentarios.map(function (c) {
-        // La calificación se limita a un número entre 0 y 5.
-        var n = Math.min(5, Math.max(0, Math.floor(Number(c.calificacion) || 0)));
+      // Cada reseña se arma nodo por nodo. El autor y el texto los escribió
+      // un usuario, por eso van con textContent: un <script> guardado se
+      // muestra como texto y no se ejecuta (CA-3).
+      var articulos = data.resenas.map(function (r) {
+        var n = Math.min(5, Math.max(0, Math.floor(Number(r.puntaje) || 0)));
 
         var cabecera = crearEl('div', 'review-head');
         cabecera.append(
-          crearEl('span', 'review-author', c.autor),
+          crearEl('span', 'review-author', r.autor),
           crearEl('span', 'review-stars', '★'.repeat(n))
         );
 
         var articulo = crearEl('article', 'review');
-        articulo.append(cabecera, crearEl('p', 'review-text', c.texto));
+        articulo.append(
+          cabecera,
+          crearEl('p', 'review-text', r.texto),
+          crearEl('p', 'review-date', fechaCorta(r.creadaEn))
+        );
         return articulo;
       });
 
       cont.replaceChildren(...articulos);
+    }).catch(function () {
+      cont.replaceChildren(crearEl('p', 'empty', 'No se pudieron cargar las reseñas.'));
     });
   }
-  
+
+  function fechaCorta(iso) {
+    var fecha = new Date(iso);
+    return isNaN(fecha.getTime()) ? '' : fecha.toLocaleDateString('es-AR');
+  }
+
+  // Ante cualquier error el formulario NO se borra: la persona no pierde lo
+  // que escribió (FR-009). El mensaje se muestra con textContent (CA-14).
   function enviarReseña(evento) {
     evento.preventDefault();
     var feedback = $('#resena-feedback');
     feedback.className = 'form-feedback';
     feedback.textContent = 'Publicando…';
 
-    postJSON('/comentarios', {
-      autor: $('#resena-autor').value,
+    window.consultar(OP_CREAR_RESENA, {
       texto: $('#resena-texto').value,
-      calificacion: Number($('#resena-calificacion').value),
-    }).then(function (resp) {
-      if (!resp.ok) {
-        feedback.className = 'form-feedback is-error';
-        feedback.textContent = 'No se pudo publicar: ' + (resp.data.error || 'error desconocido');
-        return;
-      }
+      puntaje: Number($('#resena-puntaje').value),
+    }).then(function () {
       feedback.className = 'form-feedback is-ok';
       feedback.textContent = '¡Gracias por tu reseña!';
       $('#form-resena').reset();
       cargarReseñas();
+    }).catch(function (err) {
+      feedback.className = 'form-feedback is-error';
+      if (err.codigo === 'UNAUTHENTICATED') {
+        var enlace = crearEl('a', null, 'Iniciá sesión');
+        enlace.href = URL_LOGIN;
+        feedback.replaceChildren(enlace, document.createTextNode(' para dejar tu reseña.'));
+        return;
+      }
+      feedback.textContent = 'No se pudo publicar: ' + err.message;
     });
   }
 
