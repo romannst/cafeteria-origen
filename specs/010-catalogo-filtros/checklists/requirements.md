@@ -34,5 +34,6 @@
 - La marca de la búsqueda sin acentos se resolvió el 2026-12-06: se ignoran (FR-004b, CA-22).
 - Los códigos `BAD_USER_INPUT` que aparecen en los CA no son un detalle de implementación:
   son las categorías de error del contrato que fija el enunciado, y los tests los verifican.
-- Los criterios se numeran CA-1 a CA-22 de forma global, para que cada test lleve su CA en
+- Los criterios se numeran CA-1 a CA-26 de forma global (CA-24 a CA-26 surgieron de la revisión
+  de la PR #12), para que cada test lleve su CA en
   el nombre (constitución, principio II).

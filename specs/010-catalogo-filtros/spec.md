@@ -102,7 +102,9 @@ funciona sin esto.
    respuesta no repite el texto recibido.
 4. **CA-23** — **Dado** un producto dado de baja por el administrador, **Cuando** se consulta
    su identificador, **Entonces** se recibe el producto, marcado como inactivo (el carrito y
-   los pedidos viejos lo siguen nombrando).
+   los pedidos viejos lo siguen nombrando). Es intencional que sea público y traiga su precio
+   actual: es el mismo dato que el producto tenía en el menú antes de la baja, y lo necesitan
+   el carrito del sitio y los pedidos viejos.
 
 ---
 
@@ -132,6 +134,14 @@ cada filtro y se verifica el resultado.
    mensaje en castellano.
 5. **CA-21** — **Dado** el catálogo inicial, **Cuando** se busca un texto de más de 100
    caracteres, **Entonces** se recibe un error de datos inválidos (`BAD_USER_INPUT`).
+6. **CA-24** — **Dado** el catálogo inicial, **Cuando** se filtra por un tipo que no existe
+   (`MATE`), **Entonces** se recibe un error de datos inválidos (`BAD_USER_INPUT`) y ningún
+   producto.
+7. **CA-25** — **Dado** el catálogo inicial, **Cuando** se filtra con un precio máximo no
+   entero (`3000.5`), **Entonces** se recibe un error de datos inválidos (`BAD_USER_INPUT`).
+8. **CA-26** — **Dado** el catálogo inicial, **Cuando** se filtra por un origen de más de 40
+   caracteres, **Entonces** se recibe un error de datos inválidos (`BAD_USER_INPUT`) con un
+   mensaje en castellano.
 
 ---
 
@@ -173,9 +183,12 @@ cada filtro y se verifica el resultado.
   producto no existe o el identificador tiene un formato inválido. Si el producto existe,
   MUST devolverlo aunque esté dado de baja, indicando que está inactivo (CA-23).
 - **FR-007**: El sistema MUST rechazar con un error de datos inválidos (`BAD_USER_INPUT`) y un
-  mensaje en castellano: un tipo inexistente, un precio máximo negativo o no entero y un texto
-  de más de 100 caracteres.
-- **FR-008**: Los mensajes de error MUST NOT repetir lo que escribió el usuario.
+  mensaje en castellano: un tipo inexistente, un precio máximo negativo o no entero, un texto
+  de más de 100 caracteres y un origen de más de 40 caracteres.
+- **FR-008**: Los mensajes de error MUST NOT repetir lo que escribió el usuario. Los mensajes
+  propios (largo del texto y del origen, precio negativo) son fijos. Los de tipo inexistente y
+  precio no entero los arma la biblioteca de GraphQL antes de llegar a esta funcionalidad:
+  fuera de desarrollo los reemplaza por uno fijo la spec 013 (CA-10, CA-11).
 - **FR-009**: El sitio MUST pedir solo los datos que muestra el menú (nombre, precio, tipo,
   origen, tamaño y descripción), y MUST mostrar todo texto como texto, nunca como código.
 - **FR-010**: Un error al cargar el menú MUST mostrarse con un mensaje legible y MUST NOT

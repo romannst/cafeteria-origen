@@ -10,9 +10,9 @@ Las queries `productos(filtro)` y `producto(id)` reemplazan a `GET /api/producto
 `GET /api/productos/:id`. Los resolvers son delgados: validan con Zod y llaman a
 `catalogo.service.ts`, que sigue usando `calcularPrecio()`.
 
-- `tipo` y `origen` se filtran en SQL parametrizado.
-- `texto`, sin acentos, y `precioMax`, sobre el precio final, se aplican en memoria
-  (research R1).
+- Los cuatro filtros (`tipo`, `origen`, `texto` sin acentos y `precioMax` sobre el precio
+  final) y `activo` se aplican en memoria, sobre las filas de un `SELECT` sin parámetros del
+  usuario (research R1, revisado). Ningún valor de un filtro llega al SQL.
 - El sitio pasa a usar el cliente común `public/js/graphql.js`, que también se entrega acá
   (contrato en [contracts/cliente-graphql.md](contracts/cliente-graphql.md)).
 - Se elimina `src/routes/productos.routes.ts`.
@@ -49,9 +49,9 @@ mensajes de error no repiten la entrada
 | Principio | Cumple | Cómo |
 |---|---|---|
 | I. Tipado estricto | ✅ | Tipos de resolver generados con un mapper `Producto: ProductoConPrecio`; `enumValues` para `TipoProducto` |
-| II. Spec → test rojo → verde | ✅ | 23 CA, cada uno con su test nombrado `CA-n:` (ver tasks.md); `spec:` ya commiteado |
+| II. Spec → test rojo → verde | ✅ | 26 CA, cada uno con su test nombrado `CA-n:` (ver tasks.md); `spec:` ya commiteado |
 | III. Otra puerta al mismo dominio | ✅ | El resolver solo valida y llama a `catalogo.listar` / `catalogo.obtener`; `precio` sale de `calcularPrecio()` |
-| IV. Seguridad sin regresiones | ✅ | Fallas 1–4: `tipo` y `origen` como `$n` y el texto fuera del SQL. Fallas 5–7: sin eco de filtros y front con `textContent` |
+| IV. Seguridad sin regresiones | ✅ | Fallas 1–4: ningún valor de un filtro llega al SQL (se filtra en memoria; el `SELECT` no tiene parámetros del usuario). Fallas 5–7: sin eco de filtros y front con `textContent` |
 | V. Errores con extensions.code | ✅ | Zod → `BAD_USER_INPUT`; producto inexistente → `null` (no es error) |
 
 Re-check después del diseño: sin violaciones. No hace falta Complexity Tracking.
