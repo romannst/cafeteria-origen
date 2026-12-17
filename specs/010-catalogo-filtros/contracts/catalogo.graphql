@@ -1,4 +1,4 @@
-# Fragmento SDL de 010-catalogo-filtros (Persona 2).
+# Fragmento SDL de 010-catalogo-filtros.
 # Se integra en src/graphql/schema.graphql. Respecto del esquema de referencia agrega
 # Producto.descripcion y Producto.activo (ver research.md, R3).
 

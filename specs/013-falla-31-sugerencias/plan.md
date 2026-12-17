@@ -32,12 +32,12 @@ con `NODE_ENV=production` (quickstart)
 
 **Performance Goals**: N/A (un `replace` sobre el mensaje, solo cuando hay error)
 
-**Constraints**: no cambiar el resto del formato de error de Persona 1; aplicar a todas las
+**Constraints**: no cambiar el resto del formato de error; aplicar a todas las
 operaciones (FR-005)
 
 **Scale/Scope**: 2 funciones, 2 líneas de integración, 1 sección de documento
 
-**Depende de**: Persona 1 (`crearServidorApollo`, `formatearError`, falla 25; integrados en la
+**Depende de**: la PR #11 (`crearServidorApollo`, `formatearError`, falla 25; integrados en la
 PR #11) y spec 010 (las
 operaciones `productos` y el enum `TipoProducto`, que usan los CA). `cambiarRol` (CA-2) es de
 otro integrante: si todavía no está en el esquema, el test agrega un tipo mínimo de prueba con
@@ -59,7 +59,7 @@ Re-check después del diseño: sin violaciones. No hace falta Complexity Trackin
 
 ## Diseño
 
-### `src/graphql/sugerencias.ts` (nuevo, Persona 2)
+### `src/graphql/sugerencias.ts` (nuevo)
 
 ```ts
 export function ocultarSugerencias(entorno: string | undefined): boolean {
@@ -73,7 +73,7 @@ export function quitarSugerencias(e: GraphQLFormattedError): GraphQLFormattedErr
 }
 ```
 
-### Integración en `src/graphql/servidor.ts` (archivo de Persona 1)
+### Integración en `src/graphql/servidor.ts` (archivo existente)
 
 `crearServidorApollo` ya recibe `OpcionesServidor` con `produccion?: boolean`, que decide la
 falla 25. Se suma una opción propia, independiente de esa:
@@ -124,7 +124,7 @@ de producción no pasan por casualidad.
 | La versión de Apollo no trae la opción | El filtro de `formatError` alcanza solo; los tests no dependen de la opción |
 | Un cambio de texto en `graphql-js` ("Did you mean" con otra forma) | Las aserciones buscan los **nombres reales**, no la frase, así que el test falla si se filtra algo |
 | Otro integrante reemplaza `formatError` y pierde el paso | CA-9: el test está en la batería de seguridad (`npm run test:seguridad`), que se corre antes de cada PR |
-| Sin la falla 25 corregida, la introspección revela todo igual | Fuera de alcance (Persona 1); se menciona en la reflexión |
+| Sin la falla 25 corregida, la introspección revela todo igual | Fuera de alcance (falla 25); se menciona en la reflexión |
 
 ## Project Structure
 
@@ -147,7 +147,7 @@ No hay `data-model.md` (no hay datos) ni `contracts/` (no cambia el esquema).
 ```text
 src/graphql/
 ├── sugerencias.ts                # NUEVO
-└── servidor.ts                   # opción mostrarSugerencias (archivo de Persona 1)
+└── servidor.ts                   # opción mostrarSugerencias
 
 tests/
 ├── unit/sugerencias.test.ts      # ocultarSugerencias, quitarSugerencias
@@ -157,5 +157,5 @@ informe/SEGURIDAD-GRAPHQL.md       # sección "Falla 31" (CA-8)
 ```
 
 **Structure Decision**: el código propio va en un archivo plano nuevo (`AGENTS.md`) para no
-chocar con Persona 1; en `servidor.ts` solo se suma la opción.
+chocar con otros cambios; en `servidor.ts` solo se suma la opción.
 El test vive en `tests/seguridad/` para que `npm run test:seguridad` lo incluya (CA-9).

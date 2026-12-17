@@ -6,7 +6,7 @@
 
 **Status**: Draft
 
-**Input**: User description: "Funcionalidad 7 del TP final (responsable: Persona 2). Cualquier
+**Input**: User description: "Funcionalidad 7 del TP final. Cualquier
 visitante puede leer las reseñas de la cafetería. Para publicar una reseña hay que haber
 iniciado sesión: el autor es el usuario de la sesión, no un nombre que se escribe a mano. El
 texto tiene entre 1 y 500 caracteres y el puntaje es un entero de 1 a 5. El texto se guarda
@@ -173,4 +173,4 @@ verifica el error y que no se guardó nada.
   pantalla en el panel ni figura en el esquema de referencia. Queda fuera de esta
   funcionalidad y su eliminación se justifica en el PR.
 - Las reseñas existentes del TP4 se conservan; su "calificación" pasa a llamarse "puntaje".
-- El inicio y el cierre de sesión los especifica Persona 1 (funcionalidad 8).
+- El inicio y el cierre de sesión son la funcionalidad 8, fuera de esta spec.

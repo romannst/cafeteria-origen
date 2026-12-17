@@ -91,9 +91,9 @@
     genérico y `codigo: 'RED'`. Una operación sin nombre se rechaza con
     `codigo: 'CLIENTE'` sin hacer la petición.
 - **Rationale**: es el único `fetch` del front (constitución, "Restricciones técnicas"). La
-  firma la piden los demás integrantes (reparto: "Persona 2 publica la firma del cliente").
+  firma la piden los demás integrantes (lo pide el reparto).
   El sitio no usa módulos ES (los scripts son IIFE con `'use strict'`), así que se expone en
-  una función global, `window.consultar`, que es la que integró Persona 1 en la PR #11 y ya
+  una función global, `window.consultar`, que es la que integró la PR #11 y ya
   usa el panel. Los errores llevan `codigo` (no `code`) por la misma razón.
 - **Alternatives considered**: módulos ES (`type="module"`) obligan a reescribir `app.js` y
   `admin.js` completos. Un cliente como Apollo Client agrega una dependencia y un build que
@@ -101,12 +101,12 @@
 
 ## R7. Dependencias con otros integrantes
 
-| Necesito | De quién | Estado |
-|---|---|---|
-| Servidor Apollo montado, `schema.graphql` base, codegen | Persona 1 | Integrado en la PR #11 (`servidor.ts`, `npm run codegen`) |
-| `Contexto` con `usuario: UsuarioSesion \| null` | Persona 1 | Integrado en la PR #11 (`contexto.ts`); los tests usan `crearContextoDePrueba` |
-| Helper de error `errorGraphQL(codigo, mensaje)` y `formatearError` | Persona 1 | Integrados en la PR #11 (`src/graphql/errores.ts`, `seguridad.ts`) |
-| Vitest configurado para `npm test` | Persona 1 | Integrado en la PR #11; los tests reemplazan `src/db` (R8) |
+| Necesito | Estado |
+|---|---|
+| Servidor Apollo montado, `schema.graphql` base, codegen | Integrado en la PR #11 (`servidor.ts`, `npm run codegen`) |
+| `Contexto` con `usuario: UsuarioSesion \| null` | Integrado en la PR #11 (`contexto.ts`); los tests usan `crearContextoDePrueba` |
+| Helper de error `errorGraphQL(codigo, mensaje)` y `formatearError` | Integrados en la PR #11 (`src/graphql/errores.ts`, `seguridad.ts`) |
+| Vitest configurado para `npm test` | Integrado en la PR #11; los tests reemplazan `src/db` (R8) |
 
 ## R8. Tests sin base de datos
 

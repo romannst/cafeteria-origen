@@ -6,7 +6,7 @@
 
 **Status**: Draft
 
-**Input**: User description: "Funcionalidades 2 y 3 del TP final (responsable: Persona 2). El menú
+**Input**: User description: "Funcionalidades 2 y 3 del TP final. El menú
 del sitio muestra el catálogo de la cafetería y deja filtrarlo por tipo de producto, por origen
 del café, por un texto libre y por un precio máximo. Un producto también se puede consultar por
 su identificador: si no existe, la respuesta es 'nada', no un error. El precio de cada producto

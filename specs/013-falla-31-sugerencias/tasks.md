@@ -37,7 +37,7 @@ description: "Tareas de 013-falla-31-sugerencias"
 ### Implementación (verde)
 
 - [ ] T007 [US1] `src/graphql/sugerencias.ts`: `ocultarSugerencias` y `quitarSugerencias`
-- [ ] T008 [US1] Integración en `src/graphql/servidor.ts` de Persona 1: opción `mostrarSugerencias`, `hideSchemaDetailsFromClientErrors` y `quitarSugerencias` antes de `formatearError`. Commit `feat: falla 31 sin sugerencias en producción (verde)`
+- [ ] T008 [US1] Integración en `src/graphql/servidor.ts`: opción `mostrarSugerencias`, `hideSchemaDetailsFromClientErrors` y `quitarSugerencias` antes de `formatearError`. Commit `feat: falla 31 sin sugerencias en producción (verde)`
 
 ---
 
@@ -58,9 +58,9 @@ description: "Tareas de 013-falla-31-sugerencias"
 ## Phase 6: Polish
 
 - [ ] T013 `npm test`, `npm run test:seguridad`, `npm run check:security` en verde
-- [ ] T014 PR a `tp-final`; revisa Persona 1 (toca su archivo de servidor)
+- [ ] T014 PR a `tp-final`; la revisa otro integrante (toca `servidor.ts`)
 
 ## Dependencies
 
-- 010 (esquema del catálogo) y Persona 1 (servidor, `formatError`) antes de todo.
+- 010 (esquema del catálogo) y la PR #11 (servidor, `formatearError`) antes de todo.
 - T003 antes de T008: la evidencia del "antes" se toma sin la corrección.

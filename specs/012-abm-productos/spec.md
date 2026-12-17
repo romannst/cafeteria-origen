@@ -6,9 +6,9 @@
 
 **Status**: Draft
 
-**Input**: User description: "Parte de la funcionalidad 9 que el reparto le asigna a Persona 2:
+**Input**: User description: "Parte de la funcionalidad 9 del TP final:
 el contrato, las operaciones del servidor y sus pruebas para que un administrador dé de alta,
-modifique y dé de baja productos del catálogo. La pantalla del panel la conecta Persona 5. Solo
+modifique y dé de baja productos del catálogo. La pantalla del panel se conecta en otra spec. Solo
 un administrador puede hacerlo. Los datos se validan antes de guardarse, el precio final lo
 sigue calculando la regla del negocio y dar de baja no borra el producto (los pedidos viejos lo
 siguen nombrando)."
@@ -184,7 +184,7 @@ que no es admin.
   descripción de sabor. Sumar un origen nuevo queda fuera de esta funcionalidad.
 - El precio por gramo lo carga el administrador por producto, como en el TP4.
 - Los precios son enteros en pesos, igual que el precio final del esquema.
-- La pantalla del panel que usa estas operaciones la implementa Persona 5; esta spec cubre el
+- La pantalla del panel que usa estas operaciones va en otra spec; esta cubre el
   contrato, las operaciones y sus pruebas.
 - Estas tres operaciones no están en el esquema de referencia del enunciado: se agregan y se
   documentan en el README.

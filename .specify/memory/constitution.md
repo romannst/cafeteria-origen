@@ -1,7 +1,7 @@
 <!--
 Sync Impact Report
 - Versión: 0.1.1 → 0.1.2 (PATCH, aclaración): la estructura de `src/graphql/` queda como la
-  integró Persona 1 en la PR #11 y la describe `AGENTS.md` (archivos planos, un archivo de
+  integró la PR #11 y la describe `AGENTS.md` (archivos planos, un archivo de
   resolvers por tipo). Se cierra el TODO del hallazgo F7.
 - Versión anterior: 0.1.0 → 0.1.1 (PATCH, aclaración): spec.md puede nombrar los códigos de error del
   contrato (surgió de /speckit-analyze sobre las specs 010–013)
@@ -11,7 +11,7 @@ Sync Impact Report
   IV. Seguridad sin regresiones; V. Errores con extensions.code
 - Secciones agregadas: Restricciones técnicas; Flujo de trabajo del equipo
 - Secciones eliminadas: ninguna
-- TODO: el grupo aprueba esta constitución en un PR (Persona 1 la cruza con AGENTS.md).
+- TODO: el grupo aprueba esta constitución en un PR (se cruza con AGENTS.md).
   Al aprobarla se pasa a 1.0.0 y se quita este comentario.
 -->
 # Constitución de Cafetería Origen GraphQL
@@ -113,10 +113,10 @@ Razón: es el contrato de errores del enunciado y lo que el front usa para reacc
   códigos de error del contrato (`BAD_USER_INPUT`, `UNAUTHENTICATED`, `FORBIDDEN`,
   `NOT_FOUND`…), porque el enunciado los pide en los CA y son lo que el cliente observa.
 - Numeración de `specs/NNN-nombre/` por rangos, para que las ramas en paralelo no choquen:
-  Persona 1 → 001–009, Persona 2 → 010–019, Persona 3 → 020–029, Persona 4 → 030–039,
-  Persona 5 → 040–049.
-- Una rama por funcionalidad, integrada a `main` con un PR revisado por otro integrante:
-  1 revisa a 2, 2 a 3, 3 a 4, 4 a 5 y 5 a 1. El revisor verifica criterios de aceptación,
+  cada integrante usa un rango propio de diez números (001–009, 010–019, 020–029, 030–039,
+  040–049).
+- Una rama por funcionalidad, integrada a `main` con un PR revisado por otro integrante,
+  en la rotación que fija el reparto. El revisor verifica criterios de aceptación,
   permisos, pruebas y evidencia de rojo y verde.
 - Un test funcional del TP4 que se elimine se justifica en el PR.
 

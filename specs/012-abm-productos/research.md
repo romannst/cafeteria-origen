@@ -65,7 +65,7 @@ Un solo `ProductoSchema` con `superRefine` para la coherencia por tipo:
 - **Pedidos viejos**: `pedido_items` guarda `producto_id` (FK sin `ON DELETE`) y
   `precio_unitario`. Como no se borra la fila, el pedido sigue resolviendo el producto y el
   total no se recalcula. El test de CA-13 reemplaza `src/db` con filas falsas de `productos` y
-  `pedido_items` (regla 7 de `AGENTS.md`), sin depender de la spec de pedidos de Persona 3.
+  `pedido_items` (regla 7 de `AGENTS.md`), sin depender de la spec de pedidos.
 - **Reactivar (FR-007, CA-11)**: `actualizarProducto(id, { activo: true })`. No hace falta una
   mutation aparte.
 
@@ -79,6 +79,6 @@ de 010 sirve para las tres mutations y la regla sigue en un solo lugar (principi
 
 - Las rutas `POST/PUT/DELETE /api/admin/productos` de `src/routes/admin.routes.ts`
   (líneas 151-193). El resto de `admin.routes.ts` es de otros integrantes y no se toca.
-- Persona 5 conecta `admin.js` a estas mutations: se le pasa el contrato
+- `admin.js` se conecta a estas mutations en la spec del panel: se le pasa el contrato
   ([contracts/abm-productos.graphql](contracts/abm-productos.graphql)) y las constantes de
   operación de ejemplo del [quickstart.md](quickstart.md).

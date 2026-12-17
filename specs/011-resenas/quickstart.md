@@ -2,7 +2,7 @@
 
 ## Requisitos
 
-- Rama de Persona 1 integrada: servidor Apollo, contexto con `usuario` e inicio de sesión.
+- PR #11 integrada: servidor Apollo, contexto con `usuario` e inicio de sesión.
 - `npm install` y `npm run codegen`.
 
 ## Tests

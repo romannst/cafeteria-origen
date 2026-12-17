@@ -1,4 +1,4 @@
-# Fragmento SDL de 011-resenas (Persona 2).
+# Fragmento SDL de 011-resenas.
 # Se integra en src/graphql/schema.graphql.
 
 type Resena {

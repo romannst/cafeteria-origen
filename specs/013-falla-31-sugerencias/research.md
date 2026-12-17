@@ -14,9 +14,9 @@
 
 - **Decisión**: dos capas.
   1. La opción `hideSchemaDetailsFromClientErrors: true` de `new ApolloServer(...)`, que quita
-     las sugerencias de los errores de validación. Está desde `@apollo/server` 4.12; Persona 1
+     las sugerencias de los errores de validación. Está desde `@apollo/server` 4.12; la PR #11
      fijó `^4.13.0` (verificado en `node_modules/@apollo/server`).
-  2. Un paso antes del `formatearError` de Persona 1 que, fuera de desarrollo, quita cualquier
+  2. Un paso antes de `formatearError` que, fuera de desarrollo, quita cualquier
      `/\s*Did you mean[^]*$/` del `message` de los errores con código
      `GRAPHQL_VALIDATION_FAILED` o `BAD_USER_INPUT`.
 - **Por qué dos**: la opción cubre lo que Apollo decidió cubrir, y el filtro cubre la coerción
@@ -40,7 +40,7 @@
   con `'development'` explícito.
 - `crearServidorApollo` recibe `mostrarSugerencias?: boolean`; si no se pasa, se calcula con
   `!ocultarSugerencias(process.env.NODE_ENV)`. Así se prueban los dos modos en el mismo
-  proceso de Vitest, igual que hace Persona 1 con `produccion` para la falla 25.
+  proceso de Vitest, igual que hace la PR #11 con `produccion` para la falla 25.
 - No se reutiliza `produccion`: su valor por defecto es `false` (solo `NODE_ENV=production`
   lo activa), y acá el valor seguro tiene que ser el de por defecto.
 - Verificado el 2026-12-17 contra el servidor integrado: con `produccion: true`,
@@ -50,7 +50,7 @@
 
 ## R4. Dónde va el código
 
-`src/graphql/seguridad.ts` y `servidor.ts` son de Persona 1. Persona 2 aporta:
+`src/graphql/seguridad.ts` y `servidor.ts` ya existen. Esta spec aporta:
 
 - `ocultarSugerencias()` y `quitarSugerencias(error)` en `src/graphql/sugerencias.ts`
   (archivo propio, sin conflictos).

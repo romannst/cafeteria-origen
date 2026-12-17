@@ -14,7 +14,7 @@ reemplazan a `POST/PUT/DELETE /api/admin/productos`.
   no se mandaban.
 - La baja sigue siendo lógica e idempotente.
 - Las tres devuelven `Producto` con el precio de `calcularPrecio()`.
-- La pantalla del panel la conecta Persona 5 con este contrato.
+- La pantalla del panel se conecta con este contrato en otra spec.
 
 ## Technical Context
 
@@ -38,7 +38,7 @@ nombran el campo y no el valor
 
 **Scale/Scope**: 3 mutations, 2 inputs
 
-**Depende de**: Persona 1 (contexto, `exigirRol`, helpers de error) y spec 010 (`Producto`,
+**Depende de**: la PR #11 (contexto, `exigirRol`, helpers de error) y spec 010 (`Producto`,
 `TipoProducto`, mapper y `enumValues`).
 
 ## Constitution Check
@@ -50,7 +50,7 @@ nombran el campo y no el valor
 | I. Tipado estricto | ✅ | Tipos de los inputs generados; `ProductoSchema` infiere el tipo de `DatosProducto` validado |
 | II. Spec → test rojo → verde | ✅ | 18 CA, cada una con su test `CA-n:` (ver tasks.md) |
 | III. Otra puerta al mismo dominio | ✅ | El precio sigue saliendo de `calcularPrecio()` en el servicio; el admin solo carga componentes (FR-004) |
-| IV. Seguridad sin regresiones | ✅ | Fallas 18/19 (autorización): `exigirRol` antes de todo, con una matriz de tests. Falla 1: SQL parametrizado. Falla 5: el panel muestra con `textContent` (Persona 5) |
+| IV. Seguridad sin regresiones | ✅ | Fallas 18/19 (autorización): `exigirRol` antes de todo, con una matriz de tests. Falla 1: SQL parametrizado. Falla 5: el panel muestra con `textContent` |
 | V. Errores con extensions.code | ✅ | `UNAUTHENTICATED` → `FORBIDDEN` → `NOT_FOUND` → `BAD_USER_INPUT`; HTTP 200 |
 
 Re-check después del diseño: sin violaciones. No hace falta Complexity Tracking.
@@ -120,7 +120,7 @@ Mutation.eliminarProducto(_, { id }, ctx):
 | Escalada: un mozo cambia precios (fallas 18/19) | `exigirRol(ctx, 'admin')` primero | Matriz CA-16/17: 3 operaciones × 4 contextos |
 | Enumerar productos sin permiso | Permiso antes que existencia | CA-18 |
 | Inyección SQL en el alta | `$n` en `INSERT`/`UPDATE` | Test con un nombre `'); DROP TABLE productos;--` que se guarda literal |
-| XSS almacenado por nombre o descripción | Texto tal cual; front con `textContent` (010 y Persona 5) | Edge case: nombre con `<script>` en el menú |
+| XSS almacenado por nombre o descripción | Texto tal cual; front con `textContent` (010 y el panel) | Edge case: nombre con `<script>` en el menú |
 | Precios absurdos o negativos | Zod 0–1.000.000 | CA-4 |
 | Mensajes que repiten la entrada | Mensajes fijos por campo | Aserción en CA-4 y CA-10 |
 

@@ -2,7 +2,7 @@
 
 ## Requisitos
 
-- Rama de Persona 1 integrada (servidor Apollo en `POST /graphql`).
+- PR #11 integrada (servidor Apollo en `POST /graphql`).
 - `npm install` y `npm run codegen`.
 
 ## Tests

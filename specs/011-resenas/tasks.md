@@ -16,7 +16,7 @@ description: "Tareas de 011-resenas"
 ## Phase 1: Setup
 
 - [ ] T001 Rama `feat/strizzi-resenas` desde `tp-final`, con 010 integrada (necesita `graphql.js`)
-- [ ] T002 Verificar que `ctx.usuario` trae `nombre` y que existe el helper de `UNAUTHENTICATED` de Persona 1; ver en qué ruta queda el login (`URL_LOGIN`, research R6)
+- [ ] T002 Verificar que `ctx.usuario` trae `nombre` y que existe el helper de `UNAUTHENTICATED` (`exigirSesion`); ver en qué ruta queda el login (`URL_LOGIN`, research R6)
 
 ---
 
@@ -84,12 +84,12 @@ description: "Tareas de 011-resenas"
 
 ## Phase 7: Polish
 
-- [ ] T024 Eliminar `src/routes/comentarios.routes.ts` y su montaje; avisar a Persona 5 que `scripts/check-security.ts:212` tiene que apuntar a `src/graphql/resolvers/Mutation.ts` (`crearResena`)
+- [ ] T024 Eliminar `src/routes/comentarios.routes.ts` y su montaje; actualizar `scripts/check-security.ts:212` para que apunte a `src/graphql/resolvers/Mutation.ts` (`crearResena`)
 - [ ] T025 [P] Ejemplos de `resenas` y `crearResena` en el README
 - [ ] T026 `npm test`, `npm run test:seguridad`, `npm run check:security` en verde. Commit `refactor: limpia las reseñas REST`
-- [ ] T027 PR a `tp-final`; revisa Persona 1
+- [ ] T027 PR a `tp-final`; la revisa otro integrante
 
 ## Dependencies
 
-- 010 (T028 `graphql.js`) antes de la Phase 6. Persona 1 (contexto y login) antes de todo.
+- 010 (T028 `graphql.js`) antes de la Phase 6. La PR #11 (contexto y login) antes de todo.
 - US1 → US2 → US3 (US3 refuerza los controles de US2).

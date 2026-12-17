@@ -6,7 +6,7 @@
 
 **Status**: Draft
 
-**Input**: User description: "Falla 31 del TP final (responsable: Persona 2). Cuando alguien
+**Input**: User description: "Falla 31 del TP final. Cuando alguien
 escribe mal el nombre de una operación o de un dato, el servidor responde con sugerencias del
 tipo '¿Quisiste decir cambiarRol?'. Así, un atacante que no puede descargar el esquema
 (falla 25) igual puede ir descubriendo las operaciones ocultas, incluidas las de
@@ -132,10 +132,10 @@ se corrija y se cubra con un test.
 
 ## Assumptions
 
-- La falla 25 (no publicar el esquema ni el explorador en producción) la corrige Persona 1.
+- La falla 25 (no publicar el esquema ni el explorador en producción) tiene su propia spec.
   Sin la falla 25 corregida, esta protección sirve de poco, y las dos se prueban juntas en
   la batería.
-- El formato general de los errores lo define Persona 1. Esta spec solo exige que en
+- El formato general de los errores ya está definido. Esta spec solo exige que en
   producción no haya sugerencias, sin cambiar el resto del formato.
 - "Producción" es el modo en que corre la aplicación con Docker Compose; "prueba" es el modo
   en que corren los tests y los E2E; "desarrollo" es el modo en que cada integrante corre la

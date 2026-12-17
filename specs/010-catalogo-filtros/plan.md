@@ -25,7 +25,7 @@ Las queries `productos(filtro)` y `producto(id)` reemplazan a `GET /api/producto
 GraphQL Code Generator (`@graphql-codegen/typescript-resolvers`). Ya integrados en `tp-final` (PR #11).
 
 **Storage**: PostgreSQL (tabla `productos` del TP4, sin cambios). Base en memoria o de test
-para `npm test`, también a cargo de Persona 1.
+para `npm test`, integrada en la PR #11.
 
 **Testing**: Vitest (unitarios y resolvers con `server.executeOperation`), Supertest contra
 `POST /graphql` (HTTP y seguridad)
@@ -94,7 +94,7 @@ TipoProducto        → { EXPRESO: 'espresso', FILTRADO: 'filtrado', PASTELERIA:
 | `texto` > 100, `origen` > 40, `precioMax` < 0 | `BAD_USER_INPUT` | CA-20, CA-21 |
 | `tipo` fuera del enum, enviado como variable | `BAD_USER_INPUT` (coerción de Apollo) | Edge case |
 | Producto inexistente o id inválido | — (devuelve `null`) | CA-15, CA-16 |
-| Error de base | `INTERNAL_SERVER_ERROR` (lo enmascara el `formatError` de Persona 1) | — |
+| Error de base | `INTERNAL_SERVER_ERROR` (lo enmascara `formatearError`) | — |
 
 ### Front: `src/public/js/graphql.js` (nuevo) y `src/public/js/app.js` (catálogo)
 
@@ -118,7 +118,7 @@ TipoProducto        → { EXPRESO: 'espresso', FILTRADO: 'filtrado', PASTELERIA:
 | Inyección por `texto` | Nunca llega al SQL | CA-17 (seguridad) |
 | XSS reflejado | No hay eco de filtros en la respuesta; front con `textContent` | CA-19 + `check:security` (`innerHTML`) |
 | Mensajes que repiten la entrada | Mensajes fijos de Zod | CA-20/21 verifican que el mensaje no contiene la entrada |
-| Listas enormes o consultas costosas | 20 filas; el límite de costo y paginación es de Persona 4 (falla 28) | — |
+| Listas enormes o consultas costosas | 20 filas; el límite de costo y la paginación son de la falla 28 | — |
 
 ## Project Structure
 

@@ -51,17 +51,17 @@ validaba el rango.
 ## R5. Fecha
 
 - **Decisión**: `creadaEn: String!` en ISO 8601 (`creado_en.toISOString()`).
-- **Alternativa**: un escalar `DateTime`. Lo tendría que agregar Persona 1 para todo el
+- **Alternativa**: un escalar `DateTime`. Habría que agregarlo para todo el
   esquema; si lo agrega, se cambia solo el tipo del campo.
 
 ## R6. El sitio público no tiene inicio de sesión
 
-Hoy `index.html` no tiene formulario de login: está en `admin.html`/`admin.js`. Persona 1
-especifica el login (funcionalidad 8).
+Hoy `index.html` no tiene formulario de login: está en `admin.html`/`admin.js`. El login
+es la funcionalidad 8.
 
 - **Decisión**: el formulario de reseñas se muestra siempre. Si la respuesta es
   `UNAUTHENTICATED`, se muestra "Iniciá sesión para dejar tu reseña", con un link a la
-  pantalla de login que defina Persona 1 (constante `URL_LOGIN` en `app.js`, hoy
+  pantalla de login (constante `URL_LOGIN` en `app.js`, hoy
   `/admin.html`), y **no se borra** lo escrito (FR-009, edge case de la sesión vencida).
 - **Por qué**: no se depende de una query `yo` para pintar el formulario. Una sola petición
   decide, y funciona igual si la sesión venció mientras se escribía.
@@ -71,5 +71,5 @@ especifica el login (funcionalidad 8).
 - `src/routes/comentarios.routes.ts` (GET, POST anónimo y DELETE de admin).
 - `comentarios.eliminar` queda en el servicio, sin uso. Se borra en el `refactor:` final si
   nadie lo reclama.
-- `scripts/check-security.ts:212` apunta a esa ruta: se avisa a Persona 5 en el PR para que
+- `scripts/check-security.ts:212` apunta a esa ruta: se actualiza en la misma PR para que
   el control apunte a `src/graphql/resolvers/Mutation.ts` (`crearResena`).

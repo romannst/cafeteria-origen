@@ -35,7 +35,7 @@ mensajes no repiten la entrada
 
 **Scale/Scope**: 1 query, 1 mutation, 1 tipo
 
-**Depende de**: Persona 1 (`ctx.usuario: UsuarioSesion | null`, helpers de error, login) y de
+**Depende de**: la PR #11 (`ctx.usuario: UsuarioSesion | null`, helpers de error, login) y de
 la spec 010 (`public/js/graphql.js`).
 
 ## Constitution Check
@@ -113,7 +113,7 @@ Resena.creadaEn → fila.creado_en.toISOString()
 | Suplantar al autor | No hay argumento `autor`; sale de la sesión | CA-7 |
 | Revelar el login | Se muestra el nombre visible | CA-15 |
 | Spam anónimo | Sesión obligatoria | CA-9 |
-| Spam con sesión | Fuera de alcance; límites generales del endpoint (Persona 4) | — |
+| Spam con sesión | Fuera de alcance; límites generales del endpoint (fallas 26 a 28) | — |
 | Mensajes que repiten la entrada | Mensajes fijos | CA-14 |
 
 ## Project Structure
@@ -143,7 +143,7 @@ src/
 │   ├── resolvers/Resena.ts       # NUEVO: campos del tipo Resena
 │   └── validacion-resena.ts      # NUEVO (Zod)
 ├── services/comentarios.service.ts   # listar filtra puntajes válidos
-├── routes/comentarios.routes.ts      # SE ELIMINA (avisar a Persona 5: check-security.ts:212)
+├── routes/comentarios.routes.ts      # SE ELIMINA (actualizar check-security.ts:212)
 └── public/
     ├── index.html                # formulario sin autor ni maxlength
     └── js/app.js                 # reseñas migradas

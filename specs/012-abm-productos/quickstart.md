@@ -2,7 +2,7 @@
 
 ## Requisitos
 
-- Rama de Persona 1 integrada: servidor, contexto con `usuario`, helpers de error y de rol.
+- PR #11 integrada: servidor, contexto con `usuario`, helpers de error y de rol.
 - Spec 010 implementada (tipo `Producto` y su mapper).
 
 ## Tests
@@ -12,7 +12,7 @@ npm test -- producto.abm     # unitarios (Zod) + resolvers + HTTP
 npm run test:seguridad       # matriz de permisos (CA-16..18)
 ```
 
-## Operaciones para el panel (Persona 5)
+## Operaciones para el panel
 
 ```js
 var OP_CREAR_PRODUCTO = 'mutation CrearProducto($datos: ProductoNuevo!) { crearProducto(datos: $datos) { id nombre tipo precio activo } }';

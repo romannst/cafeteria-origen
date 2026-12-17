@@ -1,9 +1,9 @@
 # Contrato del cliente común: `public/js/graphql.js`
 
-Lo entrega Persona 2 y lo usan todas las pantallas (sitio, panel y barra). Es el **único**
+Lo usan todas las pantallas (sitio, panel y barra). Es el **único**
 archivo del front que hace `fetch`.
 
-La primera versión la integró Persona 1 en la PR #11 (`window.consultar`, `err.codigo`), y el
+La primera versión llegó con la PR #11 (`window.consultar`, `err.codigo`), y el
 panel ya la usa. Este contrato conserva esa firma y le suma `operationName`, el código `RED`
 y el rechazo de operaciones sin nombre.
 
