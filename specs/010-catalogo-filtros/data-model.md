@@ -22,8 +22,8 @@ No hay cambios en la base. Se usa la tabla `productos` del TP4
 
 | Campo | Validación (Zod) | Dónde se aplica |
 |---|---|---|
-| `tipo` | Enum GraphQL | SQL parametrizado (`tipo = $n`) |
-| `origen` | `trim`, hasta 40 caracteres; vacío = sin filtro | SQL parametrizado (`variedad = $n`) |
+| `tipo` | Enum GraphQL | En memoria: `tipo === filtro.tipo` |
+| `origen` | `trim`, hasta 40 caracteres; vacío = sin filtro | En memoria: `variedad === origen` |
 | `texto` | `trim`, hasta 100 caracteres; vacío = sin filtro | En memoria: `normalizar(nombre + ' ' + descripcion).includes(normalizar(texto))` |
 | `precioMax` | Entero ≥ 0 | En memoria: `precio <= precioMax` |
 

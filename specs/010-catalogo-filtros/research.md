@@ -2,9 +2,13 @@
 
 ## R1. Dónde se aplica cada filtro
 
-- **Decision**: `tipo` y `origen` se filtran en SQL con parámetros (`$1`, `$2`). `texto` y
-  `precioMax` se aplican en memoria, sobre el resultado del servicio, después de
-  `calcularPrecio()`.
+- **Decision** (revisada el 2026-12-17): los cuatro filtros se aplican en memoria, en la
+  función pura `filtrarCatalogo(productos, filtro)`, sobre las filas que devuelve
+  `SELECT * FROM productos ORDER BY ...` (sin `WHERE` ni parámetros) y después de
+  `calcularPrecio()`. `activo` también se filtra en memoria.
+  - La versión anterior filtraba `tipo` y `origen` en SQL con `$n`. Se cambió para que los
+    tests no necesiten PostgreSQL (regla 7 de `AGENTS.md`, R8) y porque así ningún dato del
+    usuario llega al SQL.
 - **Rationale**:
   - `precioMax` compara contra el precio final (FR-004). Calcularlo en SQL
     (`gramos * precio_por_gramo + precio_base`) duplicaría la regla de `calcularPrecio()`,
@@ -15,7 +19,8 @@
     diacríticas y pasar a minúsculas) funciona igual en los dos lados.
   - El catálogo tiene 20 productos (unas decenas a futuro), así que filtrar en memoria no
     tiene costo apreciable.
-  - El texto nunca llega al SQL, así que no hay inyección posible por ese filtro.
+  - Ningún filtro llega al SQL, así que no hay inyección posible por los filtros (FR-005).
+  - Si el catálogo creciera a miles de filas, `tipo` y `origen` volverían a SQL con `$n`.
 - **Alternatives considered**:
   - `ILIKE` + `unaccent`: requiere permisos de superusuario en la base.
   - Columna normalizada guardada: obliga a migrar la base y a mantenerla sincronizada.
@@ -102,3 +107,17 @@
 | `Contexto` con `usuario: UsuarioSesion \| null` | Persona 1 | Los tests de resolvers arman el contexto a mano con esa forma |
 | Helper de error `errorGraphQL(codigo, mensaje)` y `formatearError` | Persona 1 | Integrados en la PR #11 (`src/graphql/errores.ts`, `seguridad.ts`) |
 | Vitest configurado y base en memoria para `npm test` | Persona 1 | Los tests unitarios (Zod, filtros en memoria) no necesitan base |
+
+## R8. Tests sin base de datos
+
+- **Decision**: los tests de resolvers, integración y seguridad del catálogo reemplazan
+  `src/db` con `vi.mock`. El falso `query` devuelve las 20 filas de `CATALOGO`
+  (`src/catalogo.ts`) con los ids de la carga inicial, y para `WHERE id = $1` devuelve la
+  fila de ese id. Así se prueba el servicio real con `calcularPrecio()` real.
+- **Rationale**: `AGENTS.md` (regla 7) pide que `npm test` corra sin PostgreSQL. Reemplazar
+  el servicio entero (`vi.mock('../../src/services/catalogo.service')`) dejaría sin probar los
+  filtros, que son el centro de esta spec.
+- Los tests de seguridad además verifican que ningún texto de los filtros aparece en el SQL
+  ni en los parámetros que recibe `db.query`.
+- **Alternatives considered**: tests con base en `tests/*.test.ts` (node:test, heredados):
+  necesitan Docker y no corren en `npm test`.

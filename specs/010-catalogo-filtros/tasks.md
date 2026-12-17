@@ -20,7 +20,7 @@ implementación va en otro commit (`feat:`). El agente no modifica los tests en 
 
 ## Phase 1: Setup
 
-- [ ] T001 Crear la rama `feat/strizzi-catalogo` desde `tp-final` con la plataforma de Persona 1 ya integrada
+- [ ] T001 Crear la rama `feat/strizzi-catalogo` desde `feat/strizzi-graphql-cliente` (tiene la plataforma de Persona 1 y el cliente común)
 - [ ] T002 Verificar que existen `POST /graphql`, `npm test` con Vitest, `npm run codegen`, `ctx.usuario` y el helper `errorGraphQL(codigo, mensaje)` (research R7). Si falta algo, se frena y se avisa a Persona 1
 
 ---
@@ -29,7 +29,7 @@ implementación va en otro commit (`feat:`). El agente no modifica los tests en 
 
 - [ ] T003 Agregar el fragmento de [contracts/catalogo.graphql](contracts/catalogo.graphql) a `src/graphql/schema.graphql`
 - [ ] T004 Configurar en `codegen.ts` el mapper `Producto: ../tipos#ProductoConPrecio` y `enumValues` de `TipoProducto` (research R2, R3); correr `npm run codegen`
-- [ ] T005 [P] Crear `tests/helpers/catalogo.ts` con los ids y los 20 precios de la tabla "Los 20 precios" de [data-model.md](data-model.md)
+- [ ] T005 [P] Crear `tests/helpers-catalogo.ts` con los ids y los 20 precios de la tabla "Los 20 precios" de [data-model.md](data-model.md) y el falso `db.query` de research R8
 - [ ] T006 Commit `spec: esquema del catálogo` (solo SDL y codegen, sin resolvers)
 
 **Checkpoint**: el esquema compila; las queries existen pero no tienen resolver.
@@ -71,7 +71,7 @@ implementación va en otro commit (`feat:`). El agente no modifica los tests en 
 
 ### Implementación (verde)
 
-- [ ] T017 [US2] `src/services/catalogo.service.ts`: `FiltrosCatalogo { tipo, origen, texto, precioMax }`; `tipo` y `origen` en SQL con `$n`; quitar el `ILIKE` de `q`; `texto` y `precioMax` en memoria después de `calcularPrecio()`; exportar `normalizarTexto` (research R1)
+- [ ] T017 [US2] `src/services/catalogo.service.ts`: `FiltrosCatalogo { tipo, origen, texto, precioMax }`; `SELECT` sin datos del usuario; los cuatro filtros y `activo` en memoria con `filtrarCatalogo()` después de `calcularPrecio()`; exportar `normalizarTexto` y `filtrarCatalogo` (research R1)
 - [ ] T018 [US2] `src/graphql/validacion-catalogo.ts`: `FiltroProductosSchema` (Zod) según [data-model.md](data-model.md): `FiltroProductos.texto` (trim, ≤ 100), `FiltroProductos.origen` (trim, ≤ 40) y `FiltroProductos.precioMax` (entero ≥ 0), con los mensajes fijos del plan
 - [ ] T019 [US2] `Query.productos` valida el filtro y llama a `catalogo.listar(filtro)`
 - [ ] T020 [US2] Tests en verde. Commit `feat: filtros del menú (verde)`
@@ -86,8 +86,8 @@ implementación va en otro commit (`feat:`). El agente no modifica los tests en 
 
 ### Tests (rojo)
 
-- [ ] T021 [P] [US4] `tests/seguridad/catalogo.seguridad.test.ts`: CA-17 (texto `' OR '1'='1` → `[]`, sin error de SQL), CA-18 (origen `Colombia' OR '1'='1` → ningún producto de otro origen; extra: `'; DROP TABLE productos;--` → `[]` y la tabla sigue), CA-19 (texto con `<script>` → la respuesta no lo repite), CA-20 (`precioMax: -1` → `BAD_USER_INPUT`, mensaje sin la entrada), CA-21 (texto de 101 caracteres → `BAD_USER_INPUT`); FR-007: `tipo` fuera del enum enviado como variable → `BAD_USER_INPUT`
-- [ ] T022 [P] [US4] Migrar las pruebas de inyección SQL de catálogo de `tests/seguridad.test.ts` (líneas 173-258) a ese archivo, contra GraphQL
+- [ ] T021 [P] [US4] `tests/seguridad/catalogo.seguridad.test.ts`: CA-17 (texto `' OR '1'='1` → `[]`, sin error de SQL), CA-18 (origen `Colombia' OR '1'='1` → ningún producto de otro origen; extra: `'; DROP TABLE productos;--` → `[]`); en todos, el texto del filtro no aparece en el SQL ni en los parámetros de `db.query` (research R8), CA-19 (texto con `<script>` → la respuesta no lo repite), CA-20 (`precioMax: -1` → `BAD_USER_INPUT`, mensaje sin la entrada), CA-21 (texto de 101 caracteres → `BAD_USER_INPUT`); FR-007: `tipo` fuera del enum enviado como variable → `BAD_USER_INPUT`
+- [ ] T022 [P] [US4] Copiar a ese archivo, contra GraphQL, los ataques de inyección SQL de catálogo de `tests/seguridad.test.ts` (líneas 173-258). Los originales se quedan hasta que se quite la ruta REST (T033)
 - [ ] T023 [US4] Commit `test: seguridad del catálogo (rojo)` (los que ya pasen por T017–T019 se anotan en el mensaje del commit)
 
 ### Implementación (verde)
@@ -127,7 +127,7 @@ implementación va en otro commit (`feat:`). El agente no modifica los tests en 
 
 ## Phase 8: Polish
 
-- [ ] T033 Eliminar `src/routes/productos.routes.ts`, su montaje en `src/app.ts` y `tests/productos.test.ts` (ya migrado); sacarlo también del script `test:legacy` de `package.json`, y justificarlo en el PR
+- [ ] T033 Eliminar `src/routes/productos.routes.ts`, su montaje en `src/app.ts` y `tests/productos.test.ts` (ya migrado); sacarlo también del script `test:legacy` de `package.json`, y justificarlo en el PR. **Se hace en 012**: el panel (`admin.js:257`) todavía lista productos con `GET /api/productos` hasta que 012 lo migre, y `tests/seguridad.test.ts` usa esa ruta
 - [ ] T033a [P] Migrar `tests/unit/graphql-cliente.test.ts` de `node:test` a Vitest cuando lo instale Persona 1 (constitución, Restricciones técnicas)
 - [ ] T034 [P] Ejemplos de `productos` y `producto` en el README (sección de la API)
 - [ ] T035 `npm test`, `npm run test:seguridad` y `npm run check:security` en verde. Commit `refactor: limpia el catálogo REST`

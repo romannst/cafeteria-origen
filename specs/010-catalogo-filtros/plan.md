@@ -73,10 +73,11 @@ TipoProducto        → { EXPRESO: 'espresso', FILTRADO: 'filtrado', PASTELERIA:
 ### Servicio: `src/services/catalogo.service.ts` (cambios mínimos)
 
 - `FiltrosCatalogo` pasa a ser `{ tipo?, origen?, texto?, precioMax? }`.
-- En SQL: `activo = true`, `tipo = $n`, `variedad = $n` (ya parametrizados).
-- Después de mapear `calcularPrecio()`, en memoria: `coincideTexto(p, texto)` y
-  `p.precio <= precioMax`.
-- Función pura nueva y exportada: `normalizarTexto(s)`, que se testea sola.
+- En SQL: `SELECT * FROM productos ORDER BY ...`, sin datos del usuario (research R1).
+- Después de mapear `calcularPrecio()`, en memoria: `filtrarCatalogo(productos, filtro)`
+  aplica `activo`, `tipo`, `origen`, `texto` y `precioMax`.
+- Funciones puras nuevas y exportadas: `normalizarTexto(s)` y `filtrarCatalogo()`, que se
+  testean solas.
 
 ### Validación: `src/graphql/validacion-catalogo.ts`
 
@@ -113,7 +114,7 @@ TipoProducto        → { EXPRESO: 'espresso', FILTRADO: 'filtrado', PASTELERIA:
 
 | Riesgo | Mitigación | Test |
 |---|---|---|
-| Inyección SQL por `origen` | Parámetro `$n` | CA-18 (seguridad) |
+| Inyección SQL por `origen` | Nunca llega al SQL (research R1) | CA-18 (seguridad) |
 | Inyección por `texto` | Nunca llega al SQL | CA-17 (seguridad) |
 | XSS reflejado | No hay eco de filtros en la respuesta; front con `textContent` | CA-19 + `check:security` (`innerHTML`) |
 | Mensajes que repiten la entrada | Mensajes fijos de Zod | CA-20/21 verifican que el mensaje no contiene la entrada |
