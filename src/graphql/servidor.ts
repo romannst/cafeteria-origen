@@ -24,6 +24,11 @@ import { formatearError, reglasDeSeguridad } from './seguridad';
 export interface OpcionesServidor {
   /** Por defecto: NODE_ENV === 'production'. Los tests lo fuerzan. */
   produccion?: boolean;
+  /**
+   * Sugerencias ("Did you mean") y mensajes completos de graphql-js (falla 31).
+   * Por defecto: solo con NODE_ENV === 'development'. Los tests lo fuerzan.
+   */
+  mostrarDetalles?: boolean;
   /** Reglas de validación extra (por defecto, las de seguridad). */
   reglas?: ValidationRule[];
 }
