@@ -67,9 +67,9 @@ por ese control.
 
 ### Tests (rojo)
 
-- [ ] T017 [P] [US2] `tests/unit/producto.validacion.test.ts`: fusión ausente vs `null`; pasar un café a pastelería con `null` en origen, tamaño y gramos es válido; sin los `null`, inválido; `descripcion: null` → `''`; `null` en `nombre`, `tipo`, `precioBase`, `precioPorGramo` o `activo` → `BAD_USER_INPUT`; pastelería sin `precioPorGramo` → `0`
-- [ ] T018 [P] [US2] `tests/resolvers/producto.abm.test.ts`: CA-7 (muffin `precioBase: 2800` → $2.800, conserva nombre, descripción y tipo), CA-8 (id 5, solo descripción → sigue a $7.360), CA-9 (id 9999 y `abc` → `NOT_FOUND`), CA-10 (precio negativo, nombre vacío, nombre de otro producto → `BAD_USER_INPUT` y la fila no cambió), CA-11 (dado de baja → `activo: true` → vuelve a `productos`)
-- [ ] T019 [US2] Commit `test: modificación de productos (rojo)`
+- [X] T017 [P] [US2] `tests/unit/producto.validacion.test.ts`: fusión ausente vs `null`; pasar un café a pastelería con `null` en origen, tamaño y gramos es válido; sin los `null`, inválido; `descripcion: null` → `''`; `null` en `nombre`, `tipo`, `precioBase`, `precioPorGramo` o `activo` → `BAD_USER_INPUT`; pastelería sin `precioPorGramo` → `0`
+- [X] T018 [P] [US2] `tests/resolvers/producto.abm.test.ts`: CA-7 (muffin `precioBase: 2800` → $2.800, conserva nombre, descripción y tipo), CA-8 (id 5, solo descripción → sigue a $7.360), CA-9 (id 9999 y `abc` → `NOT_FOUND`), CA-10 (precio negativo, nombre vacío, nombre de otro producto → `BAD_USER_INPUT` y la fila no cambió), CA-11 (dado de baja → `activo: true` → vuelve a `productos`)
+- [X] T019 [US2] Commit `test: modificación de productos (rojo)`
 
 ### Implementación (verde)
 

@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import * as db from '../../src/db';
 import { crearServidorApollo } from '../../src/graphql/servidor';
-import { MENSAJES_PRODUCTO } from '../../src/graphql/validacion-producto';
+import { MENSAJES_PRODUCTO, MENSAJES_VACIO } from '../../src/graphql/validacion-producto';
 import { ID, filasIniciales, tablaProductos } from '../helpers-catalogo';
 import { codigoDe, crearContextoDePrueba, ejecutar, type Resultado, usuarioDePrueba } from '../helpers-graphql';
 
@@ -133,5 +133,98 @@ describe('US1 · dar de alta un producto', () => {
 
     expect(tabla.filas.slice(0, 20)).toEqual(filasIniciales());
     expect(tabla.filas[ID.muffin - 1]?.nombre).toBe('Muffin de chocolate');
+  });
+});
+
+const ACTUALIZAR = `mutation Actualizar($id: ID!, $cambios: CambiosProducto!) {
+  actualizarProducto(id: $id, cambios: $cambios) { ${CAMPOS} }
+}`;
+
+async function actualizar(id: string, cambios: Record<string, unknown>) {
+  return ejecutar(servidor, ACTUALIZAR, { id, cambios }, admin());
+}
+
+describe('US2 · modificar un producto', () => {
+  it('CA-7: el muffin a $2.800 conserva nombre, descripción y tipo', async () => {
+    const original = filasIniciales()[ID.muffin - 1];
+
+    const resultado = await actualizar(String(ID.muffin), { precioBase: 2800 });
+
+    expect(resultado.errors).toBeUndefined();
+    expect(resultado.data?.actualizarProducto).toMatchObject({
+      nombre: original?.nombre, descripcion: original?.descripcion, tipo: 'PASTELERIA', precio: 2800,
+    });
+    const menu = await ejecutar(servidor, PRODUCTOS);
+    expect(menu.data?.productos).toContainEqual({ id: '19', nombre: 'Muffin de chocolate', precio: 2800 });
+  });
+
+  it('CA-8: cambiar solo la descripción del expreso mediano Colombia deja el precio en $7.360', async () => {
+    const resultado = await actualizar(String(ID.expresoMedianoColombia), { descripcion: 'Nuevo texto.' });
+
+    expect(resultado.errors).toBeUndefined();
+    expect(resultado.data?.actualizarProducto).toMatchObject({ descripcion: 'Nuevo texto.', precio: 7360, gramosCafe: 27 });
+  });
+
+  it('CA-8: también con los precios como los devuelve PostgreSQL (NUMERIC como texto)', async () => {
+    tabla = tablaProductos(filasIniciales().map((f) => ({ ...f, precio_base: `${f.precio_base}.00`, precio_por_gramo: `${f.precio_por_gramo}.00` })));
+    vi.mocked(db.query).mockImplementation(tabla.consulta as typeof db.query);
+
+    const resultado = await actualizar(String(ID.expresoMedianoColombia), { descripcion: 'Nuevo texto.' });
+
+    expect(resultado.errors).toBeUndefined();
+    expect((resultado.data?.actualizarProducto as ProductoGraphQL).precio).toBe(7360);
+  });
+
+  it.each(['9999', 'abc', '0'])('CA-9: el id %s → NOT_FOUND', async (id) => {
+    const resultado = await actualizar(id, { precioBase: 1 });
+
+    expect(codigoDe(resultado)).toBe('NOT_FOUND');
+  });
+
+  it.each([
+    ['precio negativo', { precioBase: -1 }, MENSAJES_PRODUCTO.precioBase],
+    ['nombre vacío', { nombre: '  ' }, MENSAJES_PRODUCTO.nombre],
+    ['nombre de otro producto', { nombre: 'muffin de chocolate' }, MENSAJES_PRODUCTO.repetido],
+    ['nombre en null', { nombre: null }, MENSAJES_VACIO.nombre],
+    ['gramos en un café borrados', { gramosCafe: null }, MENSAJES_PRODUCTO.cafe],
+  ])('CA-10: %s → BAD_USER_INPUT y la fila no cambió', async (_caso, cambios, mensaje) => {
+    const resultado = await actualizar(String(ID.torta), cambios);
+
+    expect(codigoDe(resultado)).toBe('BAD_USER_INPUT');
+    expect(resultado.errors?.[0]?.message).toBe(mensaje);
+    expect(tabla.filas).toEqual(filasIniciales());
+  });
+
+  it('CA-10: con un café, borrar los gramos es incoherente y la fila no cambia', async () => {
+    const resultado = await actualizar(String(ID.expresoMedianoColombia), { gramosCafe: null });
+
+    expect(resultado.errors?.[0]?.message).toBe(MENSAJES_PRODUCTO.cafe);
+    expect(tabla.filas).toEqual(filasIniciales());
+  });
+
+  it('renombrarse a sí mismo con otras mayúsculas no es un nombre repetido', async () => {
+    const resultado = await actualizar(String(ID.muffin), { nombre: 'Muffin De Chocolate' });
+
+    expect(resultado.errors).toBeUndefined();
+  });
+
+  it('CA-11: un producto dado de baja vuelve al menú con activo: true', async () => {
+    tabla = tablaProductos(filasIniciales().map((f) => (f.id === ID.torta ? { ...f, activo: false } : f)));
+    vi.mocked(db.query).mockImplementation(tabla.consulta as typeof db.query);
+
+    const resultado = await actualizar(String(ID.torta), { activo: true });
+    const menu = await ejecutar(servidor, PRODUCTOS);
+
+    expect(resultado.data?.actualizarProducto).toMatchObject({ activo: true, precio: 4200 });
+    expect((menu.data?.productos as ProductoGraphQL[]).map((p) => p.id)).toContain('20');
+  });
+
+  it('un café pasa a pastelería mandando null en origen, tamaño y gramos', async () => {
+    const resultado = await actualizar(String(ID.filtradoPocilloEtiopia), {
+      tipo: 'PASTELERIA', origen: null, tamanio: null, gramosCafe: null, precioBase: 3000,
+    });
+
+    expect(resultado.errors).toBeUndefined();
+    expect(resultado.data?.actualizarProducto).toMatchObject({ tipo: 'PASTELERIA', variedad: null, gramosCafe: null, precio: 3000 });
   });
 });
