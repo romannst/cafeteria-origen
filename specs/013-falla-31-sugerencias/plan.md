@@ -95,7 +95,10 @@ export function mensajeSeguro(
 ```
 
 `esErrorPropio` mira el error original: es propio si tiene `path`, si su `extensions.code`
-original es uno de la consigna, o si `formatearError` ya cambió el mensaje. Los errores de
+original es uno de la consigna, o si `formatearError` ya cambió el mensaje. Además, solo se
+reemplazan los errores con código `GRAPHQL_PARSE_FAILED`, `GRAPHQL_VALIDATION_FAILED` o
+`BAD_USER_INPUT` (el que puso Apollo): el aviso de CSRF y los demás `BAD_REQUEST` se conservan
+(research R2). Los errores de
 `graphql-js` no traen código propio: Apollo les pone `GRAPHQL_PARSE_FAILED`,
 `GRAPHQL_VALIDATION_FAILED` o `BAD_USER_INPUT` después (research R2).
 
