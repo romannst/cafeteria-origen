@@ -187,19 +187,19 @@ simulado; los tests heredados de inyección pasan por GraphQL.
 
 ### Tests (rojo)
 
-- [ ] T046 [P] [US5] En `tests/unit/graphql/validacion-admin.test.ts`, bloque `validarHost`: **CA-21** acepta exactamente `127.0.0.1`, `localhost` y `db`; rechaza `8.8.8.8`, `db; cat /etc/passwd`, `localhost && ls`, `DB`, `" localhost"` y `""` con `BAD_USER_INPUT` y un mensaje que no repite el valor
-- [ ] T047 [P] [US5] Crear `tests/unit/servicios/conexion.test.ts` (`vi.mock('node:child_process')` con un `EventEmitter` tipado, sin `any`): **CA-19** `close` con código 0 → `true`; **CA-22** `spawn` recibió exactamente `('ping', ['-c', '1', host], { shell: false, stdio: 'ignore' })`; **CA-20** código 1 → `false`, evento `error` `ENOENT` → `false`, sin respuesta en 3000 ms (`vi.useFakeTimers()`) → `false` y `kill()` llamado, y resuelve una sola vez; **CA-21** un host fuera de la lista (forzado con `as`) → `false` sin llamar a `spawn`
-- [ ] T048 [P] [US5] Pasar a GraphQL los tests heredados (con base) de `POST /api/admin/probar-conexion`, sin perder casos: en `tests/seguridad.test.ts`, los dos de inyección de comandos (`127.0.0.1; echo <marcador>` y `127.0.0.1 && id`) mandan `mutation ProbarConexion` a `POST /graphql` con sesión admin y verifican `BAD_USER_INPUT` y que la respuesta no contiene el marcador ni `uid=` (**CA-21**, **CA-22**); en `tests/permisos-regresion.test.ts` ('sólo un admin usa el panel'), el caso de `probar-conexion` pasa a `probarConexion` → `FORBIDDEN` para cada rol no admin (**CA-24**). Agregar en `tests/seguridad.test.ts`: con sesión admin, `POST /api/admin/probar-conexion` responde 404 (la ruta ya no existe)
-- [ ] T049 [US5] En `tests/resolvers/administracion.test.ts`, bloque `describe('probarConexion')`: **CA-19** el servicio da `true` → `true`; **CA-20** da `false` → `false` sin `errors`; **CA-21** `host: "db; ls"` → `BAD_USER_INPUT` y el servicio no se llama
-- [ ] T050 [US5] Confirmar el rojo por conducta. Commit `test: 040 prueba de conexión (rojo)`
+- [x] T046 [P] [US5] En `tests/unit/graphql/validacion-admin.test.ts`, bloque `validarHost`: **CA-21** acepta exactamente `127.0.0.1`, `localhost` y `db`; rechaza `8.8.8.8`, `db; cat /etc/passwd`, `localhost && ls`, `DB`, `" localhost"` y `""` con `BAD_USER_INPUT` y un mensaje que no repite el valor
+- [x] T047 [P] [US5] Crear `tests/unit/servicios/conexion.test.ts` (`vi.mock('node:child_process')` con un `EventEmitter` tipado, sin `any`): **CA-19** `close` con código 0 → `true`; **CA-22** `spawn` recibió exactamente `('ping', ['-c', '1', host], { shell: false, stdio: 'ignore' })`; **CA-20** código 1 → `false`, evento `error` `ENOENT` → `false`, sin respuesta en 3000 ms (`vi.useFakeTimers()`) → `false` y `kill()` llamado, y resuelve una sola vez; **CA-21** un host fuera de la lista (forzado con `as`) → `false` sin llamar a `spawn`
+- [x] T048 [P] [US5] Pasar a GraphQL los tests heredados (con base) de `POST /api/admin/probar-conexion`, sin perder casos: en `tests/seguridad.test.ts`, los dos de inyección de comandos (`127.0.0.1; echo <marcador>` y `127.0.0.1 && id`) mandan `mutation ProbarConexion` a `POST /graphql` con sesión admin y verifican `BAD_USER_INPUT` y que la respuesta no contiene el marcador ni `uid=` (**CA-21**, **CA-22**); en `tests/permisos-regresion.test.ts` ('sólo un admin usa el panel'), el caso de `probar-conexion` pasa a `probarConexion` → `FORBIDDEN` para cada rol no admin (**CA-24**). Agregar en `tests/seguridad.test.ts`: con sesión admin, `POST /api/admin/probar-conexion` responde 404 (la ruta ya no existe)
+- [x] T049 [US5] En `tests/resolvers/administracion.test.ts`, bloque `describe('probarConexion')`: **CA-19** el servicio da `true` → `true`; **CA-20** da `false` → `false` sin `errors`; **CA-21** `host: "db; ls"` → `BAD_USER_INPUT` y el servicio no se llama
+- [x] T050 [US5] Confirmar el rojo por conducta. Commit `test: 040 prueba de conexión (rojo)`
 
 ### Implementación (verde)
 
-- [ ] T051 [US5] En `src/graphql/validacion-admin.ts`, implementar `HostSchema` y `validarHost` (data-model.md `HostPermitido`)
-- [ ] T052 [US5] Implementar `probarConexion` en `src/services/conexion.service.ts` como en research R6
-- [ ] T053 [US5] En `src/graphql/resolvers/Mutation.ts`, `probarConexion`: `exigirRol` → `validarHost` → `conexion.probarConexion(host)`
-- [ ] T054 [US5] En `src/routes/admin.routes.ts`, borrar `POST /probar-conexion`, el `HOSTS_PERMITIDOS` local y el `import { spawn }`
-- [ ] T055 [US5] T046–T049 en verde. Commit `feat: 040 prueba de conexión (verde)`
+- [x] T051 [US5] En `src/graphql/validacion-admin.ts`, implementar `HostSchema` y `validarHost` (data-model.md `HostPermitido`)
+- [x] T052 [US5] Implementar `probarConexion` en `src/services/conexion.service.ts` como en research R6
+- [x] T053 [US5] En `src/graphql/resolvers/Mutation.ts`, `probarConexion`: `exigirRol` → `validarHost` → `conexion.probarConexion(host)`
+- [x] T054 [US5] En `src/routes/admin.routes.ts`, borrar `POST /probar-conexion`, el `HOSTS_PERMITIDOS` local y el `import { spawn }`
+- [x] T055 [US5] T046–T049 en verde. Commit `feat: 040 prueba de conexión (verde)`
 
 **Checkpoint**: las cinco operaciones existen y están probadas. Entre T054 y T061 la sección
 Herramientas del panel no funciona: no se abre el PR en el medio.
