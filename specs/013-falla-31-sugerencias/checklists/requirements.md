@@ -34,4 +34,5 @@
 - Los nombres `productos`, `cambiarRol`, `precio`, `EXPRESO` y `precioMax` aparecen en los
   CA porque son justamente lo que no se tiene que filtrar: son datos del caso de prueba, no
   decisiones de implementación.
-- Criterios numerados CA-1 a CA-9.
+- Criterios numerados CA-1 a CA-12. CA-10 a CA-12 surgieron de la revisión de la PR #12
+  (los mensajes de tipo de GraphQL repetían la entrada).

@@ -16,30 +16,44 @@
   1. La opción `hideSchemaDetailsFromClientErrors: true` de `new ApolloServer(...)`, que quita
      las sugerencias de los errores de validación. Está desde `@apollo/server` 4.12; la PR #11
      fijó `^4.13.0` (verificado en `node_modules/@apollo/server`).
-  2. Un paso antes de `formatearError` que, fuera de desarrollo, quita cualquier
-     `/\s*Did you mean[^]*$/` del `message` de los errores con código
-     `GRAPHQL_VALIDATION_FAILED` o `BAD_USER_INPUT`.
-- **Por qué dos**: la opción cubre lo que Apollo decidió cubrir, y el filtro cubre la coerción
-  de variables y cualquier cambio de versión. Si la opción no existe en la versión fijada, el
-  filtro solo alcanza igual, y los tests lo prueban.
-- **Alternativa descartada**: reemplazar todos los mensajes de validación por "Consulta
-  inválida". Rompe FR-002 / CA-6 (el cliente legítimo tiene que saber qué campo falló) y
-  esconde errores útiles.
-- **Lo que queda visible**: el nombre que escribió el cliente (`productoss`) y el tipo
-  (`Query`, `TipoProducto`). No revelan nada que el atacante no supiera o que no esté en el
-  front público.
+  2. Un paso antes de `formatearError`, `mensajeSeguro(formateado, error)`, que fuera de
+     desarrollo **reemplaza entero** el mensaje de todo error que arme `graphql-js` (lectura,
+     validación y coerción de variables) por uno fijo en castellano:
+     "Algún dato enviado no tiene el formato esperado." si el error es de una variable, y "La
+     consulta no es válida." en los demás casos. No recorta la frase "Did you mean": la
+     cambia toda, porque el resto del mensaje también repite la entrada.
+- **Qué es un error de `graphql-js`**: el que no es propio. Es propio el que trae `path`
+  (salió de un resolver: `errorGraphQL`, `NOT_FOUND`, Zod) o el que trae en el error original
+  un `extensions.code` de la consigna (las reglas de profundidad y de alias de la PR #11 lo
+  ponen así, y `formatearError` ya lo respeta). Los de `graphql-js` no traen código propio:
+  Apollo les pone `GRAPHQL_PARSE_FAILED`, `GRAPHQL_VALIDATION_FAILED` o `BAD_USER_INPUT`
+  después. La decisión no depende de ese código, así que el filtro y el plan dicen lo mismo.
+- **Por qué dos capas**: la opción cubre lo que Apollo decidió cubrir, y el paso propio cubre
+  la coerción de variables, los mensajes que repiten la entrada y cualquier cambio de versión.
+  Si la opción no existe en la versión fijada, el paso propio alcanza solo, y los tests lo
+  prueban.
+- **Lo que encontró la revisión**: con `graphql@16.15.0`, un `Int` con `3.5` responde
+  `Variable "$f" got invalid value 3.5 at "f.precioMax"; Int cannot represent non-integer
+  value: 3.5` (verificado el 2026-12-17 contra la rama del catálogo). Un `<script>` en una
+  variable `Int` o enum vuelve entero en el mensaje. Eso contradecía 010 FR-008 y 011 CA-13 y
+  CA-14, y por eso esta spec reemplaza los mensajes en lugar de solo recortar la sugerencia.
+- **Alternativa descartada**: acotar los CA de 010 y 011 a "los mensajes de Zod no repiten la
+  entrada". Deja el problema donde está.
+- **Lo que queda visible**: el código `BAD_USER_INPUT` y el `locations` (línea y columna), que
+  no revelan nada del esquema ni repiten la entrada. El cliente legítimo sabe que se equivocó;
+  en desarrollo ve el mensaje completo.
 
 ## R3. Qué es "producción" (FR-004)
 
-- **Decisión**: función pura `ocultarSugerencias(entorno: string | undefined): boolean`, que
+- **Decisión**: función pura `ocultarDetalles(entorno: string | undefined): boolean`, que
   devuelve `entorno !== 'development'`.
   - `undefined`, `'production'`, `'test'` o cualquier otro valor → se ocultan.
   - Solo `'development'` las muestra.
 - **Por qué**: ante la duda, no se revela nada (edge case de la spec). Los tests corren con
   `NODE_ENV=test` y así ejercitan el modo seguro por defecto. El test de CA-7 arma el servidor
   con `'development'` explícito.
-- `crearServidorApollo` recibe `mostrarSugerencias?: boolean`; si no se pasa, se calcula con
-  `!ocultarSugerencias(process.env.NODE_ENV)`. Así se prueban los dos modos en el mismo
+- `crearServidorApollo` recibe `mostrarDetalles?: boolean`; si no se pasa, se calcula con
+  `!ocultarDetalles(process.env.NODE_ENV)`. Así se prueban los dos modos en el mismo
   proceso de Vitest, igual que hace la PR #11 con `produccion` para la falla 25.
 - No se reutiliza `produccion`: su valor por defecto es `false` (solo `NODE_ENV=production`
   lo activa), y acá el valor seguro tiene que ser el de por defecto.
@@ -52,9 +66,9 @@
 
 `src/graphql/seguridad.ts` y `servidor.ts` ya existen. Esta spec aporta:
 
-- `ocultarSugerencias()` y `quitarSugerencias(error)` en `src/graphql/sugerencias.ts`
+- `ocultarDetalles()` y `mensajeSeguro(formateado, error)` en `src/graphql/sugerencias.ts`
   (archivo propio, sin conflictos).
-- La opción `mostrarSugerencias` en `servidor.ts` (la opción de Apollo y la llamada antes de
+- La opción `mostrarDetalles` en `servidor.ts` (la opción de Apollo y la llamada antes de
   `formatearError`), que va en el PR con su revisión.
 
 ## R5. Evidencia para informe/SEGURIDAD-GRAPHQL.md (CA-8)
