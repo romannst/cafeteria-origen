@@ -36,17 +36,8 @@ describe('Validación con token CSRF válido', () => {
     assert.equal(rows.length, 0);
   });
 
-  it('rechaza reseñas extensas y acepta una reseña normal', async () => {
-    const http = agente();
-    const larga = await postConToken(http, '/api/comentarios', {
-      autor: marca, texto: 'A'.repeat(50000), calificacion: 4,
-    });
-    assert.equal(larga.status, 400);
-    const normal = await postConToken(http, '/api/comentarios', {
-      autor: marca, texto: 'Muy buen café', calificacion: 4,
-    });
-    assert.equal(normal.status, 201);
-  });
+  // Las reseñas por /api/comentarios se migraron a GraphQL (spec 011, R7):
+  // 50.000 caracteres y una normal → CA-11 y CA-4.
 
   it('acepta un pedido legítimo con token', async () => {
     const res = await postConToken(agente(), '/api/pedidos', {
@@ -88,24 +79,8 @@ describe('Validación con token CSRF válido', () => {
     assert.equal(despues.rows[0].count, antes.rows[0].count);
   });
 
-  it('valida longitudes, tipos y rango de reseñas', async () => {
-    const http = agente();
-    const valido = { autor: marca, texto: 'Texto válido', calificacion: 5 };
-    for (const cambio of [
-      { autor: ' ' }, { autor: 'x'.repeat(41) }, { texto: 'ab' },
-      { texto: 'x'.repeat(281) }, { texto: 123 }, { calificacion: 0 },
-      { calificacion: 6 }, { calificacion: 2.5 }, { calificacion: '5' },
-    ]) {
-      assert.equal((await postConToken(http, '/api/comentarios', {
-        ...valido, ...cambio,
-      })).status, 400, JSON.stringify(cambio));
-    }
-    for (const texto of ['abc', 'x'.repeat(280)]) {
-      assert.equal((await postConToken(http, '/api/comentarios', {
-        ...valido, texto,
-      })).status, 201);
-    }
-  });
+  // 'valida longitudes, tipos y rango de reseñas' se migró a GraphQL: CA-10 a
+  // CA-13 y los tests de tipo de tests/resolvers/resena.test.ts (spec 011, R7).
 
   it('rechaza estados inválidos sin alterar el pedido y acepta la lista permitida', async () => {
     const http = agente();

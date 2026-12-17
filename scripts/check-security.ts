@@ -209,7 +209,7 @@ const CONTROLES: Control[] = [
     detalle:
       'El texto de las reseñas debe tener límite de longitud y control de formato antes de guardarlo.',
     tipo: 'presente',
-    archivos: ['src/routes/comentarios.routes.ts', 'src/services/comentarios.service.ts'],
+    archivos: ['src/graphql/validacion-resena.ts', 'src/graphql/resolvers/Mutation.ts'],
     patron: /longitud|maxlength|\.length|trim\s*\(|sanitiz|escap/i,
     critico: false,
   },

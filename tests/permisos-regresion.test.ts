@@ -7,7 +7,6 @@ import {
   MARCA_PRUEBA,
   agente,
   crearUsuarioDePrueba,
-  deleteConToken,
   limpiarDatosDePrueba,
   login,
   patchConToken,
@@ -110,18 +109,8 @@ describe('Permisos', () => {
     assert.equal((await login(agente(), 'sec_p_clave', NUEVA)).status, 200);
   });
 
-  it('borrar reseñas exige rol admin', async () => {
-    const { rows } = await db.query(
-      'INSERT INTO comentarios (autor, texto, calificacion) VALUES ($1, $2, 5) RETURNING id',
-      [MARCA_PRUEBA, 'reseña de prueba']
-    );
-    const url = `/api/comentarios/${rows[0].id}`;
-    assert.equal((await deleteConToken(agente(), url)).status, 401);
-    const cliente = await entrar('sec_p_res_c', 'cliente');
-    assert.equal((await deleteConToken(cliente.http, url)).status, 403);
-    const admin = await entrar('sec_p_res_a', 'admin');
-    assert.equal((await deleteConToken(admin.http, url)).status, 200);
-  });
+  // 'borrar reseñas exige rol admin' (DELETE /api/comentarios/:id) se migró a
+  // GraphQL: eliminarResena, CA-16 a CA-19 (spec 011, research R7).
 
   it('con acceso estricto impide ver y modificar pedidos ajenos (IDOR)', async () => {
     process.env.ACCESO_ESTRICTO = 'true';
