@@ -109,8 +109,38 @@ export async function crear(datos: DatosProductoValidos | DatosProductoEntrada):
   return conPrecio(rows[0]);
 }
 
-/** Actualiza un producto. */
-export async function actualizar(id: Id, datos: DatosProductoEntrada): Promise<Producto | null> {
+/** Sin validar: lo usa el panel REST hasta que se migre (research R7). */
+const sinValidar = (datos: DatosProductoEntrada) => datos;
+
+/**
+ * Modificación parcial (spec 012, research R2): lee la fila, le aplica los
+ * cambios, valida el producto completo con `validar` y guarda todas las
+ * columnas. Devuelve null si el producto no existe. La validación se recibe
+ * como función para que el servicio no dependa de la capa GraphQL.
+ */
+export async function actualizar(
+  id: Id,
+  cambios: Record<string, unknown>,
+  validar: (fusionado: DatosProductoEntrada) => DatosProductoEntrada = sinValidar,
+): Promise<ProductoConPrecio | null> {
+  const actual = await obtener(id);
+  if (!actual) return null;
+
+  const fila: DatosProductoEntrada = {
+    nombre: actual.nombre,
+    tipo: actual.tipo,
+    variedad: actual.variedad,
+    tamano: actual.tamano,
+    gramos: actual.gramos,
+    // NUMERIC llega como texto desde PostgreSQL.
+    precio_base: Number(actual.precio_base),
+    precio_por_gramo: Number(actual.precio_por_gramo),
+    descripcion: actual.descripcion ?? '',
+    activo: actual.activo,
+  };
+  const presentes = Object.fromEntries(Object.entries(cambios).filter(([, valor]) => valor !== undefined));
+  const datos = validar({ ...fila, ...presentes });
+
   const { rows } = await db.query<Producto>(
     `UPDATE productos
         SET nombre = $1, tipo = $2, variedad = $3, tamano = $4, gramos = $5,
@@ -127,10 +157,10 @@ export async function actualizar(id: Id, datos: DatosProductoEntrada): Promise<P
       datos.precio_por_gramo ?? 0,
       datos.descripcion || '',
       datos.activo !== false,
-      id,
+      actual.id,
     ]
   );
-  return rows[0] || null;
+  return rows[0] ? conPrecio(rows[0]) : null;
 }
 
 /** Elimina (desactiva) un producto. */
