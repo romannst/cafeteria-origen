@@ -57,7 +57,7 @@ description: "Tareas de 013-falla-31-sugerencias"
 
 ## Phase 6: Polish
 
-- [ ] T013 `npm test`, `npm run test:seguridad`, `npm run check:security` en verde
+- [X] T013 `npm test`, `npm run test:seguridad`, `npm run check:security` en verde
 - [ ] T014 PR a `tp-final`; la revisa otro integrante (toca `servidor.ts`)
 
 ## Dependencies
