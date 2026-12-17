@@ -15,7 +15,7 @@ description: "Tareas de 013-falla-31-sugerencias"
 
 ## Phase 1: Setup
 
-- [ ] T001 Rama `fix/strizzi-falla-31` desde `tp-final`, con 010 integrada (`productos`, `TipoProducto`, `FiltroProductos`)
+- [X] T001 Rama `fix/strizzi-falla-31` desde `tp-final`, con 010 integrada (`productos`, `TipoProducto`, `FiltroProductos`)
 - [X] T002 Ver la versión de `@apollo/server`: es 4.13, así que existe `hideSchemaDetailsFromClientErrors` (research R2). `crearServidorApollo` acepta opciones; se suma `mostrarDetalles` (research R3)
 
 ---
@@ -37,7 +37,7 @@ description: "Tareas de 013-falla-31-sugerencias"
 ### Implementación (verde)
 
 - [ ] T007 [US1] `src/graphql/sugerencias.ts`: `ocultarDetalles`, `mensajeSeguro` y los dos mensajes fijos
-- [ ] T008 [US1] Integración en `src/graphql/servidor.ts`: opción `mostrarDetalles`, `hideSchemaDetailsFromClientErrors` y `mensajeSeguro` antes de `formatearError`. Commit `feat: falla 31 sin sugerencias ni entrada repetida en producción (verde)`
+- [ ] T008 [US1] Integración en `src/graphql/servidor.ts`: opción `mostrarDetalles`, `hideSchemaDetailsFromClientErrors` y `mensajeSeguro` después de `formatearError` (plan: así se conserva el mensaje de la falla 25). Commit `feat: falla 31 sin sugerencias ni entrada repetida en producción (verde)`
 
 ---
 
@@ -50,7 +50,7 @@ description: "Tareas de 013-falla-31-sugerencias"
 
 ## Phase 5: User Story 3 - Evidencia y reflexión (P1)
 
-- [ ] T011 [US3] CA-9: confirmar que `npm run test:seguridad` incluye `tests/seguridad/falla-31-sugerencias.test.ts`; sacar el paso antes de `formatearError`, ver el test en rojo y volver a ponerlo
+- [ ] T011 [US3] CA-9: confirmar que `npm run test:seguridad` incluye `tests/seguridad/falla-31-sugerencias.test.ts`; sacar `mensajeSeguro` del `formatError`, ver el test en rojo y volver a ponerlo
 - [ ] T012 [US3] CA-8: sección "Falla 31" en `informe/SEGURIDAD-GRAPHQL.md` con qué es, cómo se observó (salida de T003), cómo se corrigió, qué test la cubre y la reflexión sobre un proyecto real (research R5). CA-8 no tiene test automático: es la excepción documentada en el plan, y se verifica en la revisión del PR. Commit `docs: falla 31`
 
 ---
