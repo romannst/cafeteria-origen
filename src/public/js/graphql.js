@@ -1,7 +1,7 @@
 /* =============================================================================
    Cafetería Origen — cliente GraphQL único del front
    -----------------------------------------------------------------------------
-   Ningún otro archivo hace fetch a /graphql. Firma acordada con Persona 2:
+   Ningún otro archivo hace fetch a /graphql. Firma acordada por el grupo:
 
      consultar(operacion, variables) -> Promise<data>
 
