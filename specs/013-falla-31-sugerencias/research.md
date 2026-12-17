@@ -16,7 +16,7 @@
   1. La opción `hideSchemaDetailsFromClientErrors: true` de `new ApolloServer(...)`, que quita
      las sugerencias de los errores de validación. Está desde `@apollo/server` 4.12; la PR #11
      fijó `^4.13.0` (verificado en `node_modules/@apollo/server`).
-  2. Un paso antes de `formatearError`, `mensajeSeguro(formateado, error)`, que fuera de
+  2. Un paso después de `formatearError`, `mensajeSeguro(resultado, formateado, error)`, que fuera de
      desarrollo **reemplaza entero** el mensaje de todo error que arme `graphql-js` (lectura,
      validación y coerción de variables) por uno fijo en castellano:
      "Algún dato enviado no tiene el formato esperado." si el error es de una variable, y "La
@@ -66,7 +66,7 @@
 
 `src/graphql/seguridad.ts` y `servidor.ts` ya existen. Esta spec aporta:
 
-- `ocultarDetalles()` y `mensajeSeguro(formateado, error)` en `src/graphql/sugerencias.ts`
+- `ocultarDetalles()` y `mensajeSeguro(resultado, formateado, error)` en `src/graphql/sugerencias.ts`
   (archivo propio, sin conflictos).
 - La opción `mostrarDetalles` en `servidor.ts` (la opción de Apollo y la llamada antes de
   `formatearError`), que va en el PR con su revisión.
