@@ -103,7 +103,8 @@ export async function ticketPromedio(): Promise<{ promedio: Numerico }> {
 
 // -----------------------------------------------------------------------------
 // 040-administracion: reporte por origen y resumen del panel.
-// Esqueletos: la conducta se implementa en US3 y US4 con su test en rojo antes.
+// `resumenVentas` sigue siendo un esqueleto: se implementa en US4 con su test
+// en rojo antes.
 // -----------------------------------------------------------------------------
 
 /** Rango de fechas `AAAA-MM-DD` (hora de Argentina); sin límite si falta. */
@@ -136,9 +137,65 @@ export interface ResumenVentas {
   unidadesPorTipo: { tipo: TipoProducto; unidades: number }[];
 }
 
-/** Ventas por origen dentro del rango (US3). */
-export async function ventasPorOrigen(_rango: RangoFechas): Promise<ReporteOrigen[]> {
-  throw new Error('No implementado');
+/** Orígenes del reporte, en el orden en que se muestran. */
+const ORIGENES: readonly Variedad[] = ['Brasil', 'Colombia', 'Etiopía'];
+
+/** Zona de la cafetería: constante, nunca un valor del cliente (research R1). */
+const ZONA_CAFETERIA = 'America/Argentina/Buenos_Aires';
+
+/**
+ * Unidades y facturado por producto de cada origen. Las fechas viajan como
+ * parámetros ($1, $2; `null` = sin límite) y se interpretan como días de la
+ * zona de la cafetería: "hasta" cuenta el día completo. Lo facturado usa el
+ * precio al que se vendió (`precio_unitario`), no el actual.
+ */
+const SQL_VENTAS_POR_ORIGEN = `
+  SELECT pr.variedad, pr.nombre,
+         SUM(pi.cantidad) AS unidades,
+         SUM(pi.cantidad * pi.precio_unitario) AS total
+    FROM pedido_items pi
+    JOIN pedidos p ON p.id = pi.pedido_id
+    JOIN productos pr ON pr.id = pi.producto_id
+   WHERE pr.variedad = ANY($3::text[])
+     AND ($1::date IS NULL
+          OR p.creado_en >= ($1::date)::timestamp AT TIME ZONE '${ZONA_CAFETERIA}')
+     AND ($2::date IS NULL
+          OR p.creado_en < ($2::date + 1)::timestamp AT TIME ZONE '${ZONA_CAFETERIA}')
+   GROUP BY pr.variedad, pr.id, pr.nombre`;
+
+interface FilaVentaOrigen {
+  variedad: Variedad;
+  nombre: string;
+  unidades: Numerico;
+  total: Numerico;
+}
+
+/** Ventas por origen dentro del rango (US3): siempre los tres orígenes. */
+export async function ventasPorOrigen(rango: RangoFechas): Promise<ReporteOrigen[]> {
+  const { rows } = await db.query<FilaVentaOrigen>(SQL_VENTAS_POR_ORIGEN, [
+    rango.desde ?? null,
+    rango.hasta ?? null,
+    ORIGENES,
+  ]);
+
+  return ORIGENES.map((origen) => {
+    const productos: VentaProductoOrigen[] = rows
+      .filter((fila) => fila.variedad === origen)
+      .map((fila) => ({
+        nombre: fila.nombre,
+        unidades: Math.round(Number(fila.unidades)),
+        total: Math.round(Number(fila.total)),
+      }))
+      .sort((a, b) => b.unidades - a.unidades || a.nombre.localeCompare(b.nombre, 'es'));
+
+    // El total del origen es la suma del detalle: coinciden por construcción (CA-31).
+    return {
+      origen,
+      unidades: productos.reduce((suma, p) => suma + p.unidades, 0),
+      facturado: productos.reduce((suma, p) => suma + p.total, 0),
+      productos,
+    };
+  });
 }
 
 /** Resumen del panel en una sola llamada (US4). */

@@ -1,6 +1,8 @@
+import * as reportes from '../../services/reportes.service';
 import * as usuarios from '../../services/usuarios.service';
 import { exigirRol } from '../autorizacion';
 import type { QueryResolvers } from '../generated/tipos';
+import { validarRango } from '../validacion-admin';
 
 export const Query: QueryResolvers = {
   // --- Persona 1: sesión ---------------------------------------------------
@@ -14,9 +16,10 @@ export const Query: QueryResolvers = {
     return usuarios.listar();
   },
 
-  reportePorOrigen: (_padre, _args, ctx) => {
+  /** Ventas por origen con detalle por producto; fechas opcionales (AAAA-MM-DD). */
+  reportePorOrigen: (_padre, args, ctx) => {
     exigirRol(ctx, 'admin');
-    throw new Error('No implementado');
+    return reportes.ventasPorOrigen(validarRango(args));
   },
 
   resumenVentas: (_padre, _args, ctx) => {
