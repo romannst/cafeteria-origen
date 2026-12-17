@@ -1,6 +1,8 @@
-import { test, before, describe } from 'node:test';
+import { test, before, after, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { agente, prepararBase, postConToken, productoPorNombre } from './helpers';
+import * as db from '../src/db';
+import * as reportes from '../src/services/reportes.service';
 
 describe('Reportes', () => {
   before(async () => {
@@ -67,6 +69,93 @@ describe('Reportes', () => {
     const res = await agente().get('/api/reportes/ventas-por-variedad?variedad=Brasil');
     assert.equal(res.status, 200);
     assert.ok(Array.isArray(res.body.ventas));
+  });
+});
+
+/**
+ * 040 · ventasPorOrigen con la base real (CA-10, CA-11, CA-15). Se llama
+ * directo al servicio. Para no depender de los pedidos que ya haya en la base,
+ * se crea un producto propio de Etiopía y se mira solo su fila del detalle.
+ */
+describe('Reportes · ventas por origen (040)', () => {
+  const PRODUCTO = '__reporte_040__ Filtrado Etiopía';
+  const CLIENTE = '__reporte_040__';
+  let productoId: number;
+
+  async function limpiar(): Promise<void> {
+    await db.query('DELETE FROM pedidos WHERE cliente = $1', [CLIENTE]);
+    await db.query('DELETE FROM productos WHERE nombre = $1', [PRODUCTO]);
+  }
+
+  /** Pedido con un solo ítem del producto de prueba, creado en el instante indicado. */
+  async function pedido(creadoEn: string, cantidad: number, precioUnitario: number): Promise<void> {
+    const { rows } = await db.query<{ id: number }>(
+      `INSERT INTO pedidos (mesa, cliente, estado, total, creado_en)
+       VALUES ('99', $1, 'entregado', $2, $3::timestamptz) RETURNING id`,
+      [CLIENTE, cantidad * precioUnitario, creadoEn]
+    );
+    await db.query(
+      'INSERT INTO pedido_items (pedido_id, producto_id, cantidad, precio_unitario) VALUES ($1, $2, $3, $4)',
+      [rows[0].id, productoId, cantidad, precioUnitario]
+    );
+  }
+
+  /** Fila del detalle del producto de prueba dentro de Etiopía, o undefined si no vendió. */
+  async function ventaDelProducto(rango: reportes.RangoFechas) {
+    const filas = await reportes.ventasPorOrigen(rango);
+    const etiopia = filas.find((f) => f.origen === 'Etiopía');
+    assert.ok(etiopia, 'falta la fila de Etiopía');
+    return etiopia.productos.find((p) => p.nombre === PRODUCTO);
+  }
+
+  before(async () => {
+    await prepararBase();
+    await limpiar();
+    const { rows } = await db.query<{ id: number }>(
+      `INSERT INTO productos (nombre, tipo, variedad, tamano, gramos, precio_base, precio_por_gramo, activo)
+       VALUES ($1, 'filtrado', 'Etiopía', 'Mediano', 10, 1000, 0, FALSE) RETURNING id`,
+      [PRODUCTO]
+    );
+    productoId = rows[0].id;
+    // 2026-12-01 12:00 y 2026-12-10 23:30, hora de Argentina (UTC-3). El
+    // segundo es 2026-12-11 02:30 en UTC: solo entra si "hasta" se toma en
+    // la zona de la cafetería y cuenta el día completo.
+    await pedido('2026-12-01 12:00:00-03', 1, 1000);
+    await pedido('2026-12-10 23:30:00-03', 2, 1000);
+  });
+
+  after(async () => {
+    await limpiar();
+  });
+
+  test('CA-10: el rango 2026-12-05..2026-12-10 cuenta solo el pedido del 10 (el día "hasta" completo)', async () => {
+    const venta = await ventaDelProducto({ desde: '2026-12-05', hasta: '2026-12-10' });
+    assert.deepEqual(venta, { nombre: PRODUCTO, unidades: 2, total: 2000 });
+  });
+
+  test('CA-11: solo "desde" cuenta a partir de esa fecha', async () => {
+    const venta = await ventaDelProducto({ desde: '2026-12-05' });
+    assert.deepEqual(venta, { nombre: PRODUCTO, unidades: 2, total: 2000 });
+  });
+
+  test('CA-11: solo "hasta" cuenta hasta esa fecha', async () => {
+    const venta = await ventaDelProducto({ hasta: '2026-12-05' });
+    assert.deepEqual(venta, { nombre: PRODUCTO, unidades: 1, total: 1000 });
+  });
+
+  test('CA-11: sin fechas cuenta todos los pedidos', async () => {
+    const venta = await ventaDelProducto({});
+    assert.deepEqual(venta, { nombre: PRODUCTO, unidades: 3, total: 3000 });
+  });
+
+  test('CA-15: cambiar el precio del producto después de la venta no cambia lo facturado', async () => {
+    const antes = await ventaDelProducto({});
+    await db.query('UPDATE productos SET precio_base = 9999, precio_por_gramo = 99 WHERE id = $1', [productoId]);
+
+    const despues = await ventaDelProducto({});
+
+    assert.deepEqual(despues, antes);
+    assert.equal(despues?.total, 3000);
   });
 });
 

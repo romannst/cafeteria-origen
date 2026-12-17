@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Contexto } from '../../src/graphql/contexto';
 import { crearServidorApollo } from '../../src/graphql/servidor';
 import { destruirSesionesDeUsuario } from '../../src/middleware/sesion';
+import * as reportes from '../../src/services/reportes.service';
+import type { ReporteOrigen } from '../../src/services/reportes.service';
 import * as usuarios from '../../src/services/usuarios.service';
 import type { Rol, UsuarioPublico } from '../../src/tipos';
 import { codigoDe, crearContextoDePrueba, ejecutar, usuarioDePrueba } from '../helpers-graphql';
@@ -15,6 +17,8 @@ vi.mock('../../src/services/conexion.service');
 vi.mock('../../src/middleware/sesion');
 
 const USUARIOS = 'query Usuarios { usuarios { id usuario nombre rol } }';
+const REPORTE_POR_ORIGEN =
+  'query ReportePorOrigen($desde: String, $hasta: String) { reportePorOrigen(desde: $desde, hasta: $hasta) { origen unidades facturado productos { nombre unidades total } } }';
 const CAMBIAR_ROL =
   'mutation CambiarRol($usuarioId: ID!, $rol: Rol!) { cambiarRol(usuarioId: $usuarioId, rol: $rol) { id usuario nombre rol } }';
 
@@ -158,5 +162,59 @@ describe('cambiarRol', () => {
     expect(resultado.errors).toBeUndefined();
     expect(resultado.data).toEqual({ cambiarRol: { id: '2', usuario: 'barista', nombre: 'Bruno Barista', rol: 'BARISTA' } });
     expect(usuarios.actualizar).toHaveBeenCalledWith(2, { rol: 'barista' });
+  });
+});
+
+describe('reportePorOrigen', () => {
+  const REPORTE: ReporteOrigen[] = [
+    {
+      origen: 'Brasil',
+      unidades: 3,
+      facturado: 15060,
+      productos: [{ nombre: 'Espresso Pocillo Brasil', unidades: 3, total: 15060 }],
+    },
+    { origen: 'Colombia', unidades: 0, facturado: 0, productos: [] },
+    {
+      origen: 'Etiopía',
+      unidades: 3,
+      facturado: 14400,
+      productos: [
+        { nombre: 'Filtrado Mediano Etiopía', unidades: 2, total: 9600 },
+        { nombre: 'Espresso Pocillo Etiopía', unidades: 1, total: 4800 },
+      ],
+    },
+  ];
+
+  it('CA-9 y CA-31: el admin recibe las tres filas del servicio con su detalle por producto', async () => {
+    vi.mocked(reportes.ventasPorOrigen).mockResolvedValue(REPORTE);
+
+    const resultado = await ejecutar(servidor, REPORTE_POR_ORIGEN, {}, contextoAdmin());
+
+    expect(resultado.errors).toBeUndefined();
+    expect(resultado.data).toEqual({ reportePorOrigen: REPORTE });
+    expect(reportes.ventasPorOrigen).toHaveBeenCalledTimes(1);
+    expect(reportes.ventasPorOrigen).toHaveBeenCalledWith({ desde: undefined, hasta: undefined });
+  });
+
+  it('CA-11: con solo "desde", el servicio recibe { desde, hasta: undefined }', async () => {
+    vi.mocked(reportes.ventasPorOrigen).mockResolvedValue(REPORTE);
+
+    const resultado = await ejecutar(servidor, REPORTE_POR_ORIGEN, { desde: '2026-12-05' }, contextoAdmin());
+
+    expect(resultado.errors).toBeUndefined();
+    expect(reportes.ventasPorOrigen).toHaveBeenCalledWith({ desde: '2026-12-05', hasta: undefined });
+  });
+
+  it.each<[string, Record<string, string>]>([
+    ['CA-13: "desde" con un día que no existe', { desde: '2026-02-30' }],
+    ['CA-13: "hasta" sin el formato AAAA-MM-DD', { hasta: '2026-2-3' }],
+    ['CA-13: "desde" con texto de inyección', { desde: "2026-12-01'; DROP TABLE pedidos;--" }],
+    ['CA-14: "desde" posterior a "hasta"', { desde: '2026-12-10', hasta: '2026-12-01' }],
+  ])('%s es BAD_USER_INPUT y el servicio no se llama', async (_caso, variables) => {
+    const resultado = await ejecutar(servidor, REPORTE_POR_ORIGEN, variables, contextoAdmin());
+
+    expect(codigoDe(resultado)).toBe('BAD_USER_INPUT');
+    expect(resultado.data ?? null).toBeNull();
+    expect(reportes.ventasPorOrigen).not.toHaveBeenCalled();
   });
 });
