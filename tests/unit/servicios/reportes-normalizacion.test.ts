@@ -3,7 +3,7 @@ import type { QueryResult, QueryResultRow } from 'pg';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import * as db from '../../../src/db';
-import { ventasPorOrigen } from '../../../src/services/reportes.service';
+import { resumenVentas, ventasPorOrigen } from '../../../src/services/reportes.service';
 
 vi.mock('../../../src/db', () => ({ query: vi.fn(), pool: {} }));
 
@@ -15,7 +15,7 @@ interface FilaOrigen {
   total: string;
 }
 
-function resultado(filas: FilaOrigen[]): QueryResult<QueryResultRow> {
+function resultado(filas: QueryResultRow[]): QueryResult<QueryResultRow> {
   return { rows: filas, rowCount: filas.length, command: 'SELECT', oid: 0, fields: [] };
 }
 
@@ -147,5 +147,115 @@ describe('ventasPorOrigen', () => {
     const { sql, params } = consultaHecha();
     expect(sql).toContain("'America/Argentina/Buenos_Aires'");
     expect(params).not.toContain('America/Argentina/Buenos_Aires');
+  });
+});
+
+/** Filas que devuelve cada consulta del resumen, como las entrega PostgreSQL (texto). */
+interface BaseSimulada {
+  facturacion: { facturado: string; pedidos: string };
+  promedio: string;
+  masVendido: { id: number; nombre: string; tipo: string; unidades: string } | null;
+  porTipo: { tipo: string; unidades: string }[];
+}
+
+/**
+ * `resumenVentas` reusa `facturacion`, `ticketPromedio`, `masVendido` y
+ * `cantidadVendidaPorTipo`: cada una hace su consulta, así que la base simulada
+ * responde según el texto SQL.
+ */
+function simularResumen(base: BaseSimulada) {
+  vi.mocked(db.query).mockImplementation(async (sql: string) => {
+    if (/AVG\(total\)/.test(sql)) return resultado([{ promedio: base.promedio }]);
+    if (/COUNT\(\*\)/.test(sql)) return resultado([base.facturacion]);
+    if (/LIMIT 1/.test(sql)) return resultado(base.masVendido ? [base.masVendido] : []);
+    if (/GROUP BY pr\.tipo/.test(sql)) return resultado(base.porTipo);
+    throw new Error(`Consulta inesperada en el test: ${sql}`);
+  });
+}
+
+describe('resumenVentas', () => {
+  it('CA-16: convierte NUMERIC a enteros y redondea el ticket promedio (4133.33 → 4133)', async () => {
+    simularResumen({
+      facturacion: { facturado: '12399.60', pedidos: '3' },
+      promedio: '4133.3333333333333333',
+      masVendido: { id: 7, nombre: 'Espresso Pocillo Brasil', tipo: 'espresso', unidades: '5' },
+      porTipo: [
+        { tipo: 'pasteleria', unidades: '4' },
+        { tipo: 'espresso', unidades: '9' },
+        { tipo: 'filtrado', unidades: '2' },
+      ],
+    });
+
+    const resumen = await resumenVentas();
+
+    expect(resumen).toEqual({
+      facturacion: 12400,
+      pedidos: 3,
+      ticketPromedio: 4133,
+      masVendido: { productoId: 7, nombre: 'Espresso Pocillo Brasil', unidades: 5 },
+      unidadesPorTipo: [
+        { tipo: 'espresso', unidades: 9 },
+        { tipo: 'filtrado', unidades: 2 },
+        { tipo: 'pasteleria', unidades: 4 },
+      ],
+    });
+  });
+
+  it('CA-17: sin pedidos, todo en 0, masVendido null y los tres tipos en orden con 0 unidades', async () => {
+    simularResumen({
+      facturacion: { facturado: '0', pedidos: '0' },
+      promedio: '0',
+      masVendido: null,
+      porTipo: [],
+    });
+
+    const resumen = await resumenVentas();
+
+    expect(resumen).toEqual({
+      facturacion: 0,
+      pedidos: 0,
+      ticketPromedio: 0,
+      masVendido: null,
+      unidadesPorTipo: [
+        { tipo: 'espresso', unidades: 0 },
+        { tipo: 'filtrado', unidades: 0 },
+        { tipo: 'pasteleria', unidades: 0 },
+      ],
+    });
+  });
+
+  it('CA-17: un tipo sin ventas aparece igual, con 0 unidades, en su lugar', async () => {
+    simularResumen({
+      facturacion: { facturado: '5020.00', pedidos: '1' },
+      promedio: '5020.00',
+      masVendido: { id: 1, nombre: 'Espresso Pocillo Brasil', tipo: 'espresso', unidades: '1' },
+      porTipo: [{ tipo: 'espresso', unidades: '1' }],
+    });
+
+    const { unidadesPorTipo } = await resumenVentas();
+
+    expect(unidadesPorTipo).toEqual([
+      { tipo: 'espresso', unidades: 1 },
+      { tipo: 'filtrado', unidades: 0 },
+      { tipo: 'pasteleria', unidades: 0 },
+    ]);
+  });
+
+  it('CA-18: la consulta del más vendido desempata por pr.id ASC', async () => {
+    simularResumen({
+      facturacion: { facturado: '0', pedidos: '0' },
+      promedio: '0',
+      masVendido: null,
+      porTipo: [],
+    });
+
+    await resumenVentas();
+
+    const consultaMasVendido = vi
+      .mocked(db.query)
+      .mock.calls.map(([sql]) => sql)
+      .find((sql) => /LIMIT 1/.test(sql));
+    expect(consultaMasVendido).toBeDefined();
+    expect(consultaMasVendido).toMatch(/ORDER BY\s+unidades\s+DESC\s*,\s*pr\.id\s+ASC/);
   });
 });

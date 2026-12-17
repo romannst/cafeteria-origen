@@ -6,7 +6,7 @@ import type { Contexto } from '../../src/graphql/contexto';
 import { crearServidorApollo } from '../../src/graphql/servidor';
 import { destruirSesionesDeUsuario } from '../../src/middleware/sesion';
 import * as reportes from '../../src/services/reportes.service';
-import type { ReporteOrigen } from '../../src/services/reportes.service';
+import type { ReporteOrigen, ResumenVentas } from '../../src/services/reportes.service';
 import * as usuarios from '../../src/services/usuarios.service';
 import type { Rol, UsuarioPublico } from '../../src/tipos';
 import { codigoDe, crearContextoDePrueba, ejecutar, usuarioDePrueba } from '../helpers-graphql';
@@ -19,6 +19,8 @@ vi.mock('../../src/middleware/sesion');
 const USUARIOS = 'query Usuarios { usuarios { id usuario nombre rol } }';
 const REPORTE_POR_ORIGEN =
   'query ReportePorOrigen($desde: String, $hasta: String) { reportePorOrigen(desde: $desde, hasta: $hasta) { origen unidades facturado productos { nombre unidades total } } }';
+const RESUMEN_VENTAS =
+  'query ResumenVentas { resumenVentas { facturacion pedidos ticketPromedio masVendido { productoId nombre unidades } unidadesPorTipo { tipo unidades } } }';
 const CAMBIAR_ROL =
   'mutation CambiarRol($usuarioId: ID!, $rol: Rol!) { cambiarRol(usuarioId: $usuarioId, rol: $rol) { id usuario nombre rol } }';
 
@@ -216,5 +218,71 @@ describe('reportePorOrigen', () => {
     expect(codigoDe(resultado)).toBe('BAD_USER_INPUT');
     expect(resultado.data ?? null).toBeNull();
     expect(reportes.ventasPorOrigen).not.toHaveBeenCalled();
+  });
+});
+
+describe('resumenVentas', () => {
+  it('CA-16: el admin recibe los cinco indicadores, con los tipos como EXPRESO, FILTRADO y PASTELERIA', async () => {
+    const resumen: ResumenVentas = {
+      facturacion: 12400,
+      pedidos: 3,
+      ticketPromedio: 4133,
+      masVendido: { productoId: 7, nombre: 'Espresso Pocillo Brasil', unidades: 5 },
+      unidadesPorTipo: [
+        { tipo: 'espresso', unidades: 9 },
+        { tipo: 'filtrado', unidades: 2 },
+        { tipo: 'pasteleria', unidades: 4 },
+      ],
+    };
+    vi.mocked(reportes.resumenVentas).mockResolvedValue(resumen);
+
+    const resultado = await ejecutar(servidor, RESUMEN_VENTAS, {}, contextoAdmin());
+
+    expect(resultado.errors).toBeUndefined();
+    expect(resultado.data).toEqual({
+      resumenVentas: {
+        facturacion: 12400,
+        pedidos: 3,
+        ticketPromedio: 4133,
+        masVendido: { productoId: '7', nombre: 'Espresso Pocillo Brasil', unidades: 5 },
+        unidadesPorTipo: [
+          { tipo: 'EXPRESO', unidades: 9 },
+          { tipo: 'FILTRADO', unidades: 2 },
+          { tipo: 'PASTELERIA', unidades: 4 },
+        ],
+      },
+    });
+    expect(reportes.resumenVentas).toHaveBeenCalledTimes(1);
+  });
+
+  it('CA-17: sin ventas, masVendido es null sin errores', async () => {
+    vi.mocked(reportes.resumenVentas).mockResolvedValue({
+      facturacion: 0,
+      pedidos: 0,
+      ticketPromedio: 0,
+      masVendido: null,
+      unidadesPorTipo: [
+        { tipo: 'espresso', unidades: 0 },
+        { tipo: 'filtrado', unidades: 0 },
+        { tipo: 'pasteleria', unidades: 0 },
+      ],
+    });
+
+    const resultado = await ejecutar(servidor, RESUMEN_VENTAS, {}, contextoAdmin());
+
+    expect(resultado.errors).toBeUndefined();
+    expect(resultado.data).toEqual({
+      resumenVentas: {
+        facturacion: 0,
+        pedidos: 0,
+        ticketPromedio: 0,
+        masVendido: null,
+        unidadesPorTipo: [
+          { tipo: 'EXPRESO', unidades: 0 },
+          { tipo: 'FILTRADO', unidades: 0 },
+          { tipo: 'PASTELERIA', unidades: 0 },
+        ],
+      },
+    });
   });
 });

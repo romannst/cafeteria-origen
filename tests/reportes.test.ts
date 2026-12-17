@@ -159,6 +159,66 @@ describe('Reportes · ventas por origen (040)', () => {
   });
 });
 
+/**
+ * 040 · desempate del más vendido con la base real (CA-18). Se crean dos
+ * productos con muchísimas unidades empatadas, para que encabecen el ranking
+ * sin importar los pedidos que ya haya en la base.
+ */
+describe('Reportes · más vendido con empate (040)', () => {
+  const PRODUCTOS = ['__empate_040__ A', '__empate_040__ B'];
+  const CLIENTE = '__empate_040__';
+  const UNIDADES = 1_000_000;
+  let idMenor: number;
+
+  async function limpiar(): Promise<void> {
+    await db.query('DELETE FROM pedidos WHERE cliente = $1', [CLIENTE]);
+    await db.query('DELETE FROM productos WHERE nombre = ANY($1::text[])', [PRODUCTOS]);
+  }
+
+  before(async () => {
+    await prepararBase();
+    await limpiar();
+    const ids: number[] = [];
+    for (const nombre of PRODUCTOS) {
+      const { rows } = await db.query<{ id: number }>(
+        `INSERT INTO productos (nombre, tipo, variedad, precio_base, precio_por_gramo, activo)
+         VALUES ($1, 'pasteleria', NULL, 0, 0, FALSE) RETURNING id`,
+        [nombre]
+      );
+      ids.push(rows[0].id);
+    }
+    idMenor = Math.min(...ids);
+    // Se venden primero las unidades del de mayor id: si el desempate dependiera
+    // del orden de llegada, ganaría el que no corresponde.
+    for (const productoId of [...ids].sort((a, b) => b - a)) {
+      const { rows } = await db.query<{ id: number }>(
+        `INSERT INTO pedidos (mesa, cliente, estado, total) VALUES ('99', $1, 'entregado', 0) RETURNING id`,
+        [CLIENTE]
+      );
+      await db.query(
+        'INSERT INTO pedido_items (pedido_id, producto_id, cantidad, precio_unitario) VALUES ($1, $2, $3, 0)',
+        [rows[0].id, productoId, UNIDADES]
+      );
+    }
+  });
+
+  after(async () => {
+    await limpiar();
+  });
+
+  test('CA-18: con dos productos empatados, masVendido devuelve el de menor id', async () => {
+    const producto = await reportes.masVendido();
+    assert.ok(producto, 'no hay producto más vendido');
+    assert.equal(Number(producto.id), idMenor);
+    assert.equal(Number(producto.unidades), UNIDADES);
+  });
+
+  test('CA-18: resumenVentas informa como más vendido al de menor id', async () => {
+    const resumen = await reportes.resumenVentas();
+    assert.deepEqual(resumen.masVendido, { productoId: idMenor, nombre: PRODUCTOS[0], unidades: UNIDADES });
+  });
+});
+
 describe('Sitio web', () => {
   test('la página principal se sirve', async () => {
     const res = await agente().get('/');
