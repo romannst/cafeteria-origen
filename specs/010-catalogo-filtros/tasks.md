@@ -44,10 +44,10 @@ implementación va en otro commit (`feat:`). El agente no modifica los tests en 
 
 ### Tests (rojo)
 
-- [ ] T007 [P] [US1] `tests/resolvers/producto.test.ts`: CA-1 (20 productos activos), CA-2 y SC-002 (los 20 precios contra la tabla de `tests/helpers-catalogo.ts`, entre ellos 7360, 5020, 9200 y 2500), CA-3 (café con variedad `{nombre, descripcion}`, `tamanio`, `gramosCafe`), CA-4 (un producto con `activo=false` no aparece)
-- [ ] T008 [P] [US1] Migrar a `tests/resolvers/producto.test.ts` las aserciones de listado de `tests/productos.test.ts` del TP4
-- [ ] T009 [P] [US1] `tests/integration/catalogo.http.test.ts`: `POST /graphql` con la query `Productos` → HTTP 200, `data.productos` con 20 elementos
-- [ ] T010 [US1] Correr `npm test -- catalogo`: tienen que fallar. Commit `test: menú con precios (rojo)`
+- [X] T007 [P] [US1] `tests/resolvers/producto.test.ts`: CA-1 (20 productos activos), CA-2 y SC-002 (los 20 precios contra la tabla de `tests/helpers-catalogo.ts`, entre ellos 7360, 5020, 9200 y 2500), CA-3 (café con variedad `{nombre, descripcion}`, `tamanio`, `gramosCafe`), CA-4 (un producto con `activo=false` no aparece)
+- [X] T008 [P] [US1] Migrar a `tests/resolvers/producto.test.ts` las aserciones de listado de `tests/productos.test.ts` del TP4
+- [X] T009 [P] [US1] `tests/integration/catalogo.http.test.ts`: `POST /graphql` con la query `Productos` → HTTP 200, `data.productos` con 20 elementos
+- [X] T010 [US1] Correr `npm test -- catalogo`: tienen que fallar. Commit `test: menú con precios (rojo)`
 
 ### Implementación (verde)
 
