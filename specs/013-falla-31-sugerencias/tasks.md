@@ -36,8 +36,8 @@ description: "Tareas de 013-falla-31-sugerencias"
 
 ### Implementación (verde)
 
-- [ ] T007 [US1] `src/graphql/sugerencias.ts`: `ocultarDetalles`, `mensajeSeguro` y los dos mensajes fijos
-- [ ] T008 [US1] Integración en `src/graphql/servidor.ts`: opción `mostrarDetalles`, `hideSchemaDetailsFromClientErrors` y `mensajeSeguro` después de `formatearError` (plan: así se conserva el mensaje de la falla 25). Commit `feat: falla 31 sin sugerencias ni entrada repetida en producción (verde)`
+- [X] T007 [US1] `src/graphql/sugerencias.ts`: `ocultarDetalles`, `mensajeSeguro` y los dos mensajes fijos
+- [X] T008 [US1] Integración en `src/graphql/servidor.ts`: opción `mostrarDetalles`, `hideSchemaDetailsFromClientErrors` y `mensajeSeguro` después de `formatearError` (plan: así se conserva el mensaje de la falla 25). Commit `feat: falla 31 sin sugerencias ni entrada repetida en producción (verde)`
 
 ---
 

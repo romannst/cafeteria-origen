@@ -6,6 +6,8 @@
  *  - csrfPrevention: exige Content-Type application/json o un header propio (falla 8).
  *  - includeStacktraceInErrorResponses: false + formatearError (fallas 21-22).
  *  - validationRules: límites de profundidad y de alias (fallas 26-27).
+ *  - Fuera de desarrollo, sin sugerencias ni mensajes de graphql-js que repitan
+ *    la entrada (falla 31, `sugerencias.ts`).
  *  - Las mutaciones nunca se aceptan por GET (lo hace Apollo: responde 405).
  */
 import fs from 'node:fs';
@@ -20,6 +22,7 @@ import type { ValidationRule } from 'graphql';
 import { crearContexto, type Contexto } from './contexto';
 import { resolvers } from './resolvers';
 import { formatearError, reglasDeSeguridad } from './seguridad';
+import { mensajeSeguro, ocultarDetalles } from './sugerencias';
 
 export interface OpcionesServidor {
   /** Por defecto: NODE_ENV === 'production'. Los tests lo fuerzan. */
@@ -39,6 +42,8 @@ export function cargarEsquema(): string {
 
 export function crearServidorApollo(opciones: OpcionesServidor = {}): ApolloServer<Contexto> {
   const produccion = opciones.produccion ?? process.env.NODE_ENV === 'production';
+  // Falla 31: su valor seguro es el de por defecto, por eso no se deriva de `produccion`.
+  const mostrarDetalles = opciones.mostrarDetalles ?? !ocultarDetalles(process.env.NODE_ENV);
 
   return new ApolloServer<Contexto>({
     typeDefs: cargarEsquema(),
@@ -46,8 +51,12 @@ export function crearServidorApollo(opciones: OpcionesServidor = {}): ApolloServ
     introspection: !produccion,
     csrfPrevention: true,
     includeStacktraceInErrorResponses: false,
+    hideSchemaDetailsFromClientErrors: !mostrarDetalles,
     validationRules: opciones.reglas ?? reglasDeSeguridad(),
-    formatError: formatearError,
+    formatError: (formateado, error) => {
+      const resultado = formatearError(formateado, error);
+      return mostrarDetalles ? resultado : mensajeSeguro(resultado, formateado, error);
+    },
     plugins: produccion ? [ApolloServerPluginLandingPageDisabled()] : [],
   });
 }
