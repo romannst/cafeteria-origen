@@ -78,7 +78,7 @@ description: "Tareas de 011-resenas"
 - [X] T020a [P] [US4] `tests/seguridad/resena.seguridad.test.ts`: CA-17 (sin sesión → `UNAUTHENTICATED`, `comentarios.eliminar` no se llama), CA-18 (cliente, mozo y barista → `FORBIDDEN`, también con id inexistente), migrados de `tests/permisos-regresion.test.ts:102`
 - [X] T020b [P] [US4] `tests/resolvers/resena.test.ts`: CA-16 (admin elimina, devuelve la reseña y `resenas` ya no la trae), CA-19 (`"999"` con `eliminar` devolviendo `null`, y `"abc"`, `"0"`, `"-1"` → `NOT_FOUND`)
 - [X] T020c [US4] Commit `test: moderación de reseñas (rojo)`
-- [ ] T020d [US4] `Mutation.eliminarResena` (plan, Resolvers). Commit `feat: moderación de reseñas (verde)`
+- [X] T020d [US4] `Mutation.eliminarResena` (plan, Resolvers). Commit `feat: moderación de reseñas (verde)`
 
 ---
 

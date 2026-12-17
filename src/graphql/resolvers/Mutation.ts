@@ -1,6 +1,8 @@
 import * as comentarios from '../../services/comentarios.service';
 import * as usuarios from '../../services/usuarios.service';
 import type { UsuarioSesion } from '../../tipos';
+import { idValido } from '../../validacion';
+import { exigirRol } from '../autorizacion';
 import { errorGraphQL } from '../errores';
 import type { MutationResolvers } from '../generated/tipos';
 import { devolverIntentoDeLogin, reservarIntentoDeLogin } from '../rate-limit-login';
@@ -10,6 +12,7 @@ import { validarLogin } from '../validacion-sesion';
 /** Una única respuesta para cualquier credencial que no sirva (falla 17 del TP4). */
 export const CREDENCIALES_INVALIDAS = 'Usuario o contraseña incorrectos.';
 export const SIN_SESION_RESENA = 'Tenés que iniciar sesión para publicar una reseña.';
+export const RESENA_INEXISTENTE = 'No existe esa reseña.';
 export const DEMASIADOS_INTENTOS = 'Demasiados intentos. Probá de nuevo en unos minutos.';
 
 export const Mutation: MutationResolvers = {
@@ -54,5 +57,17 @@ export const Mutation: MutationResolvers = {
     const { texto, puntaje } = validarResena(args);
     const autor = ctx.usuario.nombre?.trim() || 'Cliente';
     return comentarios.crear({ autor, texto, calificacion: puntaje });
+  },
+
+  /**
+   * Baja definitiva, como en el TP4. Orden: sesión → rol → id → existencia
+   * (research R8): quien no es admin no puede averiguar qué reseñas existen.
+   */
+  eliminarResena: async (_padre, { id }, ctx) => {
+    exigirRol(ctx, 'admin');
+    if (!idValido(id)) throw errorGraphQL('NOT_FOUND', RESENA_INEXISTENTE);
+    const eliminada = await comentarios.eliminar(Number(id));
+    if (!eliminada) throw errorGraphQL('NOT_FOUND', RESENA_INEXISTENTE);
+    return eliminada;
   },
 };
