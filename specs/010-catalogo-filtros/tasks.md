@@ -129,7 +129,7 @@ implementación va en otro commit (`feat:`). El agente no modifica los tests en 
 ## Phase 8: Polish
 
 - [ ] T033 Eliminar `src/routes/productos.routes.ts`, su montaje en `src/app.ts` y `tests/productos.test.ts` (ya migrado). **No se hace en 010 ni en 012**: el panel (`admin.js:257`) lista productos con `GET /api/productos` hasta que se migre, así que lo elimina la PR que migre el panel, con la justificación de la tabla de 012 research R7
-- [ ] T033a [P] Migrar `tests/unit/graphql-cliente.test.ts` de `node:test` a Vitest, ya instalado en `tp-final` (constitución, Restricciones técnicas)
+- [X] T033a [P] Migrar `tests/unit/graphql-cliente.test.ts` de `node:test` a Vitest, ya instalado en `tp-final` (constitución, Restricciones técnicas). Hecho en `feat/strizzi-graphql-cliente`, junto con la firma de la PR #11
 - [ ] T034 [P] Ejemplos de `productos` y `producto` en el README (sección de la API)
 - [ ] T035 `npm test`, `npm run test:seguridad` y `npm run check:security` en verde. Commit `refactor: limpia el catálogo REST`
 - [ ] T036 PR a `tp-final` con los CA cubiertos; la revisa otro integrante
