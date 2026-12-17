@@ -22,7 +22,9 @@ El `actualizar()` del TP4 pisa todas las columnas: lo que no se manda queda en `
   parametrizadas.
 - **Ausente vs. `null`**: un campo ausente se conserva. Un `null` explícito en `origen`,
   `tamanio` o `gramosCafe` lo borra. Es lo que permite pasar un café a pastelería (edge case).
-  En los campos obligatorios (`nombre`, `tipo`, `precioBase`), `null` es `BAD_USER_INPUT`.
+  Un `null` en `descripcion` la deja en `''`. En `nombre`, `tipo`, `precioBase`,
+  `precioPorGramo` y `activo`, `null` es `BAD_USER_INPUT` ("<Campo> no puede quedar vacío.").
+  Una pastelería no necesita mandar `precioPorGramo`: si se omite, se guarda `0`.
 - **Concurrencia**: lectura y escritura no van en transacción. Dos admins editando el mismo
   producto al mismo tiempo: gana el último, igual que en el TP4. Se acepta para esta versión.
 
@@ -44,9 +46,17 @@ Un solo `ProductoSchema` con `superRefine` para la coherencia por tipo:
 
 - Los mensajes nombran el campo, nunca el valor (edge case: no repetir la entrada).
 - `precioPorGramo` de una pastelería se guarda en `0`.
-- **Unicidad**: no se consulta antes (habría carrera). Se confía en el `UNIQUE` de la base y el
-  `23505` se traduce a `BAD_USER_INPUT` con "Ya existe un producto con ese nombre." Como el
-  nombre se guarda con `trim`, " Muffin de chocolate " choca con "Muffin de chocolate".
+- **Unicidad**: no se consulta antes (habría carrera). Se confía en la base y el `23505` se
+  traduce a `BAD_USER_INPUT` con "Ya existe un producto con ese nombre." Como el nombre se
+  guarda con `trim`, " Muffin de chocolate " choca con "Muffin de chocolate".
+- **Mayúsculas** (lo marcó la revisión de la PR #12): el `UNIQUE` de `productos.nombre`
+  distingue mayúsculas, así que "muffin de chocolate" y "Muffin de chocolate" podían
+  convivir. Se suma `docker/initdb/04-productos-nombre-unico.sql` con
+  `CREATE UNIQUE INDEX IF NOT EXISTS productos_nombre_unico ON productos (lower(nombre));`,
+  que choca con el mismo `23505`. Como los scripts de `initdb` corren solo en una base nueva,
+  una base existente lo aplica a mano (se documenta en el README, igual que el script 03).
+  La carga inicial no tiene nombres repetidos sin distinguir mayúsculas (verificado en la
+  tabla de los 20 productos de 010).
 
 ## R4. Orden de los controles (FR-009, CA-18)
 
@@ -75,10 +85,30 @@ Un solo `ProductoSchema` con `superRefine` para la coherencia por tipo:
 `ProductoConPrecio` (`{ ...fila, precio: calcularPrecio(fila) }`), así el mapper `Producto`
 de 010 sirve para las tres mutations y la regla sigue en un solo lugar (principio III).
 
-## R7. Lo que se elimina
+## R7. Lo que no se elimina (y quién lo elimina)
 
-- Las rutas `POST/PUT/DELETE /api/admin/productos` de `src/routes/admin.routes.ts`
-  (líneas 151-193). El resto de `admin.routes.ts` es de otros integrantes y no se toca.
+Lo marcó la revisión de la PR #12: borrar acá las rutas REST de productos rompía el alta, la
+edición y la baja del panel (`admin.js:291`, `admin.js:311`) hasta que se migre, y dejaba
+`GET /api/productos` (`admin.js:257`) sin dueño.
+
+- **Decisión**: esta spec **agrega** la API GraphQL del ABM y **no borra** ninguna ruta REST.
+  Las rutas y sus tests se eliminan en la PR que migre la sección de productos del panel
+  (la spec del panel, según la asignación de responsabilidades), que es la que deja de
+  usarlas. Así ningún merge deja el panel roto.
+- **Qué tiene que eliminar esa PR**, con su justificación, para que no quede repartido:
+
+| Qué | Dónde | Lo cubre en GraphQL |
+|---|---|---|
+| `GET /api/productos` y `GET /api/productos/:id` | `src/routes/productos.routes.ts` y su montaje en `src/app.ts` | `productos` y `producto(id)` (010) |
+| `POST/PUT/DELETE /api/admin/productos` | `src/routes/admin.routes.ts` (líneas 151-193) | `crearProducto`, `actualizarProducto`, `eliminarProducto` (esta spec) |
+| `tests/productos.test.ts` | heredado, con base | `tests/resolvers/producto.test.ts` e `integration/catalogo.http.test.ts` (010) |
+| ids inválidos en `PUT/DELETE /api/admin/productos/:id` | `tests/subidas-regresion.test.ts:90-91` | CA-18 e ids inválidos de esta spec (T006, T018) |
+| `GET /api/admin/productos` sin rol admin | `tests/seguridad.test.ts:550` | CA-16 y CA-17 de esta spec (T006) |
+| `GET /api/productos/:id` con id inválido → 404 | `tests/validacion-regresion.test.ts:66` | 010: `producto(id)` con id inválido devuelve `null` |
+
+- Lo de `DELETE /api/comentarios` (`tests/permisos-regresion.test.ts:102`) y
+  `POST /api/comentarios` (`tests/validacion-regresion.test.ts:41-45`) es de reseñas: lo
+  resuelve 011.
 - `admin.js` se conecta a estas mutations en la spec del panel: se le pasa el contrato
   ([contracts/abm-productos.graphql](contracts/abm-productos.graphql)) y las constantes de
   operación de ejemplo del [quickstart.md](quickstart.md).

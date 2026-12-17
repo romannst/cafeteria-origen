@@ -36,6 +36,7 @@ que aparece en el menú con el precio calculado.
 3. **CA-3** — **Dado** una sesión de admin, **Cuando** da de alta un producto con un nombre
    que ya existe ("Muffin de chocolate"), **Entonces** recibe un error de datos inválidos
    (`BAD_USER_INPUT`) que dice que ya existe un producto con ese nombre, y no se crea nada.
+   Lo mismo si el nombre solo difiere en mayúsculas ("muffin de chocolate").
 4. **CA-4** — **Dado** una sesión de admin, **Cuando** da de alta un producto sin nombre, con
    un tipo inexistente o con un precio negativo, **Entonces** recibe un error de datos
    inválidos (`BAD_USER_INPUT`) con un mensaje que indica qué dato está mal.
@@ -126,7 +127,10 @@ que no es admin.
 - Cambiar el tipo de un producto de café a pastelería (o al revés) exige que los datos
   queden coherentes con el nuevo tipo; si no, es un dato inválido.
 - Un nombre con espacios al principio o al final se guarda sin ellos, y dos nombres que solo
-  difieren en esos espacios se consideran el mismo.
+  difieren en esos espacios o en mayúsculas se consideran el mismo.
+- En una modificación, mandar un dato vacío explícitamente borra la descripción (queda vacía)
+  o el origen, el tamaño y los gramos (para pasar un café a pastelería). En nombre, tipo,
+  precios y estado, un dato vacío es un dato inválido.
 - Los textos (nombre, descripción, tamaño) se guardan tal cual y el sitio los muestra como
   texto: un nombre con `<script>` no se ejecuta en el menú ni en el panel.
 - Los mensajes de error no repiten lo que escribió el usuario.
@@ -186,5 +190,8 @@ que no es admin.
 - Los precios son enteros en pesos, igual que el precio final del esquema.
 - La pantalla del panel que usa estas operaciones va en otra spec; esta cubre el
   contrato, las operaciones y sus pruebas.
+- Esta spec no elimina las operaciones anteriores del catálogo y del panel: el panel las
+  sigue usando hasta que su spec lo migre, y esa migración las elimina junto con sus tests
+  (research R7). Así el panel nunca queda roto entre dos integraciones.
 - Estas tres operaciones no están en el esquema de referencia del enunciado: se agregan y se
   documentan en el README.

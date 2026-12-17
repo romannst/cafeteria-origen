@@ -149,7 +149,9 @@ src/
 │   ├── resolvers/Mutation.ts        # + crearProducto, actualizarProducto, eliminarProducto
 │   └── validacion-producto.ts       # NUEVO (Zod)
 ├── services/catalogo.service.ts     # crear/actualizar/eliminar devuelven precio; actualizar parcial
-└── routes/admin.routes.ts           # SE QUITAN las rutas de productos (líneas 151-193)
+└── routes/admin.routes.ts           # sin cambios: lo elimina la migración del panel (research R7)
+
+docker/initdb/04-productos-nombre-unico.sql  # NUEVO: nombre único sin distinguir mayúsculas
 
 tests/
 ├── unit/producto.validacion.test.ts     # rangos, coherencia, ausente vs null

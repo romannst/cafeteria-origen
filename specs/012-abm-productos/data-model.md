@@ -7,7 +7,7 @@ No hay cambios en la base. Se usa la tabla `productos` del TP4; el tipo de salid
 
 | Campo GraphQL | Columna | Regla |
 |---|---|---|
-| `nombre` | `nombre` (UNIQUE) | `trim`, 1–80 |
+| `nombre` | `nombre` (UNIQUE, y único por `lower(nombre)`: research R3) | `trim`, 1–80 |
 | `tipo` | `tipo` | `EXPRESO`/`FILTRADO`/`PASTELERIA` → `espresso`/`filtrado`/`pasteleria` |
 | `descripcion` | `descripcion` | ≤ 300; ausente → `''` |
 | `origen` | `variedad` | clave de `NOTAS_ORIGEN`; `NULL` en pastelería |
