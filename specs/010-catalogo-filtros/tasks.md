@@ -103,8 +103,8 @@ implementación va en otro commit (`feat:`). El agente no modifica los tests en 
 
 ### Tests (rojo)
 
-- [ ] T025 [P] [US3] `tests/resolvers/producto.test.ts`: CA-14 (id 5 → 7360), CA-15 (id `99999` → `null`, sin `errors`), CA-16 (`abc` y `1 OR 1=1` → `null`, y el cuerpo de la respuesta no contiene la entrada), CA-23 (un producto con `activo=false` → se devuelve con `activo: false`)
-- [ ] T026 [US3] Migrar el resto de `tests/productos.test.ts` (detalle y 404 → `null`). Commit `test: producto por id (rojo)`
+- [X] T025 [P] [US3] `tests/resolvers/producto.test.ts`: CA-14 (id 5 → 7360), CA-15 (id `99999` → `null`, sin `errors`), CA-16 (`abc` y `1 OR 1=1` → `null`, y el cuerpo de la respuesta no contiene la entrada), CA-23 (un producto con `activo=false` → se devuelve con `activo: false`)
+- [X] T026 [US3] Migrar el resto de `tests/productos.test.ts` (detalle y 404 → `null`). Commit `test: producto por id (rojo)`
 
 ### Implementación (verde)
 
