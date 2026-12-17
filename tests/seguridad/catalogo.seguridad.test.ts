@@ -107,15 +107,22 @@ describe('XSS y mensajes de error (fallas 5 a 7 del TP4)', () => {
     expect(await productos({ texto: 'a'.repeat(100) })).toEqual([]);
   });
 
-  it('FR-007: un origen de más de 40 caracteres es BAD_USER_INPUT', async () => {
+  it('CA-26: un origen de más de 40 caracteres es BAD_USER_INPUT', async () => {
     const resultado = await ejecutar(servidor, PRODUCTOS, { filtro: { origen: 'x'.repeat(41) } });
 
     expect(codigoDe(resultado)).toBe('BAD_USER_INPUT');
     expect(resultado.errors?.[0]?.message).toBe('El origen puede tener hasta 40 caracteres.');
   });
 
-  it('FR-007: un tipo fuera del enum, enviado como variable, es BAD_USER_INPUT y no consulta la base', async () => {
+  it('CA-24: un tipo fuera del enum, enviado como variable, es BAD_USER_INPUT y no consulta la base', async () => {
     const resultado = await ejecutar(servidor, PRODUCTOS, { filtro: { tipo: 'espresso' } });
+
+    expect(codigoDe(resultado)).toBe('BAD_USER_INPUT');
+    expect(db.query).not.toHaveBeenCalled();
+  });
+
+  it('CA-25: un precio máximo no entero es BAD_USER_INPUT y no consulta la base', async () => {
+    const resultado = await ejecutar(servidor, PRODUCTOS, { filtro: { precioMax: 3000.5 } });
 
     expect(codigoDe(resultado)).toBe('BAD_USER_INPUT');
     expect(db.query).not.toHaveBeenCalled();
