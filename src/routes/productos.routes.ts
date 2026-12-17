@@ -18,7 +18,15 @@ const router = express.Router();
  */
 router.get('/', async (req, res, next) => {
   try {
-    const productos = await catalogo.listar(req.query as FiltrosCatalogo);
+    // La ruta REST sigue viva para el panel hasta la spec 012. Los nombres
+    // viejos de la query string se traducen a los del servicio.
+    const consulta = req.query;
+    const filtros: FiltrosCatalogo = {
+      tipo: typeof consulta.tipo === 'string' ? consulta.tipo : undefined,
+      origen: typeof consulta.variedad === 'string' ? consulta.variedad : undefined,
+      texto: typeof consulta.q === 'string' ? consulta.q : undefined,
+    };
+    const productos = await catalogo.listar(filtros);
     res.json({
       productos,
       // Se devuelve el eco de los filtros: es el vector del XSS reflejado.

@@ -71,10 +71,10 @@ implementación va en otro commit (`feat:`). El agente no modifica los tests en 
 
 ### Implementación (verde)
 
-- [ ] T017 [US2] `src/services/catalogo.service.ts`: `FiltrosCatalogo { tipo, origen, texto, precioMax }`; `SELECT` sin datos del usuario; los cuatro filtros y `activo` en memoria con `filtrarCatalogo()` después de `calcularPrecio()`; exportar `normalizarTexto` y `filtrarCatalogo` (research R1)
-- [ ] T018 [US2] `src/graphql/validacion-catalogo.ts`: `FiltroProductosSchema` (Zod) según [data-model.md](data-model.md): `FiltroProductos.texto` (trim, ≤ 100), `FiltroProductos.origen` (trim, ≤ 40) y `FiltroProductos.precioMax` (entero ≥ 0), con los mensajes fijos del plan
-- [ ] T019 [US2] `Query.productos` valida el filtro y llama a `catalogo.listar(filtro)`
-- [ ] T020 [US2] Tests en verde. Commit `feat: filtros del menú (verde)`
+- [X] T017 [US2] `src/services/catalogo.service.ts`: `FiltrosCatalogo { tipo, origen, texto, precioMax }`; `SELECT` sin datos del usuario; los cuatro filtros y `activo` en memoria con `filtrarCatalogo()` después de `calcularPrecio()`; exportar `normalizarTexto` y `filtrarCatalogo` (research R1)
+- [X] T018 [US2] `src/graphql/validacion-catalogo.ts`: `FiltroProductosSchema` (Zod) según [data-model.md](data-model.md): `FiltroProductos.texto` (trim, ≤ 100), `FiltroProductos.origen` (trim, ≤ 40) y `FiltroProductos.precioMax` (entero ≥ 0), con los mensajes fijos del plan
+- [X] T019 [US2] `Query.productos` valida el filtro y llama a `catalogo.listar(filtro)`
+- [X] T020 [US2] Tests en verde. Commit `feat: filtros del menú (verde)`
 
 ---
 

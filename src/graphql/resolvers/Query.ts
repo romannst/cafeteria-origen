@@ -1,5 +1,6 @@
 import * as catalogo from '../../services/catalogo.service';
 import type { QueryResolvers } from '../generated/tipos';
+import { validarFiltroProductos } from '../validacion-catalogo';
 
 export const Query: QueryResolvers = {
   // --- Persona 1: sesión ---------------------------------------------------
@@ -8,5 +9,5 @@ export const Query: QueryResolvers = {
 
   // --- Persona 2: catálogo (spec 010) --------------------------------------
   /** Menú público: sólo productos activos, con el precio de calcularPrecio(). */
-  productos: () => catalogo.listar(),
+  productos: (_padre, { filtro }) => catalogo.listar(validarFiltroProductos(filtro ?? {})),
 };
