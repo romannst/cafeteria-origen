@@ -20,8 +20,8 @@ implementación va en otro commit (`feat:`). El agente no modifica los tests en 
 
 ## Phase 1: Setup
 
-- [ ] T001 Crear la rama `feat/strizzi-catalogo` desde `feat/strizzi-graphql-cliente` (tiene la plataforma de la PR #11 y el cliente común)
-- [ ] T002 Verificar que existen `POST /graphql`, `npm test` con Vitest, `npm run codegen`, `ctx.usuario` y el helper `errorGraphQL(codigo, mensaje)` (research R7). Si falta algo, se frena y se avisa al grupo
+- [X] T001 Crear la rama `feat/strizzi-catalogo` desde `feat/strizzi-graphql-cliente` (tiene la plataforma de la PR #11 y el cliente común)
+- [X] T002 Verificar que existen `POST /graphql`, `npm test` con Vitest, `npm run codegen`, `ctx.usuario` y el helper `errorGraphQL(codigo, mensaje)` (research R7). Si falta algo, se frena y se avisa al grupo
 
 ---
 
