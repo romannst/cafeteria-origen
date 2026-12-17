@@ -62,14 +62,14 @@ description: "Tareas de 011-resenas"
 
 ### Tests (rojo)
 
-- [ ] T016 [P] [US3] `tests/resolvers/resena.test.ts`: CA-9 (sin sesión → `UNAUTHENTICATED`; la tabla no cambia), CA-10 (vacío y solo espacios → `BAD_USER_INPUT`), CA-11 (501 → `BAD_USER_INPUT`), CA-12 (0 y 6 → `BAD_USER_INPUT`, el mensaje dice "1 al 5"), CA-13 (3.5 por variable → rechazado, no se guarda nada)
-- [ ] T017 [P] [US3] `tests/seguridad/resena.seguridad.test.ts`: CA-3 (`<script>alert(1)</script>` se guarda y vuelve literal; migrado de `tests/seguridad.test.ts:381`), CA-14 (los mensajes no contienen el texto enviado); sin sesión con un texto inválido → `UNAUTHENTICATED`, no `BAD_USER_INPUT` (research R2)
-- [ ] T018 [P] [US3] `tests/integration/resena.http.test.ts`: CA-9 por HTTP → 200 con `errors[0].extensions.code = UNAUTHENTICATED`
-- [ ] T019 [US3] Commit `test: rechazo de reseñas inválidas (rojo)` (anotar los que ya pasen por T014–T015)
+- [X] T016 [P] [US3] `tests/resolvers/resena.test.ts`: CA-9 (sin sesión → `UNAUTHENTICATED`; la tabla no cambia), CA-10 (vacío y solo espacios → `BAD_USER_INPUT`), CA-11 (501 → `BAD_USER_INPUT`), CA-12 (0 y 6 → `BAD_USER_INPUT`, el mensaje dice "1 al 5"), CA-13 (3.5 por variable → rechazado, no se guarda nada)
+- [X] T017 [P] [US3] `tests/seguridad/resena.seguridad.test.ts`: CA-3 (`<script>alert(1)</script>` se guarda y vuelve literal; migrado de `tests/seguridad.test.ts:381`), CA-14 (los mensajes no contienen el texto enviado); sin sesión con un texto inválido → `UNAUTHENTICATED`, no `BAD_USER_INPUT` (research R2)
+- [X] T018 [P] [US3] `tests/integration/resena.http.test.ts`: CA-9 por HTTP → 200 con `errors[0].extensions.code = UNAUTHENTICATED`
+- [X] T019 [US3] Commit `test: rechazo de reseñas inválidas (rojo)` (anotar los que ya pasen por T014–T015)
 
 ### Implementación (verde)
 
-- [ ] T020 [US3] Ajustar el orden de los controles y los mensajes hasta verde. Commit `feat: rechazo de reseñas inválidas (verde)`
+- [X] T020 [US3] Ajustar el orden de los controles y los mensajes hasta verde. Commit `feat: rechazo de reseñas inválidas (verde)` No hizo falta: los controles de T014–T015 ya cubrían US3 (ver el commit de T019).
 
 ---
 

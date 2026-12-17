@@ -25,3 +25,18 @@ describe('POST /graphql · reseñas', () => {
     expect(res.body).toEqual({ data: { resenas: [{ id: '1', autor: 'Cliente' }] } });
   });
 });
+
+describe('POST /graphql · publicar sin sesión', () => {
+  const app = crearAppDePrueba();
+
+  it('CA-9: sin cookie, crearResena responde HTTP 200 con UNAUTHENTICATED y sin data', async () => {
+    const res = await request(app)
+      .post('/graphql')
+      .send({ query: 'mutation { crearResena(texto: "Muy rico", puntaje: 5) { id } }' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.errors[0].extensions.code).toBe('UNAUTHENTICATED');
+    expect(res.body.data).toBeNull();
+    expect(db.query).not.toHaveBeenCalled();
+  });
+});
