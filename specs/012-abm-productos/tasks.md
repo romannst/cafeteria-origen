@@ -50,10 +50,10 @@ por ese control.
 
 ### Tests (rojo)
 
-- [ ] T010 [P] [US1] `tests/unit/producto.validacion.test.ts`: cada regla y cada mensaje de research R3; coherencia café/pastelería; nombre con `trim`
-- [ ] T011 [P] [US1] `tests/resolvers/producto.abm.test.ts`: CA-1 (alfajor, $1.800, activo y en `productos`), CA-2 (filtrado Jarra 40 g → $10.400), CA-3 (nombre repetido, también "muffin de chocolate" en minúsculas con el `23505` simulado, también con espacios alrededor → `BAD_USER_INPUT`, no se crea), CA-4 (sin nombre, precio negativo → `BAD_USER_INPUT` con un mensaje que nombra el campo y no repite el valor; tipo fuera del enum → `BAD_USER_INPUT`), CA-5 (café sin origen, sin tamaño, sin gramos o sin precio por gramo), CA-6 (pastelería con origen, con gramos o con `precioPorGramo > 0`)
-- [ ] T012 [P] [US1] `tests/seguridad/producto.abm.seguridad.test.ts`: un nombre `'); DROP TABLE productos;--` se guarda literal; un nombre con `<script>` vuelve literal en `productos`
-- [ ] T013 [US1] Commit `test: alta de productos (rojo)`
+- [X] T010 [P] [US1] `tests/unit/producto.validacion.test.ts`: cada regla y cada mensaje de research R3; coherencia café/pastelería; nombre con `trim`
+- [X] T011 [P] [US1] `tests/resolvers/producto.abm.test.ts`: CA-1 (alfajor, $1.800, activo y en `productos`), CA-2 (filtrado Jarra 40 g → $10.400), CA-3 (nombre repetido, también "muffin de chocolate" en minúsculas con el `23505` simulado, también con espacios alrededor → `BAD_USER_INPUT`, no se crea), CA-4 (sin nombre, precio negativo → `BAD_USER_INPUT` con un mensaje que nombra el campo y no repite el valor; tipo fuera del enum → `BAD_USER_INPUT`), CA-5 (café sin origen, sin tamaño, sin gramos o sin precio por gramo), CA-6 (pastelería con origen, con gramos o con `precioPorGramo > 0`)
+- [X] T012 [P] [US1] `tests/seguridad/producto.abm.seguridad.test.ts`: un nombre `'); DROP TABLE productos;--` se guarda literal; un nombre con `<script>` vuelve literal en `productos`
+- [X] T013 [US1] Commit `test: alta de productos (rojo)`
 
 ### Implementación (verde)
 

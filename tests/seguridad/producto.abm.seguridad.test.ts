@@ -72,3 +72,31 @@ describe('ABM de productos · permisos', () => {
     expect(codigoDe(resultado)).toBe('FORBIDDEN');
   });
 });
+
+describe('ABM de productos · inyección y XSS (plan, riesgos)', () => {
+  const admin = () => crearContextoDePrueba(usuarioDePrueba('admin')).contexto;
+
+  it("un nombre '); DROP TABLE productos;-- se guarda literal y viaja como parámetro", async () => {
+    const nombre = "'); DROP TABLE productos;--";
+
+    const resultado = await ejecutar(
+      servidor,
+      OPERACIONES.crearProducto.query,
+      { datos: { nombre, tipo: 'PASTELERIA', precioBase: 100 } },
+      admin(),
+    );
+
+    expect(resultado.errors).toBeUndefined();
+    expect(tabla.filas.at(-1)?.nombre).toBe(nombre);
+    expect(tabla.sentencias.some((s) => s.includes('DROP'))).toBe(false);
+  });
+
+  it('un nombre con <script> vuelve literal en el menú', async () => {
+    const nombre = '<script>alert(1)</script>';
+    await ejecutar(servidor, OPERACIONES.crearProducto.query, { datos: { nombre, tipo: 'PASTELERIA', precioBase: 100 } }, admin());
+
+    const menu = await ejecutar(servidor, '{ productos { nombre } }');
+
+    expect(menu.data?.productos).toContainEqual({ nombre });
+  });
+});
