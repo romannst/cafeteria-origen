@@ -32,9 +32,9 @@ description: "Tareas de 011-resenas"
 
 ### Tests (rojo)
 
-- [ ] T006 [P] [US1] `tests/resolvers/resena.test.ts`: CA-1 (orden de la más nueva a la más vieja, con autor, texto, puntaje y `creadaEn` ISO), CA-2 (tabla vacía → `[]` sin `errors`); filas heredadas con `autor` nulo → "Cliente" y con `calificacion` fuera de rango → no se listan (research R3)
-- [ ] T007 [P] [US1] `tests/integration/resena.http.test.ts`: `query Resenas` sin cookie → HTTP 200
-- [ ] T008 [US1] Commit `test: lectura de reseñas (rojo)`
+- [X] T006 [P] [US1] `tests/resolvers/resena.test.ts`: CA-1 (orden de la más nueva a la más vieja, con autor, texto, puntaje y `creadaEn` ISO), CA-2 (tabla vacía → `[]` sin `errors`); filas heredadas con `autor` nulo → "Cliente" y con `calificacion` fuera de rango → no se listan (research R3)
+- [X] T007 [P] [US1] `tests/integration/resena.http.test.ts`: `query Resenas` sin cookie → HTTP 200
+- [X] T008 [US1] Commit `test: lectura de reseñas (rojo)`
 
 ### Implementación (verde)
 
