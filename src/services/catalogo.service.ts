@@ -80,8 +80,17 @@ export async function obtener(id: Id): Promise<ProductoConPrecio | null> {
   return { ...rows[0], precio: calcularPrecio(rows[0]) };
 }
 
-/** Crea un producto nuevo. */
-export async function crear(datos: DatosProductoEntrada): Promise<Producto> {
+/** Fila → producto con el precio de `calcularPrecio()` (spec 012, research R6). */
+function conPrecio(fila: Producto): ProductoConPrecio {
+  return { ...fila, precio: calcularPrecio(fila) };
+}
+
+/**
+ * Crea un producto. Por GraphQL llega validado; el panel REST todavía lo usa
+ * con su propio cuerpo hasta que se migre (research R7). Un nombre repetido
+ * falla con 23505.
+ */
+export async function crear(datos: DatosProductoValidos | DatosProductoEntrada): Promise<ProductoConPrecio> {
   const { rows } = await db.query<Producto>(
     `INSERT INTO productos (nombre, tipo, variedad, tamano, gramos, precio_base, precio_por_gramo, descripcion)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
@@ -97,7 +106,7 @@ export async function crear(datos: DatosProductoEntrada): Promise<Producto> {
       datos.descripcion || '',
     ]
   );
-  return rows[0];
+  return conPrecio(rows[0]);
 }
 
 /** Actualiza un producto. */

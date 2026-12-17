@@ -1,9 +1,11 @@
+import * as catalogo from '../../services/catalogo.service';
 import * as usuarios from '../../services/usuarios.service';
 import type { UsuarioSesion } from '../../tipos';
 import { exigirRol } from '../autorizacion';
 import { errorGraphQL } from '../errores';
 import type { MutationResolvers } from '../generated/tipos';
 import { devolverIntentoDeLogin, reservarIntentoDeLogin } from '../rate-limit-login';
+import { aEntrada, errorNombreRepetido, esNombreRepetido, validarProducto } from '../validacion-producto';
 import { validarLogin } from '../validacion-sesion';
 
 /** Una única respuesta para cualquier credencial que no sirva (falla 17 del TP4). */
@@ -45,9 +47,15 @@ export const Mutation: MutationResolvers = {
   // --- ABM de productos (spec 012) ------------------------------------------
   // El rol se controla antes que nada (fallas 18/19): quien no es admin no
   // llega a la base ni puede averiguar qué productos existen (CA-18).
-  crearProducto: (_padre, _args, ctx) => {
+  crearProducto: async (_padre, { datos }, ctx) => {
     exigirRol(ctx, 'admin');
-    throw new Error('No implementado');
+    const valido = validarProducto(aEntrada(datos));
+    try {
+      return await catalogo.crear(valido);
+    } catch (error) {
+      if (esNombreRepetido(error)) throw errorNombreRepetido();
+      throw error;
+    }
   },
 
   actualizarProducto: (_padre, _args, ctx) => {

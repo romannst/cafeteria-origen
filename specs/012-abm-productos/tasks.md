@@ -57,9 +57,9 @@ por ese control.
 
 ### Implementación (verde)
 
-- [ ] T014 [US1] `src/graphql/validacion-producto.ts`: `ProductoSchema` con `superRefine` y `validarProducto()`, según [data-model.md](data-model.md): `ProductoNuevo.nombre` (trim, 1–80), `ProductoNuevo.descripcion` (≤ 300), `ProductoNuevo.tamanio` (trim, 1–40), `ProductoNuevo.gramosCafe` (1–100), `ProductoNuevo.precioBase` y `ProductoNuevo.precioPorGramo` (0–1.000.000), más la tabla "Coherencia por tipo"
-- [ ] T015 [US1] `catalogo.crear(datos: DatosProductoValidos)` devuelve `ProductoConPrecio` (research R6); reemplazar `DatosProductoEntrada`
-- [ ] T016 [US1] `Mutation.crearProducto`: `aEntrada` → validar → `crear`; `23505` → `BAD_USER_INPUT`. Commit `feat: alta de productos (verde)`
+- [X] T014 [US1] `src/graphql/validacion-producto.ts`: `ProductoSchema` con `superRefine` y `validarProducto()`, según [data-model.md](data-model.md): `ProductoNuevo.nombre` (trim, 1–80), `ProductoNuevo.descripcion` (≤ 300), `ProductoNuevo.tamanio` (trim, 1–40), `ProductoNuevo.gramosCafe` (1–100), `ProductoNuevo.precioBase` y `ProductoNuevo.precioPorGramo` (0–1.000.000), más la tabla "Coherencia por tipo"
+- [X] T015 [US1] `catalogo.crear(datos: DatosProductoValidos)` devuelve `ProductoConPrecio` (research R6); reemplazar `DatosProductoEntrada`. `DatosProductoEntrada` se conserva mientras el panel REST use `crear` (research R7); se borra con esa ruta.
+- [X] T016 [US1] `Mutation.crearProducto`: `aEntrada` → validar → `crear`; `23505` → `BAD_USER_INPUT`. Commit `feat: alta de productos (verde)`
 
 ---
 
