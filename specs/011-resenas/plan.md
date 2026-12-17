@@ -1,6 +1,6 @@
 # Implementation Plan: Reseñas de clientes con sesión
 
-**Branch**: `roman-strizzi/011-resenas` | **Date**: 2026-12-06 | **Spec**: [spec.md](spec.md)
+**Branch**: `feat/strizzi-resenas` | **Date**: 2026-12-06 | **Spec**: [spec.md](spec.md)
 
 **Input**: Feature specification from `/specs/011-resenas/spec.md`
 
@@ -9,7 +9,7 @@
 `query resenas` y `mutation crearResena(texto, puntaje)` reemplazan a
 `GET/POST /api/comentarios`. La mutation exige sesión, toma el autor del nombre visible del
 usuario y valida con Zod (texto de 1–500 caracteres, puntaje entero 1–5). Se conserva
-`comentarios.service.ts`. El sitio deja de pedir el nombre y usa `Origen.consultar` (del
+`comentarios.service.ts`. El sitio deja de pedir el nombre y usa `consultar` (del
 cliente que entrega 010).
 
 ## Technical Context
@@ -54,13 +54,13 @@ Re-check después del diseño: sin violaciones. No hace falta Complexity Trackin
 
 ## Diseño
 
-### Resolvers: `src/graphql/resolvers/resena.ts`
+### Resolvers: `src/graphql/resolvers/Query.ts`, `Mutation.ts` y `Resena.ts`
 
 ```ts
 Query.resenas(_, __, ctx)                    → comentarios.listar()
 Mutation.crearResena(_, { texto, puntaje }, ctx):
   if (!ctx.usuario) throw sinSesion('Tenés que iniciar sesión para publicar una reseña.')
-  ResenaSchema.parse({ texto, puntaje })     → si falla: errorEntrada(mensaje fijo)
+  ResenaSchema.parse({ texto, puntaje })     → si falla: errorGraphQL('BAD_USER_INPUT', mensaje fijo)
   autor = ctx.usuario.nombre?.trim() || 'Cliente'
   return comentarios.crear({ autor, texto, calificacion: puntaje })
 Resena.autor    → fila.autor?.trim() || 'Cliente'
@@ -77,7 +77,7 @@ Resena.creadaEn → fila.creado_en.toISOString()
   que queda.
 - Se borran los comentarios de "FALLA" que ya no aplican.
 
-### Validación: `src/graphql/validacion/resena.ts`
+### Validación: `src/graphql/validacion-resena.ts`
 
 `ResenaSchema` (Zod), con los mensajes de [data-model.md](data-model.md).
 
@@ -95,12 +95,12 @@ Resena.creadaEn → fila.creado_en.toISOString()
 ### Front: `src/public/js/app.js` (reseñas) e `index.html`
 
 - Constantes `OP_RESENAS` y `OP_CREAR_RESENA`.
-- `cargarReseñas()` usa `Origen.consultar(OP_RESENAS)`; lista vacía → "Todavía no hay
+- `cargarReseñas()` usa `consultar(OP_RESENAS)`; lista vacía → "Todavía no hay
   reseñas" (CA-2). Autor y texto con `crearEl(..., textContent)`, como ya hace hoy.
 - `enviarReseña()`: manda `{ texto, puntaje }`.
   - Si sale bien: limpia el formulario y recarga la lista.
   - Si falla: muestra `err.message` con `textContent` y **no** hace `reset()` (CA-14).
-  - Si `err.code === 'UNAUTHENTICATED'`: además muestra el link a `URL_LOGIN` (research R6).
+  - Si `err.codigo === 'UNAUTHENTICATED'`: además muestra el link a `URL_LOGIN` (research R6).
 - `index.html`: se quita `#resena-autor`. `#resena-texto` queda **sin `maxlength`** (el navegador cuenta
   unidades UTF-16 y cortaría en unos 250 emojis) y se quita el `minlength` de 3. El límite de
   500 lo valida el servidor. El select pasa a llamarse `#resena-puntaje`.
@@ -138,8 +138,10 @@ specs/011-resenas/
 src/
 ├── graphql/
 │   ├── schema.graphql            # + fragmento de contracts/resenas.graphql
-│   ├── resolvers/resena.ts       # NUEVO
-│   └── validacion/resena.ts      # NUEVO (Zod)
+│   ├── resolvers/Query.ts        # + resenas
+│   ├── resolvers/Mutation.ts     # + crearResena
+│   ├── resolvers/Resena.ts       # NUEVO: campos del tipo Resena
+│   └── validacion-resena.ts      # NUEVO (Zod)
 ├── services/comentarios.service.ts   # listar filtra puntajes válidos
 ├── routes/comentarios.routes.ts      # SE ELIMINA (avisar a Persona 5: check-security.ts:212)
 └── public/
@@ -149,7 +151,7 @@ src/
 tests/
 ├── unit/resena.validacion.test.ts      # Zod: bordes 1/500/501, emojis, puntaje
 ├── resolvers/resena.test.ts            # CA-1, 2, 4–13, 15
-├── integracion/resena.http.test.ts     # 200 + errors (CA-9 por HTTP)
+├── integration/resena.http.test.ts     # 200 + errors (CA-9 por HTTP)
 └── seguridad/resena.seguridad.test.ts  # CA-3 (migrado de seguridad.test.ts:381), CA-14
 ```
 

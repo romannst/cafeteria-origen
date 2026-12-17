@@ -1,6 +1,6 @@
 # Implementation Plan: Catálogo con filtros y precio del dominio
 
-**Branch**: `roman-strizzi/010-catalogo-filtros` | **Date**: 2026-12-06 | **Spec**: [spec.md](spec.md)
+**Branch**: `feat/strizzi-catalogo` | **Date**: 2026-12-06 | **Spec**: [spec.md](spec.md)
 
 **Input**: Feature specification from `/specs/010-catalogo-filtros/spec.md`
 
@@ -58,7 +58,7 @@ Re-check después del diseño: sin violaciones. No hace falta Complexity Trackin
 
 ## Diseño
 
-### Resolvers: `src/graphql/resolvers/producto.ts`
+### Resolvers: `src/graphql/resolvers/Query.ts` y `src/graphql/resolvers/Producto.ts`
 
 ```ts
 Query.productos(_, { filtro }, ctx)  → valida FiltroProductosSchema → catalogo.listar(filtro)
@@ -78,7 +78,7 @@ TipoProducto        → { EXPRESO: 'espresso', FILTRADO: 'filtrado', PASTELERIA:
   `p.precio <= precioMax`.
 - Función pura nueva y exportada: `normalizarTexto(s)`, que se testea sola.
 
-### Validación: `src/graphql/validacion/catalogo.ts`
+### Validación: `src/graphql/validacion-catalogo.ts`
 
 `FiltroProductosSchema` (Zod), con mensajes fijos en castellano:
 
@@ -100,7 +100,7 @@ TipoProducto        → { EXPRESO: 'espresso', FILTRADO: 'filtrado', PASTELERIA:
 - `graphql.js`: según [contracts/cliente-graphql.md](contracts/cliente-graphql.md).
 - `app.js`:
   - Se agrega la constante `OP_PRODUCTOS`, sin `gramosCafe`.
-  - `cargarProductos()` usa `Origen.consultar`.
+  - `cargarProductos()` usa `consultar`.
   - Los chips `data-tipo` pasan a `EXPRESO`/`FILTRADO`/`PASTELERIA`.
   - El select de variedad manda `origen` y el buscador manda `texto`.
   - Ante un error se muestra `err.message` con `textContent` y no se tocan
@@ -143,8 +143,9 @@ specs/010-catalogo-filtros/
 src/
 ├── graphql/
 │   ├── schema.graphql              # + fragmento de contracts/catalogo.graphql
-│   ├── resolvers/producto.ts       # NUEVO
-│   └── validacion/catalogo.ts      # NUEVO (Zod)
+│   ├── resolvers/Query.ts          # + productos, producto
+│   ├── resolvers/Producto.ts       # NUEVO: campos del tipo Producto
+│   └── validacion-catalogo.ts      # NUEVO (Zod)
 ├── services/catalogo.service.ts    # filtros nuevos + normalizarTexto
 ├── routes/productos.routes.ts      # SE ELIMINA
 └── public/
@@ -156,12 +157,12 @@ src/
 tests/
 ├── unit/catalogo.filtros.test.ts      # normalizarTexto, coincideTexto, Zod
 ├── resolvers/producto.test.ts         # executeOperation: CA-1..16, 22, 23
-├── integracion/catalogo.http.test.ts  # 200 + errors, un solo POST
+├── integration/catalogo.http.test.ts  # 200 + errors, un solo POST
 └── seguridad/catalogo.seguridad.test.ts  # CA-17..21 (migrado de seguridad.test.ts)
 ```
 
-**Structure Decision**: un solo proyecto (el del TP4) con la estructura `src/graphql/` del
-enunciado. Los tests se ordenan por nivel de la pirámide. Los 9 tests de
+**Structure Decision**: un solo proyecto (el del TP4) con la estructura `src/graphql/` de
+`AGENTS.md`: archivos planos y un archivo de resolvers por tipo. Los tests se ordenan por nivel de la pirámide. Los 9 tests de
 `tests/productos.test.ts` del TP4 se migran a `tests/resolvers/producto.test.ts` (mismas
 aserciones, contra GraphQL), y el archivo viejo se elimina en el mismo PR con esta
 justificación.

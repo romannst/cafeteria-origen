@@ -3,6 +3,10 @@
 Lo entrega Persona 2 y lo usan todas las pantallas (sitio, panel y barra). Es el **único**
 archivo del front que hace `fetch`.
 
+La primera versión la integró Persona 1 en la PR #11 (`window.consultar`, `err.codigo`), y el
+panel ya la usa. Este contrato conserva esa firma y le suma `operationName`, el código `RED`
+y el rechazo de operaciones sin nombre.
+
 ## Carga
 
 ```html
@@ -14,7 +18,7 @@ archivo del front que hace `fetch`.
 
 ```js
 // Promise<data>: el objeto `data` de la respuesta.
-window.Origen.consultar(operacion, variables)
+window.consultar(operacion, variables)
 ```
 
 | Parámetro | Tipo | Regla |
@@ -25,13 +29,16 @@ window.Origen.consultar(operacion, variables)
 - La petición es `POST /graphql`, con `Content-Type: application/json` y
   `credentials: 'same-origin'`. El body es `{ query, variables, operationName }`, y
   `operationName` se extrae del documento.
-- Si la respuesta trae `errors` (aunque el HTTP sea 200), la promesa se rechaza con un
-  `Origen.ErrorGraphQL`:
+- Si la respuesta trae `errors` (aunque el HTTP sea 200, o 400 en los errores de
+  validación), la promesa se rechaza con un `Error` de `name` `'ErrorGraphQL'`:
 
 ```js
+err.name     // 'ErrorGraphQL'
 err.message  // errors[0].message: castellano, apto para mostrar con textContent
-err.code     // errors[0].extensions.code, o 'RED' si falló la conexión o la respuesta no es JSON
-err.errores  // el arreglo errors completo, para depurar
+err.codigo   // errors[0].extensions.code; 'INTERNAL_SERVER_ERROR' si no trae código;
+             // 'RED' si falló la conexión o la respuesta no es JSON;
+             // 'CLIENTE' si la operación no tiene nombre (no se hace el fetch)
+err.errores  // el arreglo errors completo, para depurar ([] en RED y CLIENTE)
 ```
 
 - `consultar` nunca toca el DOM. Cada pantalla decide cómo mostrar el error (con
@@ -42,7 +49,7 @@ err.errores  // el arreglo errors completo, para depurar
 ```js
 var PRODUCTOS = 'query Productos($filtro: FiltroProductos) { productos(filtro: $filtro) { id tipo nombre descripcion tamanio variedad { nombre } precio } }';
 
-Origen.consultar(PRODUCTOS, { filtro: { texto: estado.texto } })
+consultar(PRODUCTOS, { filtro: { texto: estado.texto } })
   .then(function (data) { renderProductos(data.productos); })
   .catch(function (err) { mostrarError(err.message); }); // el estado no se toca
 ```

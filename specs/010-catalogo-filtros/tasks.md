@@ -20,8 +20,8 @@ implementación va en otro commit (`feat:`). El agente no modifica los tests en 
 
 ## Phase 1: Setup
 
-- [ ] T001 Crear la rama `roman-strizzi/010-catalogo-filtros` desde `main` con la plataforma de Persona 1 ya integrada
-- [ ] T002 Verificar que existen `POST /graphql`, `npm test` con Vitest, `npm run codegen`, `ctx.usuario` y los helpers `errorEntrada`/`noEncontrado` (research R7). Si falta algo, se frena y se avisa a Persona 1
+- [ ] T001 Crear la rama `feat/strizzi-catalogo` desde `tp-final` con la plataforma de Persona 1 ya integrada
+- [ ] T002 Verificar que existen `POST /graphql`, `npm test` con Vitest, `npm run codegen`, `ctx.usuario` y el helper `errorGraphQL(codigo, mensaje)` (research R7). Si falta algo, se frena y se avisa a Persona 1
 
 ---
 
@@ -46,12 +46,12 @@ implementación va en otro commit (`feat:`). El agente no modifica los tests en 
 
 - [ ] T007 [P] [US1] `tests/resolvers/producto.test.ts`: CA-1 (20 productos activos), CA-2 y SC-002 (los 20 precios contra la tabla de `tests/helpers/catalogo.ts`, entre ellos 7360, 5020, 9200 y 2500), CA-3 (café con variedad `{nombre, descripcion}`, `tamanio`, `gramosCafe`), CA-4 (un producto con `activo=false` no aparece)
 - [ ] T008 [P] [US1] Migrar a `tests/resolvers/producto.test.ts` las aserciones de listado de `tests/productos.test.ts` del TP4
-- [ ] T009 [P] [US1] `tests/integracion/catalogo.http.test.ts`: `POST /graphql` con la query `Productos` → HTTP 200, `data.productos` con 20 elementos
+- [ ] T009 [P] [US1] `tests/integration/catalogo.http.test.ts`: `POST /graphql` con la query `Productos` → HTTP 200, `data.productos` con 20 elementos
 - [ ] T010 [US1] Correr `npm test -- catalogo`: tienen que fallar. Commit `test: menú con precios (rojo)`
 
 ### Implementación (verde)
 
-- [ ] T011 [US1] `src/graphql/resolvers/producto.ts`: `Query.productos` sin filtro y los resolvers de campo `tamanio`, `gramosCafe`, `variedad`, `descripcion` (plan, Diseño)
+- [ ] T011 [US1] `src/graphql/resolvers/Query.ts` (`Query.productos` sin filtro) y `src/graphql/resolvers/Producto.ts` (resolvers de campo `tamanio`, `gramosCafe`, `variedad`, `descripcion`; plan, Diseño)
 - [ ] T012 [US1] Registrar los resolvers en el índice de resolvers de Persona 1
 - [ ] T013 [US1] Correr los tests (verdes, sin tocarlos). Commit `feat: menú con precios (verde)`
 
@@ -72,7 +72,7 @@ implementación va en otro commit (`feat:`). El agente no modifica los tests en 
 ### Implementación (verde)
 
 - [ ] T017 [US2] `src/services/catalogo.service.ts`: `FiltrosCatalogo { tipo, origen, texto, precioMax }`; `tipo` y `origen` en SQL con `$n`; quitar el `ILIKE` de `q`; `texto` y `precioMax` en memoria después de `calcularPrecio()`; exportar `normalizarTexto` (research R1)
-- [ ] T018 [US2] `src/graphql/validacion/catalogo.ts`: `FiltroProductosSchema` (Zod) según [data-model.md](data-model.md): `FiltroProductos.texto` (trim, ≤ 100), `FiltroProductos.origen` (trim, ≤ 40) y `FiltroProductos.precioMax` (entero ≥ 0), con los mensajes fijos del plan
+- [ ] T018 [US2] `src/graphql/validacion-catalogo.ts`: `FiltroProductosSchema` (Zod) según [data-model.md](data-model.md): `FiltroProductos.texto` (trim, ≤ 100), `FiltroProductos.origen` (trim, ≤ 40) y `FiltroProductos.precioMax` (entero ≥ 0), con los mensajes fijos del plan
 - [ ] T019 [US2] `Query.productos` valida el filtro y llama a `catalogo.listar(filtro)`
 - [ ] T020 [US2] Tests en verde. Commit `feat: filtros del menú (verde)`
 
@@ -115,10 +115,10 @@ implementación va en otro commit (`feat:`). El agente no modifica los tests en 
 
 **Goal**: el sitio usa GraphQL con un solo `fetch` (SC-001).
 
-- [X] T027a [P] `tests/unit/graphql-cliente.test.ts`: tests del cliente común según el contrato (rojo). Commit `test:` en `roman-strizzi/graphql-cliente`
-- [X] T028 [P] `src/public/js/graphql.js` según [contracts/cliente-graphql.md](contracts/cliente-graphql.md) (`Origen.consultar`, `Origen.ErrorGraphQL`, código `RED`)
+- [X] T027a [P] `tests/unit/graphql-cliente.test.ts`: tests del cliente común según el contrato (rojo). Commit `test:` en `feat/strizzi-graphql-cliente`
+- [X] T028 [P] `src/public/js/graphql.js` según [contracts/cliente-graphql.md](contracts/cliente-graphql.md) (`window.consultar`, `err.codigo`, códigos `RED` y `CLIENTE`), partiendo del que integró Persona 1 en la PR #11
 - [ ] T029 `src/public/index.html`: cargar `graphql.js` antes de `app.js`; chips `data-tipo` con `EXPRESO`/`FILTRADO`/`PASTELERIA`
-- [ ] T030 `src/public/js/app.js`: `OP_PRODUCTOS`; `cargarProductos()` con `Origen.consultar`; select → `origen`, buscador → `texto`; errores con `textContent` sin tocar el carrito ni los filtros
+- [ ] T030 `src/public/js/app.js`: `OP_PRODUCTOS`; `cargarProductos()` con `consultar`; select → `origen`, buscador → `texto`; errores con `textContent` sin tocar el carrito ni los filtros
 - [ ] T031 Verificación manual del [quickstart.md](quickstart.md) (pasos 1–5)
 - [ ] T031a E2E con Playwright (cuando lo deje Persona 1): el menú filtrado; con el servidor fallando, el error se muestra y el carrito y los filtros se conservan (FR-010, SC-004)
 - [ ] T032 Commit `feat: sitio con el catálogo en GraphQL`
@@ -127,11 +127,11 @@ implementación va en otro commit (`feat:`). El agente no modifica los tests en 
 
 ## Phase 8: Polish
 
-- [ ] T033 Eliminar `src/routes/productos.routes.ts`, su montaje en `src/app.ts` y `tests/productos.test.ts` (ya migrado), y justificarlo en el PR
+- [ ] T033 Eliminar `src/routes/productos.routes.ts`, su montaje en `src/app.ts` y `tests/productos.test.ts` (ya migrado); sacarlo también del script `test:legacy` de `package.json`, y justificarlo en el PR
 - [ ] T033a [P] Migrar `tests/unit/graphql-cliente.test.ts` de `node:test` a Vitest cuando lo instale Persona 1 (constitución, Restricciones técnicas)
 - [ ] T034 [P] Ejemplos de `productos` y `producto` en el README (sección de la API)
 - [ ] T035 `npm test`, `npm run test:seguridad` y `npm run check:security` en verde. Commit `refactor: limpia el catálogo REST`
-- [ ] T036 PR a `main` con los CA cubiertos; revisa Persona 1
+- [ ] T036 PR a `tp-final` con los CA cubiertos; revisa Persona 1
 
 ## Dependencies
 

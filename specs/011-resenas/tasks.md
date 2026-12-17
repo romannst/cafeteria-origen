@@ -15,7 +15,7 @@ description: "Tareas de 011-resenas"
 
 ## Phase 1: Setup
 
-- [ ] T001 Rama `roman-strizzi/011-resenas` desde `main`, con 010 integrada (necesita `graphql.js`)
+- [ ] T001 Rama `feat/strizzi-resenas` desde `tp-final`, con 010 integrada (necesita `graphql.js`)
 - [ ] T002 Verificar que `ctx.usuario` trae `nombre` y que existe el helper de `UNAUTHENTICATED` de Persona 1; ver en qué ruta queda el login (`URL_LOGIN`, research R6)
 
 ---
@@ -33,13 +33,13 @@ description: "Tareas de 011-resenas"
 ### Tests (rojo)
 
 - [ ] T006 [P] [US1] `tests/resolvers/resena.test.ts`: CA-1 (orden de la más nueva a la más vieja, con autor, texto, puntaje y `creadaEn` ISO), CA-2 (tabla vacía → `[]` sin `errors`); filas heredadas con `autor` nulo → "Cliente" y con `calificacion` fuera de rango → no se listan (research R3)
-- [ ] T007 [P] [US1] `tests/integracion/resena.http.test.ts`: `query Resenas` sin cookie → HTTP 200
+- [ ] T007 [P] [US1] `tests/integration/resena.http.test.ts`: `query Resenas` sin cookie → HTTP 200
 - [ ] T008 [US1] Commit `test: lectura de reseñas (rojo)`
 
 ### Implementación (verde)
 
 - [ ] T009 [US1] `src/services/comentarios.service.ts`: `listar()` con `WHERE calificacion BETWEEN 1 AND 5`; quitar los comentarios de FALLA que ya no aplican
-- [ ] T010 [US1] `src/graphql/resolvers/resena.ts`: `Query.resenas` y los resolvers de campo `autor`, `texto`, `puntaje`, `creadaEn`. Commit `feat: lectura de reseñas (verde)`
+- [ ] T010 [US1] `src/graphql/resolvers/Query.ts` (`Query.resenas`) y `src/graphql/resolvers/Resena.ts` (campos `autor`, `texto`, `puntaje`, `creadaEn`). Commit `feat: lectura de reseñas (verde)`
 
 ---
 
@@ -53,7 +53,7 @@ description: "Tareas de 011-resenas"
 
 ### Implementación (verde)
 
-- [ ] T014 [US2] `src/graphql/validacion/resena.ts`: `ResenaSchema` según [data-model.md](data-model.md): `crearResena.texto` (trim ≥ 1, ≤ 500 code points) y `crearResena.puntaje` (entero 1..5), con sus mensajes
+- [ ] T014 [US2] `src/graphql/validacion-resena.ts`: `ResenaSchema` según [data-model.md](data-model.md): `crearResena.texto` (trim ≥ 1, ≤ 500 code points) y `crearResena.puntaje` (entero 1..5), con sus mensajes
 - [ ] T015 [US2] `Mutation.crearResena`: sesión → Zod → `autor` desde la sesión → `comentarios.crear`. Commit `feat: publicar reseñas (verde)`
 
 ---
@@ -64,7 +64,7 @@ description: "Tareas de 011-resenas"
 
 - [ ] T016 [P] [US3] `tests/resolvers/resena.test.ts`: CA-9 (sin sesión → `UNAUTHENTICATED`; la tabla no cambia), CA-10 (vacío y solo espacios → `BAD_USER_INPUT`), CA-11 (501 → `BAD_USER_INPUT`), CA-12 (0 y 6 → `BAD_USER_INPUT`, el mensaje dice "1 al 5"), CA-13 (3.5 por variable → rechazado, no se guarda nada)
 - [ ] T017 [P] [US3] `tests/seguridad/resena.seguridad.test.ts`: CA-3 (`<script>alert(1)</script>` se guarda y vuelve literal; migrado de `tests/seguridad.test.ts:381`), CA-14 (los mensajes no contienen el texto enviado); sin sesión con un texto inválido → `UNAUTHENTICATED`, no `BAD_USER_INPUT` (research R2)
-- [ ] T018 [P] [US3] `tests/integracion/resena.http.test.ts`: CA-9 por HTTP → 200 con `errors[0].extensions.code = UNAUTHENTICATED`
+- [ ] T018 [P] [US3] `tests/integration/resena.http.test.ts`: CA-9 por HTTP → 200 con `errors[0].extensions.code = UNAUTHENTICATED`
 - [ ] T019 [US3] Commit `test: rechazo de reseñas inválidas (rojo)` (anotar los que ya pasen por T014–T015)
 
 ### Implementación (verde)
@@ -76,7 +76,7 @@ description: "Tareas de 011-resenas"
 ## Phase 6: Front
 
 - [ ] T021 `src/public/index.html`: quitar `#resena-autor`; `#resena-texto` **sin `maxlength`** (el navegador cuenta unidades UTF-16 y un emoji ocupa 2, así que cortaría en unos 250) y sin `minlength`: el límite de 500 lo valida el servidor y ante el error el formulario conserva el texto (FR-009); select `#resena-puntaje`
-- [ ] T022 `src/public/js/app.js`: `OP_RESENAS`, `OP_CREAR_RESENA`; `cargarReseñas()` y `enviarReseña()` con `Origen.consultar`; ante un error, mensaje con `textContent` sin `reset()` (CA-14, FR-009); con `UNAUTHENTICATED`, link a `URL_LOGIN`
+- [ ] T022 `src/public/js/app.js`: `OP_RESENAS`, `OP_CREAR_RESENA`; `cargarReseñas()` y `enviarReseña()` con `consultar`; ante un error, mensaje con `textContent` sin `reset()` (CA-14, FR-009); con `UNAUTHENTICATED`, link a `URL_LOGIN`
 - [ ] T023 Verificación manual del [quickstart.md](quickstart.md) (pasos 1–4). Commit `feat: reseñas del sitio en GraphQL`
 - [ ] T023a E2E con Playwright (cuando lo deje Persona 1): con la lista vacía se ve "Todavía no hay reseñas" (CA-2); ante un error el formulario conserva el texto (CA-14, FR-009)
 
@@ -84,10 +84,10 @@ description: "Tareas de 011-resenas"
 
 ## Phase 7: Polish
 
-- [ ] T024 Eliminar `src/routes/comentarios.routes.ts` y su montaje; avisar a Persona 5 que `scripts/check-security.ts:212` tiene que apuntar a `src/graphql/resolvers/resena.ts`
+- [ ] T024 Eliminar `src/routes/comentarios.routes.ts` y su montaje; avisar a Persona 5 que `scripts/check-security.ts:212` tiene que apuntar a `src/graphql/resolvers/Mutation.ts` (`crearResena`)
 - [ ] T025 [P] Ejemplos de `resenas` y `crearResena` en el README
 - [ ] T026 `npm test`, `npm run test:seguridad`, `npm run check:security` en verde. Commit `refactor: limpia las reseñas REST`
-- [ ] T027 PR a `main`; revisa Persona 1
+- [ ] T027 PR a `tp-final`; revisa Persona 1
 
 ## Dependencies
 

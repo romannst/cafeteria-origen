@@ -1,6 +1,6 @@
 # Implementation Plan: Alta, baja y modificación de productos
 
-**Branch**: `roman-strizzi/012-abm-productos` | **Date**: 2026-12-06 | **Spec**: [spec.md](spec.md)
+**Branch**: `feat/strizzi-abm-productos` | **Date**: 2026-12-06 | **Spec**: [spec.md](spec.md)
 
 **Input**: Feature specification from `/specs/012-abm-productos/spec.md`
 
@@ -57,7 +57,7 @@ Re-check después del diseño: sin violaciones. No hace falta Complexity Trackin
 
 ## Diseño
 
-### Resolvers: `src/graphql/resolvers/producto.abm.ts`
+### Resolvers: `src/graphql/resolvers/Mutation.ts`
 
 ```ts
 Mutation.crearProducto(_, { datos }, ctx):
@@ -67,15 +67,15 @@ Mutation.crearProducto(_, { datos }, ctx):
 
 Mutation.actualizarProducto(_, { id, cambios }, ctx):
   exigirRol(ctx, 'admin')
-  if (!idValido(id)) throw noEncontrado('Producto no encontrado.')
+  if (!idValido(id)) throw errorGraphQL('NOT_FOUND', 'Producto no encontrado.')
   const r = await catalogo.actualizar(Number(id), aCambios(cambios), validarProducto)
-  if (!r) throw noEncontrado('Producto no encontrado.')
+  if (!r) throw errorGraphQL('NOT_FOUND', 'Producto no encontrado.')
   return r
 
 Mutation.eliminarProducto(_, { id }, ctx):
   exigirRol(ctx, 'admin')
-  if (!idValido(id)) throw noEncontrado(...)
-  return (await catalogo.eliminar(Number(id))) ?? throw noEncontrado(...)
+  if (!idValido(id)) throw errorGraphQL('NOT_FOUND', ...)
+  return (await catalogo.eliminar(Number(id))) ?? throw errorGraphQL('NOT_FOUND', ...)
 ```
 
 - `aEntrada` / `aCambios`: traducen los nombres de GraphQL a los de la base
@@ -95,11 +95,11 @@ Mutation.eliminarProducto(_, { id }, ctx):
 - `DatosProductoEntrada` (el `Partial` sin validar del TP4) se reemplaza por
   `DatosProductoValidos`.
 
-### Validación: `src/graphql/validacion/producto.ts`
+### Validación: `src/graphql/validacion-producto.ts`
 
 `ProductoSchema` (Zod) con los rangos y mensajes de [research.md](research.md) R3, y
 `superRefine` para la coherencia por tipo. Se exporta `validarProducto(datos)`, que lanza
-`errorEntrada(mensaje)` con el primer problema.
+`errorGraphQL('BAD_USER_INPUT', mensaje)` con el primer problema.
 
 ### Errores
 
@@ -146,18 +146,18 @@ specs/012-abm-productos/
 src/
 ├── graphql/
 │   ├── schema.graphql               # + fragmento de contracts/abm-productos.graphql
-│   ├── resolvers/producto.abm.ts    # NUEVO
-│   └── validacion/producto.ts       # NUEVO (Zod)
+│   ├── resolvers/Mutation.ts        # + crearProducto, actualizarProducto, eliminarProducto
+│   └── validacion-producto.ts       # NUEVO (Zod)
 ├── services/catalogo.service.ts     # crear/actualizar/eliminar devuelven precio; actualizar parcial
 └── routes/admin.routes.ts           # SE QUITAN las rutas de productos (líneas 151-193)
 
 tests/
 ├── unit/producto.validacion.test.ts     # rangos, coherencia, ausente vs null
 ├── resolvers/producto.abm.test.ts       # CA-1..15
-├── integracion/producto.abm.http.test.ts# 200 + errors
+├── integration/producto.abm.http.test.ts# 200 + errors
 └── seguridad/producto.abm.seguridad.test.ts  # CA-16..18, inyección SQL en el alta
 ```
 
-**Structure Decision**: la misma de 010. Las mutations van en un archivo aparte de las
-queries del catálogo para que el PR se revise por separado. Las dos comparten el mapper
+**Structure Decision**: la misma de 010. Las mutations van en `resolvers/Mutation.ts`
+(un archivo por tipo, `AGENTS.md`) y se revisan en un PR aparte del catálogo. Las dos comparten el mapper
 `Producto`.

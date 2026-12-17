@@ -1,6 +1,6 @@
 # Implementation Plan: Falla 31, mensajes que filtran el esquema
 
-**Branch**: `roman-strizzi/013-falla-31-sugerencias` | **Date**: 2026-12-06 | **Spec**: [spec.md](spec.md)
+**Branch**: `fix/strizzi-falla-31` | **Date**: 2026-12-06 | **Spec**: [spec.md](spec.md)
 
 **Input**: Feature specification from `/specs/013-falla-31-sugerencias/spec.md`
 
@@ -10,21 +10,23 @@ Fuera de desarrollo, los errores de GraphQL dejan de traer "Did you mean …?". 
 opción `hideSchemaDetailsFromClientErrors` de Apollo y, además, un filtro en `formatError`
 que cubre la coerción de variables (research R2). El modo se decide con una función pura,
 segura por defecto (R3). Se entrega con la batería de tests de seguridad y la reflexión en
-`SEGURIDAD-GRAPHQL.md`.
+`informe/SEGURIDAD-GRAPHQL.md`.
 
 ## Technical Context
 
 **Language/Version**: TypeScript 5 (`strict`), Node 22
 
-**Primary Dependencies**: `@apollo/server` 4 (≥ 4.12 para la opción; si no, solo el filtro),
+**Primary Dependencies**: `@apollo/server` 4.13 (trae la opción, que existe desde 4.12),
 `graphql` 16
 
 **Storage**: N/A
 
-**Testing**: Vitest (unitarios de las dos funciones; servidor con `executeOperation` en modo
-`production` y `development`), Supertest para una prueba por HTTP
+**Testing**: Vitest (unitarios de las dos funciones; servidor con `executeOperation` con
+`mostrarSugerencias: false` y `true`), Supertest para una prueba por HTTP
 
-**Target Platform**: servidor Linux (Docker Compose, `NODE_ENV=production`)
+**Target Platform**: servidor Linux (Docker Compose). Ojo: `docker-compose.yml` arranca con
+`NODE_ENV=development`, así que ahí las sugerencias se ven; la evidencia del "después" se toma
+con `NODE_ENV=production` (quickstart)
 
 **Project Type**: web-service
 
@@ -35,7 +37,8 @@ operaciones (FR-005)
 
 **Scale/Scope**: 2 funciones, 2 líneas de integración, 1 sección de documento
 
-**Depende de**: Persona 1 (`crearServidor`, `formatError`, falla 25) y spec 010 (las
+**Depende de**: Persona 1 (`crearServidorApollo`, `formatearError`, falla 25; integrados en la
+PR #11) y spec 010 (las
 operaciones `productos` y el enum `TipoProducto`, que usan los CA). `cambiarRol` (CA-2) es de
 otro integrante: si todavía no está en el esquema, el test agrega un tipo mínimo de prueba con
 ese nombre.
@@ -50,13 +53,13 @@ ese nombre.
 | II. Spec → test rojo → verde | ✅ | 9 CA; CA-1..7 y CA-9 con test `CA-n:`. CA-8 se verifica en la revisión del PR |
 | III. Otra puerta al mismo dominio | ✅ | No toca el dominio |
 | IV. Seguridad sin regresiones | ✅ | Corrige la falla 31 y suma su test a `test:seguridad` (CA-9) |
-| V. Errores con extensions.code | ✅ | Se conserva el `code` (`GRAPHQL_VALIDATION_FAILED` / `BAD_USER_INPUT`); solo cambia el texto |
+| V. Errores con extensions.code | ✅ | Se conserva el `code` (`formatearError` ya lo deja en `BAD_USER_INPUT`); solo cambia el texto |
 
 Re-check después del diseño: sin violaciones. No hace falta Complexity Tracking.
 
 ## Diseño
 
-### `src/graphql/seguridad/sugerencias.ts` (nuevo, Persona 2)
+### `src/graphql/sugerencias.ts` (nuevo, Persona 2)
 
 ```ts
 export function ocultarSugerencias(entorno: string | undefined): boolean {
@@ -70,34 +73,46 @@ export function quitarSugerencias(e: GraphQLFormattedError): GraphQLFormattedErr
 }
 ```
 
-### Integración en el servidor (archivo de Persona 1)
+### Integración en `src/graphql/servidor.ts` (archivo de Persona 1)
+
+`crearServidorApollo` ya recibe `OpcionesServidor` con `produccion?: boolean`, que decide la
+falla 25. Se suma una opción propia, independiente de esa:
 
 ```ts
-const ocultar = ocultarSugerencias(entorno);
-new ApolloServer({
+export interface OpcionesServidor {
+  produccion?: boolean;
+  /** Por defecto: solo con NODE_ENV === 'development'. Los tests lo fuerzan. */
+  mostrarSugerencias?: boolean;
+  reglas?: ValidationRule[];
+}
+
+const mostrar = opciones.mostrarSugerencias ?? !ocultarSugerencias(process.env.NODE_ENV);
+new ApolloServer<Contexto>({
   ...,
-  hideSchemaDetailsFromClientErrors: ocultar,
-  formatError: (formateado, original) => {
-    const e = ocultar ? quitarSugerencias(formateado) : formateado;
-    return formatErrorDePersona1(e, original);
-  },
+  hideSchemaDetailsFromClientErrors: !mostrar,
+  formatError: (formateado, error) =>
+    formatearError(mostrar ? formateado : quitarSugerencias(formateado), error),
 });
 ```
+
+No se reutiliza `produccion` porque su valor por defecto es el opuesto: `produccion` es
+`false` salvo con `NODE_ENV=production`, y la falla 31 tiene que estar corregida salvo con
+`NODE_ENV=development` (FR-004).
 
 ### Tests
 
 | Test | Modo | Consulta | Aserción |
 |---|---|---|---|
-| CA-1 | production | `{ productoss { id } }` | hay `errors`; ningún `message` contiene `productos"` ni `Did you mean` |
-| CA-2 | production | `mutation { cambiarRo }` | ningún `message` contiene `cambiarRol` |
-| CA-3 | production | `{ productos { precioo } }` | ningún `message` contiene `"precio"` |
-| CA-4 | production | `tipo: EXPRESSO` literal **y** como variable | ningún `message` contiene `EXPRESO"` |
-| CA-5 | production | `productos(filtro: { precioMaximo: 1 })` | ningún `message` contiene `precioMax"` |
-| CA-6 | production | las anteriores | `errors[0].message` contiene el nombre mal escrito; HTTP 200 |
-| CA-7 | development | `{ productoss { id } }` | el `message` contiene `Did you mean "productos"` |
-| Edge | production | dos errores en la misma consulta | ninguno sugiere |
+| CA-1 | ocultar | `{ productoss { id } }` | hay `errors`; ningún `message` contiene `productos"` ni `Did you mean` |
+| CA-2 | ocultar | `mutation { cambiarRo }` | ningún `message` contiene `cambiarRol` |
+| CA-3 | ocultar | `{ productos { precioo } }` | ningún `message` contiene `"precio"` |
+| CA-4 | ocultar | `tipo: EXPRESSO` literal **y** como variable | ningún `message` contiene `EXPRESO"` |
+| CA-5 | ocultar | `productos(filtro: { precioMaximo: 1 })` | ningún `message` contiene `precioMax"` |
+| CA-6 | ocultar | las anteriores | `errors[0].message` contiene el nombre mal escrito; `extensions.code` es `BAD_USER_INPUT`; el HTTP es el de Apollo (400 en validación, 200 en coerción de variables) |
+| CA-7 | mostrar | `{ productoss { id } }` | el `message` contiene `Did you mean "productos"` |
+| Edge | ocultar | dos errores en la misma consulta | ninguno sugiere |
 | Edge | — | `ocultarSugerencias(undefined/'test'/'staging')` | `true` |
-| CA-9 | — | `test:seguridad` | incluye `tests/seguridad/falla-31.test.ts` |
+| CA-9 | — | `test:seguridad` | incluye `tests/seguridad/falla-31-sugerencias.test.ts` |
 
 CA-7 es el control del test: prueba que la consulta *sí* produciría la sugerencia, así los CA
 de producción no pasan por casualidad.
@@ -131,15 +146,16 @@ No hay `data-model.md` (no hay datos) ni `contracts/` (no cambia el esquema).
 
 ```text
 src/graphql/
-├── seguridad/sugerencias.ts      # NUEVO
-└── seguridad.ts / servidor.ts    # 2 líneas de integración (archivo de Persona 1)
+├── sugerencias.ts                # NUEVO
+└── servidor.ts                   # opción mostrarSugerencias (archivo de Persona 1)
 
 tests/
 ├── unit/sugerencias.test.ts      # ocultarSugerencias, quitarSugerencias
-└── seguridad/falla-31.test.ts    # CA-1..7 + edge cases
+└── seguridad/falla-31-sugerencias.test.ts  # CA-1..7 + edge cases
 
-SEGURIDAD-GRAPHQL.md               # sección "Falla 31" (CA-8)
+informe/SEGURIDAD-GRAPHQL.md       # sección "Falla 31" (CA-8)
 ```
 
-**Structure Decision**: el código propio va en un archivo nuevo para no chocar con Persona 1.
+**Structure Decision**: el código propio va en un archivo plano nuevo (`AGENTS.md`) para no
+chocar con Persona 1; en `servidor.ts` solo se suma la opción.
 El test vive en `tests/seguridad/` para que `npm run test:seguridad` lo incluya (CA-9).

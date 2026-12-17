@@ -15,8 +15,8 @@ description: "Tareas de 012-abm-productos"
 
 ## Phase 1: Setup
 
-- [ ] T001 Rama `roman-strizzi/012-abm-productos` desde `main`, con 010 integrada (tipo `Producto`, mapper y enum)
-- [ ] T002 Verificar el helper de rol de Persona 1 (`exigirRol` o equivalente) y `noEncontrado`
+- [ ] T001 Rama `feat/strizzi-abm-productos` desde `tp-final`, con 010 integrada (tipo `Producto`, mapper y enum)
+- [ ] T002 Verificar el helper de rol de Persona 1 (`exigirRol(ctx, ...roles)`) y `errorGraphQL(codigo, mensaje)`, integrados en la PR #11
 
 ---
 
@@ -40,7 +40,7 @@ por ese control.
 
 ### Implementación (verde)
 
-- [ ] T008 [US4] `src/graphql/resolvers/producto.abm.ts`: las tres mutations, con `exigirRol(ctx, 'admin')` como primera línea; el resto lanza "no implementado" por ahora
+- [ ] T008 [US4] `src/graphql/resolvers/Mutation.ts`: las tres mutations, con `exigirRol(ctx, 'admin')` como primera línea; el resto lanza "no implementado" por ahora
 - [ ] T009 [US4] Registrar los resolvers. Commit `feat: permisos del ABM (verde)`
 
 ---
@@ -56,7 +56,7 @@ por ese control.
 
 ### Implementación (verde)
 
-- [ ] T014 [US1] `src/graphql/validacion/producto.ts`: `ProductoSchema` con `superRefine` y `validarProducto()`, según [data-model.md](data-model.md): `ProductoNuevo.nombre` (trim, 1–80), `ProductoNuevo.descripcion` (≤ 300), `ProductoNuevo.tamanio` (trim, 1–40), `ProductoNuevo.gramosCafe` (1–100), `ProductoNuevo.precioBase` y `ProductoNuevo.precioPorGramo` (0–1.000.000), más la tabla "Coherencia por tipo"
+- [ ] T014 [US1] `src/graphql/validacion-producto.ts`: `ProductoSchema` con `superRefine` y `validarProducto()`, según [data-model.md](data-model.md): `ProductoNuevo.nombre` (trim, 1–80), `ProductoNuevo.descripcion` (≤ 300), `ProductoNuevo.tamanio` (trim, 1–40), `ProductoNuevo.gramosCafe` (1–100), `ProductoNuevo.precioBase` y `ProductoNuevo.precioPorGramo` (0–1.000.000), más la tabla "Coherencia por tipo"
 - [ ] T015 [US1] `catalogo.crear(datos: DatosProductoValidos)` devuelve `ProductoConPrecio` (research R6); reemplazar `DatosProductoEntrada`
 - [ ] T016 [US1] `Mutation.crearProducto`: `aEntrada` → validar → `crear`; `23505` → `BAD_USER_INPUT`. Commit `feat: alta de productos (verde)`
 
@@ -92,12 +92,12 @@ por ese control.
 
 ## Phase 7: Polish
 
-- [ ] T025 [P] `tests/integracion/producto.abm.http.test.ts`: una operación de cada tipo por HTTP con cookie de admin → 200; con cookie de mozo → 200 + `FORBIDDEN`
+- [ ] T025 [P] `tests/integration/producto.abm.http.test.ts`: una operación de cada tipo por HTTP con cookie de admin → 200; con cookie de mozo → 200 + `FORBIDDEN`
 - [ ] T026 Quitar las rutas de productos de `src/routes/admin.routes.ts` (líneas 151-193) y los tests REST que las usaban
 - [ ] T027 [P] README: documentar las tres mutations (no están en el esquema de referencia) con ejemplos
 - [ ] T028 Pasarle a Persona 5 las constantes de operación del [quickstart.md](quickstart.md) para `admin.js`
 - [ ] T029 `npm test`, `npm run test:seguridad`, `npm run check:security` en verde. Commit `refactor: limpia el ABM REST`
-- [ ] T030 PR a `main`; revisa Persona 1
+- [ ] T030 PR a `tp-final`; revisa Persona 1
 
 ## Dependencies
 

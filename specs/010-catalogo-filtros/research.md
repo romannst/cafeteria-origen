@@ -50,7 +50,7 @@
 
 ## R4. Validación de entrada del filtro
 
-- **Decision**: esquema Zod `FiltroProductosSchema` en `src/graphql/validacion/catalogo.ts`:
+- **Decision**: esquema Zod `FiltroProductosSchema` en `src/graphql/validacion-catalogo.ts`:
   - `texto`: string de hasta 100 caracteres, con `trim`; si queda vacío se toma como sin filtro.
   - `origen`: string de hasta 40 caracteres, con `trim`; si queda vacío, sin filtro.
   - `precioMax`: entero ≥ 0.
@@ -76,18 +76,20 @@
 
 ## R6. Cliente común `public/js/graphql.js`
 
-- **Decision**: un IIFE sin dependencias que expone `window.Origen.consultar(operacion,
+- **Decision**: un IIFE sin dependencias que expone `window.consultar(operacion,
   variables)`. Hace `POST /graphql` con `Content-Type: application/json` (lo que pide
   `csrfPrevention` de Apollo), `credentials: 'same-origin'` y el body
   `{ query, variables, operationName }`. Devuelve una promesa con `data`.
   - Si hay `errors`, aunque el HTTP sea 200, la promesa se rechaza con un `ErrorGraphQL` que
-    lleva `message` y `code` del primer error.
+    lleva `message` y `codigo` del primer error.
   - Si falla la red o la respuesta no es JSON, se rechaza con un `ErrorGraphQL` con mensaje
-    genérico y `code: 'RED'`.
+    genérico y `codigo: 'RED'`. Una operación sin nombre se rechaza con
+    `codigo: 'CLIENTE'` sin hacer la petición.
 - **Rationale**: es el único `fetch` del front (constitución, "Restricciones técnicas"). La
   firma la piden los demás integrantes (reparto: "Persona 2 publica la firma del cliente").
   El sitio no usa módulos ES (los scripts son IIFE con `'use strict'`), así que se expone en
-  un espacio de nombres global único.
+  una función global, `window.consultar`, que es la que integró Persona 1 en la PR #11 y ya
+  usa el panel. Los errores llevan `codigo` (no `code`) por la misma razón.
 - **Alternatives considered**: módulos ES (`type="module"`) obligan a reescribir `app.js` y
   `admin.js` completos. Un cliente como Apollo Client agrega una dependencia y un build que
   el sitio no tiene.
@@ -98,5 +100,5 @@
 |---|---|---|
 | Servidor Apollo montado, `schema.graphql` base, codegen | Persona 1 | Se agrega solo el fragmento propio al SDL y se espera el montaje para los tests HTTP |
 | `Contexto` con `usuario: UsuarioSesion \| null` | Persona 1 | Los tests de resolvers arman el contexto a mano con esa forma |
-| Helpers de error (`errorEntrada`, `noEncontrado`…) y `formatError` | Persona 1 | Se usan con esos nombres; si cambian, se ajusta el import en `refactor:` |
+| Helper de error `errorGraphQL(codigo, mensaje)` y `formatearError` | Persona 1 | Integrados en la PR #11 (`src/graphql/errores.ts`, `seguridad.ts`) |
 | Vitest configurado y base en memoria para `npm test` | Persona 1 | Los tests unitarios (Zod, filtros en memoria) no necesitan base |

@@ -1,6 +1,6 @@
 # Feature Specification: Falla 31, mensajes que filtran el esquema
 
-**Feature Branch**: `roman-strizzi/013-falla-31-sugerencias`
+**Feature Branch**: `fix/strizzi-falla-31`
 
 **Created**: 2026-12-06
 

@@ -72,4 +72,4 @@ especifica el login (funcionalidad 8).
 - `comentarios.eliminar` queda en el servicio, sin uso. Se borra en el `refactor:` final si
   nadie lo reclama.
 - `scripts/check-security.ts:212` apunta a esa ruta: se avisa a Persona 5 en el PR para que
-  el control apunte a `src/graphql/resolvers/resena.ts`.
+  el control apunte a `src/graphql/resolvers/Mutation.ts` (`crearResena`).

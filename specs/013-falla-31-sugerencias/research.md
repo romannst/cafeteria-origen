@@ -14,9 +14,9 @@
 
 - **Decisión**: dos capas.
   1. La opción `hideSchemaDetailsFromClientErrors: true` de `new ApolloServer(...)`, que quita
-     las sugerencias de los errores de validación. Está desde `@apollo/server` 4.12; hay que
-     confirmar que la versión que fija Persona 1 la tenga.
-  2. Un paso en el `formatError` de Persona 1 que, en producción, quita cualquier
+     las sugerencias de los errores de validación. Está desde `@apollo/server` 4.12; Persona 1
+     fijó `^4.13.0` (verificado en `node_modules/@apollo/server`).
+  2. Un paso antes del `formatearError` de Persona 1 que, fuera de desarrollo, quita cualquier
      `/\s*Did you mean[^]*$/` del `message` de los errores con código
      `GRAPHQL_VALIDATION_FAILED` o `BAD_USER_INPUT`.
 - **Por qué dos**: la opción cubre lo que Apollo decidió cubrir, y el filtro cubre la coerción
@@ -38,20 +38,26 @@
 - **Por qué**: ante la duda, no se revela nada (edge case de la spec). Los tests corren con
   `NODE_ENV=test` y así ejercitan el modo seguro por defecto. El test de CA-7 arma el servidor
   con `'development'` explícito.
-- El servidor recibe el valor como parámetro (`crearServidor({ entorno })`) en lugar de leer
-  `process.env` adentro, para poder probar los dos modos en el mismo proceso de Vitest.
-  Se coordina con Persona 1.
+- `crearServidorApollo` recibe `mostrarSugerencias?: boolean`; si no se pasa, se calcula con
+  `!ocultarSugerencias(process.env.NODE_ENV)`. Así se prueban los dos modos en el mismo
+  proceso de Vitest, igual que hace Persona 1 con `produccion` para la falla 25.
+- No se reutiliza `produccion`: su valor por defecto es `false` (solo `NODE_ENV=production`
+  lo activa), y acá el valor seguro tiene que ser el de por defecto.
+- Verificado el 2026-12-17 contra el servidor integrado: con `produccion: true`,
+  `{ productoss { id } }` responde HTTP 400 y "Did you mean "productos" or "producto"?", y
+  una variable con `precioMaximo` responde HTTP 200 y "Did you mean "precioMax"?". Las dos
+  con `extensions.code` `BAD_USER_INPUT`.
 
 ## R4. Dónde va el código
 
-`src/graphql/seguridad.ts` es de Persona 1. Persona 2 aporta:
+`src/graphql/seguridad.ts` y `servidor.ts` son de Persona 1. Persona 2 aporta:
 
-- `ocultarSugerencias()` y `quitarSugerencias(error)` en `src/graphql/seguridad/sugerencias.ts`
+- `ocultarSugerencias()` y `quitarSugerencias(error)` en `src/graphql/sugerencias.ts`
   (archivo propio, sin conflictos).
-- Dos líneas de integración en el archivo de Persona 1 (la opción de Apollo y la llamada
-  dentro de `formatError`), que van en el PR con su revisión.
+- La opción `mostrarSugerencias` en `servidor.ts` (la opción de Apollo y la llamada antes de
+  `formatearError`), que va en el PR con su revisión.
 
-## R5. Evidencia para SEGURIDAD-GRAPHQL.md (CA-8)
+## R5. Evidencia para informe/SEGURIDAD-GRAPHQL.md (CA-8)
 
 - **Antes de la corrección**: `curl` en localhost con `productoss` y `cambiarRo`, y la respuesta
   completa con el "Did you mean".

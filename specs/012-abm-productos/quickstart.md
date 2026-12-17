@@ -19,7 +19,7 @@ var OP_CREAR_PRODUCTO = 'mutation CrearProducto($datos: ProductoNuevo!) { crearP
 var OP_ACTUALIZAR_PRODUCTO = 'mutation ActualizarProducto($id: ID!, $cambios: CambiosProducto!) { actualizarProducto(id: $id, cambios: $cambios) { id nombre precio activo } }';
 var OP_ELIMINAR_PRODUCTO = 'mutation EliminarProducto($id: ID!) { eliminarProducto(id: $id) { id activo } }';
 
-Origen.consultar(OP_ACTUALIZAR_PRODUCTO, { id: '19', cambios: { precioBase: 2800 } })
+consultar(OP_ACTUALIZAR_PRODUCTO, { id: '19', cambios: { precioBase: 2800 } })
   .then(function (data) { mostrar(data.actualizarProducto); })
   .catch(function (err) { mostrarError(err.message); }); // FORBIDDEN, NOT_FOUND, BAD_USER_INPUT
 ```
