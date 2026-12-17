@@ -86,14 +86,14 @@ implementación va en otro commit (`feat:`). El agente no modifica los tests en 
 
 ### Tests (rojo)
 
-- [ ] T021 [P] [US4] `tests/seguridad/catalogo.seguridad.test.ts`: CA-17 (texto `' OR '1'='1` → `[]`, sin error de SQL), CA-18 (origen `Colombia' OR '1'='1` → ningún producto de otro origen; extra: `'; DROP TABLE productos;--` → `[]`); en todos, el texto del filtro no aparece en el SQL ni en los parámetros de `db.query` (research R8), CA-19 (texto con `<script>` → la respuesta no lo repite), CA-20 (`precioMax: -1` → `BAD_USER_INPUT`, mensaje sin la entrada), CA-21 (texto de 101 caracteres → `BAD_USER_INPUT`); FR-007: `tipo` fuera del enum enviado como variable → `BAD_USER_INPUT`
-- [ ] T022 [P] [US4] Copiar a ese archivo, contra GraphQL, los ataques de inyección SQL de catálogo de `tests/seguridad.test.ts` (líneas 173-258). Los originales se quedan hasta que se quite la ruta REST (T033)
+- [X] T021 [P] [US4] `tests/seguridad/catalogo.seguridad.test.ts`: CA-17 (texto `' OR '1'='1` → `[]`, sin error de SQL), CA-18 (origen `Colombia' OR '1'='1` → ningún producto de otro origen; extra: `'; DROP TABLE productos;--` → `[]`); en todos, el texto del filtro no aparece en el SQL ni en los parámetros de `db.query` (research R8), CA-19 (texto con `<script>` → la respuesta no lo repite), CA-20 (`precioMax: -1` → `BAD_USER_INPUT`, mensaje sin la entrada), CA-21 (texto de 101 caracteres → `BAD_USER_INPUT`); FR-007: `tipo` fuera del enum enviado como variable → `BAD_USER_INPUT`
+- [X] T022 [P] [US4] Copiar a ese archivo, contra GraphQL, los ataques de inyección SQL de catálogo de `tests/seguridad.test.ts` (líneas 173-258). Los originales se quedan hasta que se quite la ruta REST (T033)
 - [ ] T022a [P] [US4] `tests/seguridad/catalogo.seguridad.test.ts`: CA-24 (`tipo` `MATE` en variable → `BAD_USER_INPUT`), CA-25 (`precioMax` `3000.5` → `BAD_USER_INPUT`), CA-26 (origen de 41 caracteres → `BAD_USER_INPUT` con el mensaje de Zod). Surgieron de la revisión de la PR #12, con la conducta ya implementada: se commitean como `test:` aparte y se anota que pasan de entrada; que el mensaje no repita la entrada lo prueba 013 (CA-10, CA-11)
-- [ ] T023 [US4] Commit `test: seguridad del catálogo (rojo)` (los que ya pasen por T017–T019 se anotan en el mensaje del commit)
+- [X] T023 [US4] Commit `test: seguridad del catálogo (rojo)` (los que ya pasen por T017–T019 se anotan en el mensaje del commit)
 
 ### Implementación (verde)
 
-- [ ] T024 [US4] Ajustar lo que falte (mensajes fijos, límites de Zod) hasta verde. Commit `feat: seguridad del catálogo (verde)`
+- [X] T024 [US4] Ajustar lo que falte (mensajes fijos, límites de Zod) hasta verde. Commit `feat: seguridad del catálogo (verde)`
 
 ---
 
