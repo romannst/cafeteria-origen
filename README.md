@@ -83,6 +83,16 @@ docker compose down            # bajar los contenedores
 docker compose down -v         # bajar TODO y borrar la base (volumen)
 ```
 
+### Bases creadas antes de un script nuevo
+
+Los scripts de `docker/initdb/` corren solo cuando el volumen de la base es
+nuevo. Si tu base ya existía, aplicá a mano los que se agregaron después:
+
+```bash
+docker compose exec -T db psql -U postgres -d origen < docker/initdb/03-pedidos-propietario.sql
+docker compose exec -T db psql -U postgres -d origen < docker/initdb/04-productos-nombre-unico.sql
+```
+
 ### Editar código
 
 El código está **montado desde el host** (`./src`, `./tests`, `./scripts`), así que
