@@ -27,10 +27,10 @@ implementación va en otro commit (`feat:`). El agente no modifica los tests en 
 
 ## Phase 2: Foundational (bloquea a todas las historias)
 
-- [ ] T003 Agregar el fragmento de [contracts/catalogo.graphql](contracts/catalogo.graphql) a `src/graphql/schema.graphql`
-- [ ] T004 Configurar en `codegen.ts` el mapper `Producto: ../tipos#ProductoConPrecio` y `enumValues` de `TipoProducto` (research R2, R3); correr `npm run codegen`
-- [ ] T005 [P] Crear `tests/helpers-catalogo.ts` con los ids y los 20 precios de la tabla "Los 20 precios" de [data-model.md](data-model.md) y el falso `db.query` de research R8
-- [ ] T006 Commit `spec: esquema del catálogo` (solo SDL y codegen, sin resolvers)
+- [X] T003 Agregar el fragmento de [contracts/catalogo.graphql](contracts/catalogo.graphql) a `src/graphql/schema.graphql`
+- [X] T004 Configurar en `codegen.ts` el mapper `Producto: ../tipos#ProductoConPrecio` y `enumValues` de `TipoProducto` (research R2, R3); correr `npm run codegen`
+- [X] T005 [P] Crear `tests/helpers-catalogo.ts` con los ids y los 20 precios de la tabla "Los 20 precios" de [data-model.md](data-model.md) y el falso `db.query` de research R8
+- [X] T006 Commit `spec: esquema del catálogo` (solo SDL y codegen, sin resolvers)
 
 **Checkpoint**: el esquema compila; las queries existen pero no tienen resolver.
 
