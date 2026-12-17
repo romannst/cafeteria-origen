@@ -1,6 +1,9 @@
 <!--
 Sync Impact Report
-- Versión: 0.1.1 → 0.1.2 (PATCH, aclaración): la estructura de `src/graphql/` queda como la
+- Versión: 0.1.2 → 0.1.3 (PATCH, aclaración, de la revisión de la PR #12): "producción" se
+  define por `NODE_ENV=production` y también excluye los mensajes de graphql-js que repiten la
+  entrada; las ramas se integran a `tp-final`.
+- Versión anterior: 0.1.1 → 0.1.2 (PATCH, aclaración): la estructura de `src/graphql/` queda como la
   integró la PR #11 y la describe `AGENTS.md` (archivos planos, un archivo de
   resolvers por tipo). Se cierra el TODO del hallazgo F7.
 - Versión anterior: 0.1.0 → 0.1.1 (PATCH, aclaración): spec.md puede nombrar los códigos de error del
@@ -97,7 +100,9 @@ Razón: es el contrato de errores del enunciado y lo que el front usa para reacc
 - Tests: Vitest para unidad, resolvers (`server.executeOperation`) e integración HTTP
   (Supertest contra `POST /graphql`); Playwright para E2E. `npm test` corre sin Docker.
 - Con `NODE_ENV=test` existen las mutaciones `resetear` y `sembrar`; en producción no.
-- En producción: sin introspección, sin Sandbox y sin sugerencias de campos.
+- En producción (`NODE_ENV=production`): sin introspección, sin Sandbox, sin sugerencias de
+  campos y sin mensajes de `graphql-js` que repitan la entrada. Hoy `docker-compose.yml`
+  arranca en `development`; pasarlo a `production` lo decide el grupo.
 - Front: un único módulo `public/js/graphql.js` expone `window.consultar(operacion, variables)`
   y es el único archivo que hace `fetch`. Los errores llevan `codigo` con el
   `extensions.code`.
@@ -115,7 +120,8 @@ Razón: es el contrato de errores del enunciado y lo que el front usa para reacc
 - Numeración de `specs/NNN-nombre/` por rangos, para que las ramas en paralelo no choquen:
   cada integrante usa un rango propio de diez números (001–009, 010–019, 020–029, 030–039,
   040–049).
-- Una rama por funcionalidad, integrada a `main` con un PR revisado por otro integrante,
+- Una rama por funcionalidad, integrada a `tp-final` (que llega a `main` para la entrega) con
+  un PR revisado por otro integrante,
   en la rotación que fija el reparto. El revisor verifica criterios de aceptación,
   permisos, pruebas y evidencia de rojo y verde.
 - Un test funcional del TP4 que se elimine se justifica en el PR.
@@ -131,4 +137,4 @@ Razón: es el contrato de errores del enunciado y lo que el front usa para reacc
 - Cada `plan.md` incluye un "Constitution Check". Si algo la viola, se justifica ahí o se
   cambia el plan.
 
-**Version**: 0.1.2 | **Ratified**: TODO(RATIFICATION_DATE): fecha en que el grupo apruebe el PR | **Last Amended**: 2026-12-17
+**Version**: 0.1.3 | **Ratified**: TODO(RATIFICATION_DATE): fecha en que el grupo apruebe el PR | **Last Amended**: 2026-12-17
