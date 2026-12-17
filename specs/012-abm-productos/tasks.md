@@ -41,8 +41,8 @@ por ese control.
 
 ### Implementación (verde)
 
-- [ ] T008 [US4] `src/graphql/resolvers/Mutation.ts`: las tres mutations, con `exigirRol(ctx, 'admin')` como primera línea; el resto lanza "no implementado" por ahora
-- [ ] T009 [US4] Registrar los resolvers. Commit `feat: permisos del ABM (verde)`
+- [X] T008 [US4] `src/graphql/resolvers/Mutation.ts`: las tres mutations, con `exigirRol(ctx, 'admin')` como primera línea; el resto lanza "no implementado" por ahora
+- [X] T009 [US4] Registrar los resolvers. Commit `feat: permisos del ABM (verde)`
 
 ---
 

@@ -1,5 +1,6 @@
 import * as usuarios from '../../services/usuarios.service';
 import type { UsuarioSesion } from '../../tipos';
+import { exigirRol } from '../autorizacion';
 import { errorGraphQL } from '../errores';
 import type { MutationResolvers } from '../generated/tipos';
 import { devolverIntentoDeLogin, reservarIntentoDeLogin } from '../rate-limit-login';
@@ -39,5 +40,23 @@ export const Mutation: MutationResolvers = {
     ctx.sesion.cerrar();
     ctx.usuario = null;
     return true;
+  },
+
+  // --- ABM de productos (spec 012) ------------------------------------------
+  // El rol se controla antes que nada (fallas 18/19): quien no es admin no
+  // llega a la base ni puede averiguar qué productos existen (CA-18).
+  crearProducto: (_padre, _args, ctx) => {
+    exigirRol(ctx, 'admin');
+    throw new Error('No implementado');
+  },
+
+  actualizarProducto: (_padre, _args, ctx) => {
+    exigirRol(ctx, 'admin');
+    throw new Error('No implementado');
+  },
+
+  eliminarProducto: (_padre, _args, ctx) => {
+    exigirRol(ctx, 'admin');
+    throw new Error('No implementado');
   },
 };
