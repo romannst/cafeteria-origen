@@ -3,13 +3,14 @@
  * `server.executeOperation`, sin HTTP y sin base de datos: `src/db` se
  * reemplaza con una tabla `comentarios` en memoria. El servicio es el real.
  */
+import { buildSchema } from 'graphql';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import * as db from '../../src/db';
-import { crearServidorApollo } from '../../src/graphql/servidor';
-import type { Comentario } from '../../src/tipos';
+import { cargarEsquema, crearServidorApollo } from '../../src/graphql/servidor';
+import type { Comentario, Rol, UsuarioSesion } from '../../src/tipos';
 import { comentario, tablaComentarios } from '../helpers-resenas';
-import { ejecutar } from '../helpers-graphql';
+import { crearContextoDePrueba, ejecutar, usuarioDePrueba } from '../helpers-graphql';
 
 vi.mock('../../src/db');
 
@@ -80,5 +81,106 @@ describe('US1 · leer las reseñas', () => {
 
     expect(resultado.errors).toBeUndefined();
     expect((resultado.data?.resenas as Array<{ id: string }>).map((r) => r.id)).toEqual(['5', '4']);
+  });
+});
+
+const CREAR = `mutation Crear($texto: String!, $puntaje: Int!) {
+  crearResena(texto: $texto, puntaje: $puntaje) { id autor texto puntaje creadaEn }
+}`;
+
+interface ResenaGraphQL {
+  id: string;
+  autor: string;
+  texto: string;
+  puntaje: number;
+  creadaEn: string;
+}
+
+function sesion(rol: Rol, datos: Partial<UsuarioSesion> = {}) {
+  return crearContextoDePrueba({ ...usuarioDePrueba(rol), ...datos }).contexto;
+}
+
+async function publicar(texto: string, puntaje: number, contexto = sesion('cliente')) {
+  return ejecutar(servidor, CREAR, { texto, puntaje }, contexto);
+}
+
+describe('US2 · publicar una reseña', () => {
+  it('CA-4: un cliente publica con su nombre, el texto, el puntaje y la fecha actual, y queda primera', async () => {
+    usarFilas([comentario(1), comentario(2)]);
+    const antes = Date.now();
+
+    const resultado = await publicar('Muy rico el expreso', 5);
+    const creada = resultado.data?.crearResena as ResenaGraphQL;
+
+    expect(resultado.errors).toBeUndefined();
+    expect(creada).toMatchObject({ id: '3', autor: 'Usuario cliente', texto: 'Muy rico el expreso', puntaje: 5 });
+    expect(Date.parse(creada.creadaEn)).toBeGreaterThanOrEqual(antes - 1000);
+    const lista = await ejecutar(servidor, RESENAS);
+    expect((lista.data?.resenas as ResenaGraphQL[])[0]).toEqual(creada);
+  });
+
+  it.each([
+    ['1 carácter', 'a'],
+    ['500 caracteres', 'a'.repeat(500)],
+  ])('CA-5: un texto de %s se publica', async (_caso, texto) => {
+    const resultado = await publicar(texto, 4);
+
+    expect(resultado.errors).toBeUndefined();
+    expect(tabla.filas).toHaveLength(1);
+    expect(tabla.filas[0]?.texto).toBe(texto);
+  });
+
+  it('CA-6: <b>, comillas, emojis y acentos se guardan y vuelven exactamente igual, sin recortar', async () => {
+    const texto = '  <b>"Muy" rico</b> el café 😀☕ ¡ñandú!  ';
+
+    const resultado = await publicar(texto, 5);
+
+    expect((resultado.data?.crearResena as ResenaGraphQL).texto).toBe(texto);
+    expect(tabla.filas[0]?.texto).toBe(texto);
+  });
+
+  it('CA-7: crearResena no tiene argumento autor; mandarlo es un error y no se guarda nada', async () => {
+    const esquema = buildSchema(cargarEsquema());
+    const argumentos = esquema.getMutationType()?.getFields().crearResena?.args.map((a) => a.name);
+
+    const resultado = await ejecutar(
+      servidor,
+      'mutation { crearResena(texto: "hola", puntaje: 5, autor: "Admin") { id } }',
+      undefined,
+      sesion('cliente'),
+    );
+
+    expect(argumentos).toEqual(['texto', 'puntaje']);
+    expect(resultado.errors).toHaveLength(1);
+    expect(tabla.filas).toHaveLength(0);
+  });
+
+  it('CA-7: la reseña guardada tiene el autor de la sesión', async () => {
+    await publicar('hola', 5, sesion('cliente', { nombre: 'Lucía' }));
+
+    expect(tabla.filas[0]?.autor).toBe('Lucía');
+  });
+
+  it.each<Rol>(['mozo', 'barista', 'admin'])('CA-8: %s publica igual que un cliente', async (rol) => {
+    const resultado = await publicar('Buen lugar', 4, sesion(rol));
+
+    expect(resultado.errors).toBeUndefined();
+    expect((resultado.data?.crearResena as ResenaGraphQL).autor).toBe(`Usuario ${rol}`);
+  });
+
+  it('CA-15: el autor es el nombre visible, nunca el login', async () => {
+    const resultado = await publicar('hola', 5, sesion('cliente', { username: 'vale', nombre: 'Valentina' }));
+    const lista = await ejecutar(servidor, RESENAS);
+
+    expect((resultado.data?.crearResena as ResenaGraphQL).autor).toBe('Valentina');
+    expect(JSON.stringify(resultado)).not.toContain('vale');
+    expect(JSON.stringify(lista)).not.toContain('vale');
+  });
+
+  it.each(['', '   '])('CA-15: sin nombre visible (%j), el autor es "Cliente"', async (nombre) => {
+    const resultado = await publicar('hola', 5, sesion('cliente', { username: 'vale', nombre }));
+
+    expect((resultado.data?.crearResena as ResenaGraphQL).autor).toBe('Cliente');
+    expect(tabla.filas[0]?.autor).toBe('Cliente');
   });
 });

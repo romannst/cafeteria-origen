@@ -47,9 +47,9 @@ description: "Tareas de 011-resenas"
 
 ### Tests (rojo)
 
-- [ ] T011 [P] [US2] `tests/unit/resena.validacion.test.ts`: 1 carácter válido, 500 válidos, 500 emojis válidos, 501 inválido, solo espacios inválido, puntaje 1 y 5 válidos
-- [ ] T012 [P] [US2] `tests/resolvers/resena.test.ts`: CA-4 (cliente publica y queda primera), CA-5 (1 y 500 caracteres), CA-6 (`<b>`, comillas, emojis y acentos se guardan iguales, sin `trim`), CA-7 (el SDL no tiene argumento `autor` en `crearResena`, se verifica sobre el esquema; la reseña guardada tiene el autor de la sesión), CA-8 (mozo, barista y admin publican), CA-15 ("Valentina", la respuesta no contiene `vale`; con `nombre: ''` → "Cliente")
-- [ ] T013 [US2] Commit `test: publicar reseñas (rojo)`
+- [X] T011 [P] [US2] `tests/unit/resena.validacion.test.ts`: 1 carácter válido, 500 válidos, 500 emojis válidos, 501 inválido, solo espacios inválido, puntaje 1 y 5 válidos
+- [X] T012 [P] [US2] `tests/resolvers/resena.test.ts`: CA-4 (cliente publica y queda primera), CA-5 (1 y 500 caracteres), CA-6 (`<b>`, comillas, emojis y acentos se guardan iguales, sin `trim`), CA-7 (el SDL no tiene argumento `autor` en `crearResena`, se verifica sobre el esquema; la reseña guardada tiene el autor de la sesión), CA-8 (mozo, barista y admin publican), CA-15 ("Valentina", la respuesta no contiene `vale`; con `nombre: ''` → "Cliente")
+- [X] T013 [US2] Commit `test: publicar reseñas (rojo)`
 
 ### Implementación (verde)
 
