@@ -10,7 +10,7 @@ import { z } from 'zod';
 
 import { NOTAS_ORIGEN } from '../catalogo';
 import type { Variedad } from '../tipos';
-import type { ProductoNuevo } from './generated/tipos';
+import type { CambiosProducto, ProductoNuevo } from './generated/tipos';
 import type { DatosProductoValidos } from '../services/catalogo.service';
 import { errorDesdeZod, errorGraphQL } from './errores';
 
@@ -25,6 +25,15 @@ export const MENSAJES_PRODUCTO = {
   cafe: 'Un café necesita origen, tamaño, gramos y precio por gramo.',
   pasteleria: 'Una pastelería no lleva origen, tamaño ni gramos de café.',
   repetido: 'Ya existe un producto con ese nombre.',
+} as const;
+
+/** `null` en estos campos de una modificación es BAD_USER_INPUT (research R2). */
+export const MENSAJES_VACIO = {
+  nombre: 'El nombre no puede quedar vacío.',
+  tipo: 'El tipo no puede quedar vacío.',
+  precioBase: 'El precio base no puede quedar vacío.',
+  precioPorGramo: 'El precio por gramo no puede quedar vacío.',
+  activo: 'El estado activo no puede quedar vacío.',
 } as const;
 
 /** Un producto con los nombres de columna de la base, todavía sin validar. */
@@ -90,6 +99,12 @@ export function aEntrada(datos: ProductoNuevo): EntradaProducto {
     precio_base: datos.precioBase,
     precio_por_gramo: datos.precioPorGramo,
   };
+}
+
+/** Los cambios de una modificación con los nombres de la base (esqueleto). */
+export function aCambios(cambios: CambiosProducto): EntradaProducto {
+  void cambios;
+  throw new Error('No implementado');
 }
 
 /** true si un error de la base es un nombre repetido (índice único). */
