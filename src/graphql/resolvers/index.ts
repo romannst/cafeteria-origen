@@ -1,5 +1,6 @@
 import type { Resolvers } from '../generated/tipos';
 import { Mutation } from './Mutation';
+import { Producto } from './Producto';
 import { Query } from './Query';
 import { TipoProducto } from './TipoProducto';
 import { Usuario } from './Usuario';
@@ -10,4 +11,5 @@ export const resolvers: Resolvers = {
   Mutation,
   Usuario,
   TipoProducto,
+  Producto,
 };

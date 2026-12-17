@@ -1,3 +1,4 @@
+import * as catalogo from '../../services/catalogo.service';
 import * as reportes from '../../services/reportes.service';
 import * as usuarios from '../../services/usuarios.service';
 import { exigirRol } from '../autorizacion';
@@ -27,4 +28,8 @@ export const Query: QueryResolvers = {
     exigirRol(ctx, 'admin');
     return reportes.resumenVentas();
   },
+
+  // --- Persona 2: catálogo (spec 010) --------------------------------------
+  /** Menú público: sólo productos activos, con el precio de calcularPrecio(). */
+  productos: () => catalogo.listar(),
 };

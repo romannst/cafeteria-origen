@@ -54,7 +54,7 @@ export async function listar(filtros: FiltrosCatalogo = {}): Promise<ProductoCon
   const sql = `SELECT * FROM productos WHERE ${condiciones.join(' AND ')} ORDER BY tipo, variedad NULLS FIRST, id`;
   const { rows } = await db.query<Producto>(sql, params);
 
-  return rows.map((p) => ({ ...p, precio: calcularPrecio(p) }));
+  return rows.filter((p) => p.activo).map((p) => ({ ...p, precio: calcularPrecio(p) }));
 }
 
 /** Obtiene un producto por id. */
