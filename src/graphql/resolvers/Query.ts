@@ -31,7 +31,7 @@ export const Query: QueryResolvers = {
     return reportes.resumenVentas();
   },
 
-  // --- Persona 2: catálogo (spec 010) --------------------------------------
+  // --- Catálogo (spec 010) -------------------------------------------------
   /** Menú público: sólo productos activos, con el precio de calcularPrecio(). */
   productos: (_padre, { filtro }) => catalogo.listar(validarFiltroProductos(filtro ?? {})),
   /**

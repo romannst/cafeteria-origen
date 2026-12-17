@@ -1,5 +1,5 @@
 /**
- * Validación de entrada (Zod) del catálogo · Persona 2, spec 010.
+ * Validación de entrada (Zod) del catálogo · spec 010.
  * Los mensajes son fijos: nunca repiten lo que escribió el usuario (FR-008).
  * `tipo` no se valida acá: lo valida el enum del esquema.
  */
