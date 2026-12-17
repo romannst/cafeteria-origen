@@ -17,12 +17,12 @@ type Producto {
   id: ID!
   tipo: TipoProducto!
   nombre: String!
-  descripcion: String!    # Persona 2 (spec 010): el menú la muestra y la búsqueda la usa
+  descripcion: String!    # spec 010: el menú la muestra y la búsqueda la usa
   tamanio: String         # null en pastelería
   gramosCafe: Int         # null en pastelería
   variedad: Variedad      # null en pastelería
   precio: Int!            # resultado de calcularPrecio(), en pesos
-  activo: Boolean!        # Persona 2 (spec 010): producto(id) devuelve también los dados de baja
+  activo: Boolean!        # spec 010: producto(id) devuelve también los dados de baja
 }
 
 type ItemPedido { producto: Producto!  cantidad: Int!  subtotal: Int! }

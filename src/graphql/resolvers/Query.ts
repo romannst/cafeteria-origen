@@ -8,7 +8,7 @@ export const Query: QueryResolvers = {
   /** El usuario de la sesión actual o null (nunca error: un visitante es válido). */
   yo: (_padre, _args, ctx) => ctx.usuario,
 
-  // --- Persona 2: catálogo (spec 010) --------------------------------------
+  // --- Catálogo (spec 010) -------------------------------------------------
   /** Menú público: sólo productos activos, con el precio de calcularPrecio(). */
   productos: (_padre, { filtro }) => catalogo.listar(validarFiltroProductos(filtro ?? {})),
   /**
