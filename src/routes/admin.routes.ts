@@ -2,7 +2,6 @@ import express from 'express';
 import fs from 'fs';
 import path from 'path';
 import { randomUUID } from 'crypto';
-import { spawn } from 'child_process';
 
 import config from '../config';
 import * as catalogo from '../services/catalogo.service';
@@ -16,12 +15,6 @@ import { imagenPng, MAX_BYTES } from '../validacion-archivo';
 import { idValido } from '../validacion';
 
 const router = express.Router();
-
-const HOSTS_PERMITIDOS = new Set<string>([
-  '127.0.0.1',
-  'localhost',
-  'db',
-]);
 
 /**
  * Rutas del panel de administración.
@@ -190,58 +183,6 @@ router.delete('/productos/:id', async (req, res, next) => {
   } catch (err) {
     next(err);
   }
-});
-
-/**
- * POST /api/admin/probar-conexion
- *
- * Corrección: validar el host contra una LISTA BLANCA y ejecutar el proceso
- * con `spawn('ping', ['-c', '3', host], { shell: false })`, sin pasar por el
- * shell.
- */
-router.post('/probar-conexion', (req, res) => {
-  const { host } = req.body || {};
-
-  if (typeof host !== 'string' || !HOSTS_PERMITIDOS.has(host)) {
-    return res.status(400).json({ error: 'Host no permitido.' });
-  }
-
-  const args = ['-c', '3', host];
-  const proc = spawn('ping', args, { shell: false });
-
-  let stdout = '';
-  let stderr = '';
-  let respondido = false;
-
-  const responder = (payload: { comando: string; salida: string; error: string | null }) => {
-    if (respondido) return;
-    respondido = true;
-    res.json(payload);
-  };
-
-  proc.stdout.on('data', (chunk) => {
-    stdout += chunk.toString();
-  });
-
-  proc.stderr.on('data', (chunk) => {
-    stderr += chunk.toString();
-  });
-
-  proc.on('error', (err) => {
-    responder({
-      comando: `ping ${args.join(' ')}`,
-      salida: stdout,
-      error: stderr || err.message,
-    });
-  });
-
-  proc.on('close', (code) => {
-    responder({
-      comando: `ping ${args.join(' ')}`,
-      salida: stdout,
-      error: stderr || (code !== 0 && code !== null ? `Proceso finalizó con código ${code}` : null),
-    });
-  });
 });
 
 /**

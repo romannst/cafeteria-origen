@@ -1,11 +1,12 @@
 import { destruirSesionesDeUsuario } from '../../middleware/sesion';
+import * as conexion from '../../services/conexion.service';
 import * as usuarios from '../../services/usuarios.service';
 import type { UsuarioSesion } from '../../tipos';
 import { exigirRol } from '../autorizacion';
 import { errorGraphQL } from '../errores';
 import type { MutationResolvers } from '../generated/tipos';
 import { devolverIntentoDeLogin, reservarIntentoDeLogin } from '../rate-limit-login';
-import { validarIdUsuario } from '../validacion-admin';
+import { validarHost, validarIdUsuario } from '../validacion-admin';
 import { validarLogin } from '../validacion-sesion';
 import { ENUM_A_ROL } from './Usuario';
 
@@ -62,8 +63,9 @@ export const Mutation: MutationResolvers = {
     return usuario;
   },
 
-  probarConexion: (_padre, _args, ctx) => {
+  /** Solo dice si hubo conexión: nunca devuelve la salida del comando. */
+  probarConexion: async (_padre, { host }, ctx) => {
     exigirRol(ctx, 'admin');
-    throw new Error('No implementado');
+    return conexion.probarConexion(validarHost(host));
   },
 };

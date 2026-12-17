@@ -1,19 +1,42 @@
 /**
  * Prueba de conexión con un servidor interno (040, research R6).
  *
- * Esqueleto: la conducta (spawn de `ping` sin shell, sin leer la salida y con
- * tiempo límite) se implementa en la US5 con su test en rojo antes.
+ * Ejecuta siempre el mismo comando fijo, `ping -c 1 <host>`, sin shell y sin
+ * leer la salida (`stdio: 'ignore'`), así que nada de lo que imprima puede
+ * llegar a la respuesta. Solo se devuelve si hubo conexión o no.
  */
+import { spawn } from 'node:child_process';
 
-/** Únicos destinos que se pueden probar. Comparación exacta. */
-export const HOSTS_PERMITIDOS = ['127.0.0.1', 'localhost', 'db'] as const;
+import { esHostPermitido, type HostPermitido } from '../graphql/validacion-admin';
 
-export type HostPermitido = (typeof HOSTS_PERMITIDOS)[number];
+export type { HostPermitido };
 
 /** Tiempo máximo que se espera la respuesta de `ping`. */
 export const TIEMPO_LIMITE_MS = 3000;
 
 /** `true` si el host responde; `false` si no, si falla o si se pasa el tiempo. */
-export async function probarConexion(_host: HostPermitido): Promise<boolean> {
-  return false;
+export function probarConexion(host: HostPermitido): Promise<boolean> {
+  // Defensa en profundidad: el resolver ya validó, pero acá tampoco se ejecuta nada fuera de la lista.
+  if (!esHostPermitido(host)) return Promise.resolve(false);
+
+  return new Promise((resolve) => {
+    const proceso = spawn('ping', ['-c', '1', host], { shell: false, stdio: 'ignore' });
+    let resuelto = false;
+
+    const terminar = (hayConexion: boolean) => {
+      if (resuelto) return;
+      resuelto = true;
+      clearTimeout(limite);
+      resolve(hayConexion);
+    };
+
+    const limite = setTimeout(() => {
+      proceso.kill();
+      terminar(false);
+    }, TIEMPO_LIMITE_MS);
+
+    // Por ejemplo ENOENT si la imagen no tiene `ping`.
+    proceso.on('error', () => terminar(false));
+    proceso.on('close', (codigo) => terminar(codigo === 0));
+  });
 }

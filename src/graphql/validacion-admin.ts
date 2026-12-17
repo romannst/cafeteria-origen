@@ -3,13 +3,11 @@
  * research R2). Un error de Zod se convierte en BAD_USER_INPUT con un mensaje
  * que nombra el dato y nunca repite el valor recibido.
  *
- * `validarIdUsuario` (US2) y `validarRango` (US3) ya validan. `validarHost`
- * sigue siendo un esqueleto que devuelve la entrada; se implementa en US5 con
- * su test en rojo antes.
+ * Acá vive también la lista blanca de hosts de `probarConexion`: el servicio la
+ * importa de este módulo para volver a comprobarla (defensa en profundidad).
  */
 import { z } from 'zod';
 
-import type { HostPermitido } from '../services/conexion.service';
 import type { RangoFechas } from '../services/reportes.service';
 import { errorDesdeZod } from './errores';
 
@@ -71,7 +69,22 @@ export function validarIdUsuario(entrada: string): number {
   return resultado.data;
 }
 
+/** Únicos destinos que se pueden probar. Comparación exacta: sin `trim` ni mayúsculas. */
+export const HOSTS_PERMITIDOS = ['127.0.0.1', 'localhost', 'db'] as const;
+
+export type HostPermitido = (typeof HOSTS_PERMITIDOS)[number];
+
+/** `true` si el texto es exactamente uno de los hosts permitidos. */
+export function esHostPermitido(host: string): host is HostPermitido {
+  return (HOSTS_PERMITIDOS as readonly string[]).includes(host);
+}
+
+/** El mensaje nunca repite el valor recibido. */
+export const HostSchema = z.string().refine(esHostPermitido, 'El servidor no está en la lista permitida.');
+
 /** Host de `probarConexion`: uno de la lista blanca, comparación exacta. */
 export function validarHost(entrada: string): HostPermitido {
-  return entrada as HostPermitido;
+  const resultado = HostSchema.safeParse(entrada);
+  if (!resultado.success) throw errorDesdeZod(resultado.error);
+  return resultado.data as HostPermitido;
 }
