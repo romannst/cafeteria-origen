@@ -53,8 +53,8 @@ description: "Tareas de 011-resenas"
 
 ### Implementación (verde)
 
-- [ ] T014 [US2] `src/graphql/validacion-resena.ts`: `ResenaSchema` según [data-model.md](data-model.md): `crearResena.texto` (trim ≥ 1, ≤ 500 code points) y `crearResena.puntaje` (entero 1..5), con sus mensajes
-- [ ] T015 [US2] `Mutation.crearResena`: sesión → Zod → `autor` desde la sesión → `comentarios.crear`. Commit `feat: publicar reseñas (verde)`
+- [X] T014 [US2] `src/graphql/validacion-resena.ts`: `ResenaSchema` según [data-model.md](data-model.md): `crearResena.texto` (trim ≥ 1, ≤ 500 code points) y `crearResena.puntaje` (entero 1..5), con sus mensajes
+- [X] T015 [US2] `Mutation.crearResena`: sesión → Zod → `autor` desde la sesión → `comentarios.crear`. Commit `feat: publicar reseñas (verde)`
 
 ---
 

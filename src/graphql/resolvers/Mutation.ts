@@ -1,12 +1,15 @@
+import * as comentarios from '../../services/comentarios.service';
 import * as usuarios from '../../services/usuarios.service';
 import type { UsuarioSesion } from '../../tipos';
 import { errorGraphQL } from '../errores';
 import type { MutationResolvers } from '../generated/tipos';
 import { devolverIntentoDeLogin, reservarIntentoDeLogin } from '../rate-limit-login';
+import { validarResena } from '../validacion-resena';
 import { validarLogin } from '../validacion-sesion';
 
 /** Una única respuesta para cualquier credencial que no sirva (falla 17 del TP4). */
 export const CREDENCIALES_INVALIDAS = 'Usuario o contraseña incorrectos.';
+export const SIN_SESION_RESENA = 'Tenés que iniciar sesión para publicar una reseña.';
 export const DEMASIADOS_INTENTOS = 'Demasiados intentos. Probá de nuevo en unos minutos.';
 
 export const Mutation: MutationResolvers = {
@@ -39,5 +42,17 @@ export const Mutation: MutationResolvers = {
     ctx.sesion.cerrar();
     ctx.usuario = null;
     return true;
+  },
+
+  // --- Reseñas (spec 011) --------------------------------------------------
+  /**
+   * Primero la sesión y después los datos (research R2): un anónimo recibe
+   * siempre UNAUTHENTICATED, mande lo que mande. El autor sale de la sesión.
+   */
+  crearResena: async (_padre, args, ctx) => {
+    if (!ctx.usuario) throw errorGraphQL('UNAUTHENTICATED', SIN_SESION_RESENA);
+    const { texto, puntaje } = validarResena(args);
+    const autor = ctx.usuario.nombre?.trim() || 'Cliente';
+    return comentarios.crear({ autor, texto, calificacion: puntaje });
   },
 };
