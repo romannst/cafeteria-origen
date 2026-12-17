@@ -69,3 +69,43 @@ mutation { a0: login(usuario:"admin", contrasena:"x0") { id }  a1: login(usuario
 
 ## Semántica HTTP común a las tres
 Los rechazos de validación y límites devuelven **HTTP 400** y los errores de resolvers devuelven **HTTP 200**. Está documentado para que el front y los tests no asuman un solo patrón.
+
+## Falla 31 · Mensajes de error que filtran el esquema
+
+**Qué es.** Cuando una consulta nombra algo que no existe, `graphql-js` responde con sugerencias del tipo "Did you mean …?". Aunque la introspección esté apagada (falla 25), un atacante puede reconstruir el esquema probando nombres parecidos: con `cambiarRo` el servidor le contesta que la operación se llama `cambiarRol`. Además, los mensajes de tipo repiten lo que mandó el cliente (`3.5`, `<script>…`), y eso contradecía los criterios de las specs 010 y 011 que dicen que un error no repite la entrada. Esto último lo encontró la revisión de la PR #12.
+
+**Cómo se observó.** En localhost, con `NODE_ENV=production`, antes de la corrección:
+```
+{ productoss { id } }
+HTTP 400 "Cannot query field \"productoss\" on type \"Query\". Did you mean \"productos\" or \"producto\"?"
+
+mutation { cambiarRo(usuarioId: 1, rol: ADMIN) { id } }
+HTTP 400 "Cannot query field \"cambiarRo\" on type \"Mutation\". Did you mean \"cambiarRol\"?"
+
+productos(filtro: $f) con { "precioMax": "<script>x</script>" }
+HTTP 200 "Variable \"$f\" got invalid value \"<script>x</script>\" at \"f.precioMax\"; Int cannot represent non-integer value: \"<script>x</script>\""
+```
+La falla estaba en producción: el `produccion: true` de la falla 25 no la cubría.
+
+**Qué hicimos.** Dos capas, activas en todo modo salvo `development` (ante la duda, no se revela nada):
+1. La opción `hideSchemaDetailsFromClientErrors` de Apollo, que quita las sugerencias de los errores de validación.
+2. `mensajeSeguro` (`src/graphql/sugerencias.ts`), que corre después de `formatearError` y reemplaza todo mensaje que arma `graphql-js` al leer, validar o convertir variables por uno fijo en castellano: "La consulta no es válida." o "Algún dato enviado no tiene el formato esperado.". Conserva el código `BAD_USER_INPUT` y la ubicación. Los mensajes propios no se tocan: los de los resolvers y Zod, los de los límites de profundidad y alias, el de la introspección y el aviso de CSRF de Apollo.
+
+La opción `mostrarDetalles` de `crearServidorApollo` no se deriva de `produccion`, porque su valor seguro tiene que ser el de por defecto: `produccion` vale `false` salvo con `NODE_ENV=production`, y acá hay que ocultar salvo con `NODE_ENV=development`.
+
+**Evidencia (después de la corrección, mismas consultas).**
+```
+productoss            HTTP 400 {"message":"La consulta no es válida.","extensions":{"code":"BAD_USER_INPUT"}}
+cambiarRo             HTTP 400 {"message":"La consulta no es válida.","extensions":{"code":"BAD_USER_INPUT"}}
+precioMax <script>    HTTP 200 {"message":"Algún dato enviado no tiene el formato esperado.","extensions":{"code":"BAD_USER_INPUT"}}
+texto de 101 (propio) HTTP 200 {"message":"El texto de búsqueda puede tener hasta 100 caracteres.","extensions":{"code":"BAD_USER_INPUT"}}
+```
+
+**Cómo lo probamos.** `tests/seguridad/falla-31-sugerencias.test.ts` (corre en `npm run test:seguridad`): los cinco nombres mal escritos no revelan el nombre real, ni literales ni en variables; los valores de tipo equivocado no vuelven en el mensaje; los mensajes propios se conservan; el modo por defecto oculta. El control es CA-7: en desarrollo, la misma consulta sí sugiere `productos`, así los demás tests no pasan por casualidad. Sacando la corrección, fallan 14 de los 19 tests. `tests/unit/sugerencias.test.ts` prueba las dos funciones puras.
+
+**Costo y límites.**
+- El cliente legítimo sabe que se equivocó, pero ya no sabe en qué campo. En desarrollo ve el mensaje completo, y el front manda operaciones constantes que no deberían fallar así.
+- Hoy `docker-compose.yml` arranca con `NODE_ENV=development`, así que la entrega levantada con Compose muestra las sugerencias, igual que la introspección de la falla 25. Pasar Compose a `production` lo decide el grupo.
+- Distinguir un mensaje propio de uno de `graphql-js` depende de cómo Apollo envuelve los errores (código, `path`, error original). Si una versión nueva cambia eso, los tests lo muestran: buscan los nombres reales y los valores enviados, no una frase.
+
+**Reflexión para un proyecto real.** Apagar sugerencias es oscuridad, no control de acceso: quien adivine `cambiarRol` igual tiene que pasar por la sesión y el rol de cada resolver, que es la defensa real. En un proyecto con clientes propios conviene ir más lejos y aceptar solo operaciones conocidas (*persisted queries* o una lista de operaciones permitidas). Así el servidor no ejecuta documentos arbitrarios, y esta falla deja de importar porque nadie puede tantear nombres.

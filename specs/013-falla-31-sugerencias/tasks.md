@@ -22,7 +22,7 @@ description: "Tareas de 013-falla-31-sugerencias"
 
 ## Phase 2: Observar la falla (evidencia para CA-8)
 
-- [ ] T003 Con `NODE_ENV=production` (Docker Compose usa `development`: ver quickstart), correr los `curl` del [quickstart.md](quickstart.md) y guardar las respuestas con "Did you mean" (antes de la corrección) para `informe/SEGURIDAD-GRAPHQL.md`
+- [X] T003 Con `NODE_ENV=production` (Docker Compose usa `development`: ver quickstart), correr los `curl` del [quickstart.md](quickstart.md) y guardar las respuestas con "Did you mean" (antes de la corrección) para `informe/SEGURIDAD-GRAPHQL.md`
 
 ---
 
@@ -51,7 +51,7 @@ description: "Tareas de 013-falla-31-sugerencias"
 ## Phase 5: User Story 3 - Evidencia y reflexión (P1)
 
 - [X] T011 [US3] CA-9: confirmar que `npm run test:seguridad` incluye `tests/seguridad/falla-31-sugerencias.test.ts`; sacar `mensajeSeguro` del `formatError`, ver el test en rojo y volver a ponerlo. Hecho: sin `mensajeSeguro` ni la opción de Apollo fallan 14 de 19.
-- [ ] T012 [US3] CA-8: sección "Falla 31" en `informe/SEGURIDAD-GRAPHQL.md` con qué es, cómo se observó (salida de T003), cómo se corrigió, qué test la cubre y la reflexión sobre un proyecto real (research R5). CA-8 no tiene test automático: es la excepción documentada en el plan, y se verifica en la revisión del PR. Commit `docs: falla 31`
+- [X] T012 [US3] CA-8: sección "Falla 31" en `informe/SEGURIDAD-GRAPHQL.md` con qué es, cómo se observó (salida de T003), cómo se corrigió, qué test la cubre y la reflexión sobre un proyecto real (research R5). CA-8 no tiene test automático: es la excepción documentada en el plan, y se verifica en la revisión del PR. Commit `docs: falla 31`
 
 ---
 
