@@ -1,0 +1,68 @@
+# =============================================================================
+# Contrato de 040-administracion: fragmento que se suma a src/graphql/schema.graphql.
+# Ninguna firma existente cambia: solo se agregan campos y tipos.
+# Después de pegarlo: npm run codegen.
+# =============================================================================
+
+# --- Ya existe en el esquema de referencia (se respeta tal cual) --------------
+# type Query {
+#   reportePorOrigen(desde: String, hasta: String): [ReporteOrigen!]!   # ADMIN
+#   usuarios: [Usuario!]!                                               # ADMIN
+# }
+# type Mutation {
+#   cambiarRol(usuarioId: ID!, rol: Rol!): Usuario!                     # ADMIN
+#   probarConexion(host: String!): Boolean!                             # ADMIN
+# }
+
+# --- Campos nuevos en tipos existentes ----------------------------------------
+
+type Usuario {
+  id: ID!
+  usuario: String!
+  nombre: String!          # NUEVO (FR-001, CA-1): el panel lo mostraba antes
+  rol: Rol!
+}
+
+type ReporteOrigen {
+  origen: String!          # "Brasil" | "Colombia" | "Etiopía", siempre los tres
+  unidades: Int!
+  facturado: Int!          # pesos enteros, precio al que se vendió (CA-15)
+  productos: [VentaProductoOrigen!]!   # NUEVO (FR-006, CA-31): detalle por producto
+}
+
+# --- Tipos nuevos --------------------------------------------------------------
+
+"Una fila del detalle por producto de un origen, dentro del período pedido."
+type VentaProductoOrigen {
+  nombre: String!
+  unidades: Int!
+  total: Int!              # pesos enteros
+}
+
+"Producto más vendido del resumen. No es un `Producto`: no lleva precio actual."
+type ProductoMasVendido {
+  productoId: ID!
+  nombre: String!
+  unidades: Int!
+}
+
+type UnidadesPorTipo {
+  tipo: TipoProducto!
+  unidades: Int!
+}
+
+"Indicadores del panel (FR-008)."
+type ResumenVentas {
+  facturacion: Int!                    # suma de los totales de los pedidos
+  pedidos: Int!                        # cantidad de pedidos
+  ticketPromedio: Int!                 # facturacion / pedidos, redondeado; 0 sin pedidos
+  masVendido: ProductoMasVendido       # null si no hay ventas (CA-17)
+  unidadesPorTipo: [UnidadesPorTipo!]! # siempre EXPRESO, FILTRADO, PASTELERIA
+}
+
+extend type Query {
+  resumenVentas: ResumenVentas!        # ADMIN (NUEVO)
+}
+
+# En schema.graphql no se usa `extend`: los campos nuevos se escriben dentro de los
+# bloques `type Usuario`, `type ReporteOrigen` y `type Query` existentes.
