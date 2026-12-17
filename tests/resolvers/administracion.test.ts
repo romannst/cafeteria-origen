@@ -89,6 +89,23 @@ describe('usuarios', () => {
     expect(json).not.toContain('password');
     expect(json).not.toContain('$2a$');
   });
+
+  it("CA-32: un usuario con nombre NULL en la base llega con nombre '' sin errors, y los demás completos", async () => {
+    const filas: UsuarioPublico[] = FILAS.map((fila) => (fila.id === 3 ? { ...fila, nombre: null } : fila));
+    vi.mocked(usuarios.listar).mockResolvedValue(filas);
+
+    const resultado = await ejecutar(servidor, USUARIOS, {}, contextoAdmin());
+
+    expect(resultado.errors).toBeUndefined();
+    expect(resultado.data).toEqual({
+      usuarios: [
+        { id: '1', usuario: 'admin', nombre: 'Ana Admin', rol: 'ADMIN' },
+        { id: '2', usuario: 'barista', nombre: 'Bruno Barista', rol: 'BARISTA' },
+        { id: '3', usuario: 'mozo', nombre: '', rol: 'MOZO' },
+        { id: '4', usuario: 'cliente', nombre: 'Carlos Cliente', rol: 'CLIENTE' },
+      ],
+    });
+  });
 });
 
 describe('cambiarRol', () => {
