@@ -82,8 +82,8 @@ por ese control.
 
 ### Tests (rojo)
 
-- [ ] T022 [P] [US3] `tests/resolvers/producto.abm.test.ts`: CA-12 (torta → no aparece en `productos`, `producto(20)` la devuelve con `activo: false`), CA-13 (pedido con la torta: mismo total y el ítem sigue apuntando al producto), CA-14 (9999 → `NOT_FOUND`), CA-15 (segunda baja → sin error, sigue `activo: false`)
-- [ ] T023 [US3] Commit `test: baja de productos (rojo)`
+- [X] T022 [P] [US3] `tests/resolvers/producto.abm.test.ts`: CA-12 (torta → no aparece en `productos`, `producto(20)` la devuelve con `activo: false`), CA-13 (pedido con la torta: mismo total y el ítem sigue apuntando al producto), CA-14 (9999 → `NOT_FOUND`), CA-15 (segunda baja → sin error, sigue `activo: false`)
+- [X] T023 [US3] Commit `test: baja de productos (rojo)`
 
 ### Implementación (verde)
 

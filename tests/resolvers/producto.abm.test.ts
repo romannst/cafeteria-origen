@@ -227,3 +227,52 @@ describe('US2 · modificar un producto', () => {
     expect(resultado.data?.actualizarProducto).toMatchObject({ tipo: 'PASTELERIA', variedad: null, gramosCafe: null, precio: 3000 });
   });
 });
+
+const ELIMINAR = `mutation Eliminar($id: ID!) { eliminarProducto(id: $id) { ${CAMPOS} } }`;
+
+async function eliminar(id: string) {
+  return ejecutar(servidor, ELIMINAR, { id }, admin());
+}
+
+describe('US3 · dar de baja un producto', () => {
+  it('CA-12: la torta deja el menú y producto(20) la devuelve con activo: false', async () => {
+    const resultado = await eliminar(String(ID.torta));
+    const menu = await ejecutar(servidor, PRODUCTOS);
+    const directo = await ejecutar(servidor, '{ producto(id: "20") { id activo precio } }');
+
+    expect(resultado.data?.eliminarProducto).toMatchObject({ id: '20', activo: false, precio: 4200 });
+    expect((menu.data?.productos as ProductoGraphQL[]).map((p) => p.id)).not.toContain('20');
+    expect(directo.data?.producto).toEqual({ id: '20', activo: false, precio: 4200 });
+  });
+
+  it('CA-13: un pedido viejo con la torta conserva su total y el ítem sigue nombrando el producto', async () => {
+    const items = [
+      { pedido_id: 1, producto_id: ID.torta, cantidad: 2, precio_unitario: 4200 },
+      { pedido_id: 1, producto_id: ID.muffin, cantidad: 1, precio_unitario: 2500 },
+    ];
+    tabla = tablaProductos(filasIniciales(), items.map((i) => ({ ...i })));
+    vi.mocked(db.query).mockImplementation(tabla.consulta as typeof db.query);
+    const total = () => tabla.items.reduce((suma, i) => suma + i.cantidad * i.precio_unitario, 0);
+
+    await eliminar(String(ID.torta));
+
+    expect(total()).toBe(10900);
+    expect(tabla.items).toEqual(items);
+    expect(tabla.filas.find((f) => f.id === ID.torta)).toMatchObject({ nombre: 'Porción de torta selva negra', activo: false });
+    expect(tabla.sentencias.some((s) => /^DELETE/i.test(s))).toBe(false);
+  });
+
+  it.each(['9999', 'abc', '-1'])('CA-14: el id %s → NOT_FOUND', async (id) => {
+    const resultado = await eliminar(id);
+
+    expect(codigoDe(resultado)).toBe('NOT_FOUND');
+  });
+
+  it('CA-15: una segunda baja no da error y sigue activo: false', async () => {
+    await eliminar(String(ID.torta));
+    const segunda = await eliminar(String(ID.torta));
+
+    expect(segunda.errors).toBeUndefined();
+    expect(segunda.data?.eliminarProducto).toMatchObject({ id: '20', activo: false });
+  });
+});
