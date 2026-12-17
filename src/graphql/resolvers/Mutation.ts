@@ -1,5 +1,6 @@
 import * as usuarios from '../../services/usuarios.service';
 import type { UsuarioSesion } from '../../tipos';
+import { exigirRol } from '../autorizacion';
 import { errorGraphQL } from '../errores';
 import type { MutationResolvers } from '../generated/tipos';
 import { devolverIntentoDeLogin, reservarIntentoDeLogin } from '../rate-limit-login';
@@ -39,5 +40,16 @@ export const Mutation: MutationResolvers = {
     ctx.sesion.cerrar();
     ctx.usuario = null;
     return true;
+  },
+
+  // --- 040: administración (solo ADMIN; el rol se controla antes que nada) --
+  cambiarRol: (_padre, _args, ctx) => {
+    exigirRol(ctx, 'admin');
+    throw new Error('No implementado');
+  },
+
+  probarConexion: (_padre, _args, ctx) => {
+    exigirRol(ctx, 'admin');
+    throw new Error('No implementado');
   },
 };
