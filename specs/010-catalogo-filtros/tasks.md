@@ -118,11 +118,11 @@ implementación va en otro commit (`feat:`). El agente no modifica los tests en 
 
 - [X] T027a [P] `tests/unit/graphql-cliente.test.ts`: tests del cliente común según el contrato (rojo). Commit `test:` en `feat/strizzi-graphql-cliente`
 - [X] T028 [P] `src/public/js/graphql.js` según [contracts/cliente-graphql.md](contracts/cliente-graphql.md) (`window.consultar`, `err.codigo`, códigos `RED` y `CLIENTE`), partiendo del que integró la PR #11
-- [ ] T029 `src/public/index.html`: cargar `graphql.js` antes de `app.js`; chips `data-tipo` con `EXPRESO`/`FILTRADO`/`PASTELERIA`
-- [ ] T030 `src/public/js/app.js`: `OP_PRODUCTOS`; `cargarProductos()` con `consultar`; select → `origen`, buscador → `texto`; errores con `textContent` sin tocar el carrito ni los filtros
-- [ ] T031 Verificación manual del [quickstart.md](quickstart.md) (pasos 1–5)
+- [X] T029 `src/public/index.html`: cargar `graphql.js` antes de `app.js`; chips `data-tipo` con `EXPRESO`/`FILTRADO`/`PASTELERIA`
+- [X] T030 `src/public/js/app.js`: `OP_PRODUCTOS`; `cargarProductos()` con `consultar`; select → `origen`, buscador → `texto`; errores con `textContent` sin tocar el carrito ni los filtros
+- [X] T031 Verificación manual del [quickstart.md](quickstart.md) (pasos 1–5). Hecha el 2026-12-17 en el navegador con la app real y `db.query` reemplazado por la carga inicial (Docker no estaba disponible): filtros, búsqueda sin acentos, texto con HTML mostrado como texto, error de 101 caracteres con el carrito y los filtros intactos, ninguna petición a `/api/productos`. Repetir con Docker antes del PR
 - [ ] T031a E2E con Playwright (cuando el grupo lo agregue; hoy `tp-final` no lo tiene): el menú filtrado; con el servidor fallando, el error se muestra y el carrito y los filtros se conservan (FR-010, SC-004)
-- [ ] T032 Commit `feat: sitio con el catálogo en GraphQL`
+- [X] T032 Commit `feat: sitio con el catálogo en GraphQL`
 
 ---
 
