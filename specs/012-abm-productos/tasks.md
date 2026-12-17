@@ -15,17 +15,17 @@ description: "Tareas de 012-abm-productos"
 
 ## Phase 1: Setup
 
-- [ ] T001 Rama `feat/strizzi-abm-productos` desde `tp-final`, con 010 integrada (tipo `Producto`, mapper y enum)
-- [ ] T002 Verificar el helper de rol (`exigirRol(ctx, ...roles)`) y `errorGraphQL(codigo, mensaje)`, integrados en la PR #11
+- [X] T001 Rama `feat/strizzi-abm-productos` desde `tp-final`, con 010 integrada (tipo `Producto`, mapper y enum)
+- [X] T002 Verificar el helper de rol (`exigirRol(ctx, ...roles)`) y `errorGraphQL(codigo, mensaje)`, integrados en la PR #11
 
 ---
 
 ## Phase 2: Foundational
 
-- [ ] T003 Agregar [contracts/abm-productos.graphql](contracts/abm-productos.graphql) a `src/graphql/schema.graphql`; `npm run codegen`
-- [ ] T004 [P] `tests/helpers-catalogo.ts`: filas falsas de un pedido con un producto, para reemplazar `src/db` (para CA-13)
-- [ ] T004a `docker/initdb/04-productos-nombre-unico.sql` (índice único por `lower(nombre)`, research R3), nota en el README para aplicarlo en una base existente, y `tests/productos-nombre.test.ts` (heredado, con base): insertar "muffin de chocolate" falla con `23505`
-- [ ] T005 Commit `spec: esquema del ABM de productos`
+- [X] T003 Agregar [contracts/abm-productos.graphql](contracts/abm-productos.graphql) a `src/graphql/schema.graphql`; `npm run codegen`
+- [X] T004 [P] `tests/helpers-catalogo.ts`: filas falsas de un pedido con un producto, para reemplazar `src/db` (para CA-13)
+- [X] T004a `docker/initdb/04-productos-nombre-unico.sql` (índice único por `lower(nombre)`, research R3), nota en el README para aplicarlo en una base existente, y `tests/productos-nombre.test.ts` (heredado, con base): insertar "muffin de chocolate" falla con `23505`
+- [X] T005 Commit `spec: esquema del ABM de productos`
 
 ---
 
