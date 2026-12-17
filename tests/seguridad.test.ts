@@ -380,15 +380,8 @@ describe('Seguridad · Validación de entrada', () => {
 
   });
 
-  test('no se aceptan reseñas sin límite de longitud', async () => {
-    const res = await postConToken(agente(), '/api/comentarios', {
-      autor: MARCA_PRUEBA,
-      texto: 'A'.repeat(5000),
-      calificacion: 5,
-    });
-    assert.equal(res.status, 400);
-
-  });
+  // 'no se aceptan reseñas sin límite de longitud' se migró a GraphQL
+  // (tests/seguridad/resena.seguridad.test.ts, spec 011 R7).
 
   test('no se aceptan archivos ejecutables ni se escribe fuera de uploads', async () => {
     await crearUsuarioDePrueba('sec_upload', 'Sec_Clave_2024!', 'admin');

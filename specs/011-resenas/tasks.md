@@ -93,9 +93,9 @@ description: "Tareas de 011-resenas"
 
 ## Phase 7: Polish
 
-- [ ] T024 Eliminar `src/routes/comentarios.routes.ts` y su montaje, y migrar los tests heredados de la tabla de research R7 (justificarlo en el PR); actualizar `scripts/check-security.ts:212` para que apunte a `src/graphql/resolvers/Mutation.ts` (`crearResena`)
-- [ ] T025 [P] Ejemplos de `resenas`, `crearResena` y `eliminarResena` en el README
-- [ ] T026 `npm test`, `npm run test:seguridad`, `npm run check:security` en verde. Commit `refactor: limpia las reseñas REST`
+- [X] T024 Eliminar `src/routes/comentarios.routes.ts` y su montaje, y migrar los tests heredados de la tabla de research R7 (justificarlo en el PR); actualizar `scripts/check-security.ts:212` para que apunte a `src/graphql/resolvers/Mutation.ts` (`crearResena`)
+- [X] T025 [P] Ejemplos de `resenas`, `crearResena` y `eliminarResena` en el README
+- [X] T026 `npm test`, `npm run test:seguridad`, `npm run check:security` en verde. Commit `refactor: limpia las reseñas REST`
 - [ ] T027 PR a `tp-final`; la revisa otro integrante
 
 ## Dependencies

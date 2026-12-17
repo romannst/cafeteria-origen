@@ -7,7 +7,6 @@ import { rutaNoEncontrada, manejadorErrores } from './middleware/errores';
 import productosRoutes from './routes/productos.routes';
 import pedidosRoutes from './routes/pedidos.routes';
 import reportesRoutes from './routes/reportes.routes';
-import comentariosRoutes from './routes/comentarios.routes';
 import adminRoutes from './routes/admin.routes';
 import debugRoutes from './routes/debug.routes';
 import { obtenerToken, protegerCsrf } from './middleware/csrf';
@@ -66,7 +65,6 @@ app.use('/api', protegerCsrf);
 app.use('/api/productos', productosRoutes);
 app.use('/api/pedidos', pedidosRoutes);
 app.use('/api/reportes', reportesRoutes);
-app.use('/api/comentarios', comentariosRoutes);
 app.use('/api/admin', adminRoutes);
 
 if (config.enableDebugRoutes) {

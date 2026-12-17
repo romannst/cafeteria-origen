@@ -260,3 +260,16 @@ describe('US4 · moderar reseñas', () => {
     expect(db.query).not.toHaveBeenCalled();
   });
 });
+
+describe('US3 · tipos equivocados (migra validacion-regresion.test.ts)', () => {
+  it.each([
+    ['texto numérico', { texto: 123, puntaje: 5 }],
+    ['puntaje como texto', { texto: 'Muy rico', puntaje: '5' }],
+    ['puntaje 2.5', { texto: 'Muy rico', puntaje: 2.5 }],
+  ])('%s → BAD_USER_INPUT y no se guarda nada', async (_caso, variables) => {
+    const resultado = await ejecutar(servidor, CREAR, variables, sesion('cliente'));
+
+    expect(codigoDe(resultado)).toBe('BAD_USER_INPUT');
+    expect(db.query).not.toHaveBeenCalled();
+  });
+});
