@@ -8,9 +8,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import * as db from '../../src/db';
 import { cargarEsquema, crearServidorApollo } from '../../src/graphql/servidor';
+import { MENSAJES_RESENA } from '../../src/graphql/validacion-resena';
 import type { Comentario, Rol, UsuarioSesion } from '../../src/tipos';
 import { comentario, tablaComentarios } from '../helpers-resenas';
-import { crearContextoDePrueba, ejecutar, usuarioDePrueba } from '../helpers-graphql';
+import { codigoDe, crearContextoDePrueba, ejecutar, usuarioDePrueba } from '../helpers-graphql';
 
 vi.mock('../../src/db');
 
@@ -182,5 +183,47 @@ describe('US2 · publicar una reseña', () => {
 
     expect((resultado.data?.crearResena as ResenaGraphQL).autor).toBe('Cliente');
     expect(tabla.filas[0]?.autor).toBe('Cliente');
+  });
+});
+
+describe('US3 · rechazar reseñas inválidas o anónimas', () => {
+  it('CA-9: sin sesión → UNAUTHENTICATED y no se toca la base', async () => {
+    const resultado = await publicar('Muy rico', 5, crearContextoDePrueba(null).contexto);
+
+    expect(codigoDe(resultado)).toBe('UNAUTHENTICATED');
+    expect(resultado.data).toBeNull();
+    expect(db.query).not.toHaveBeenCalled();
+  });
+
+  it.each(['', '    '])('CA-10: el texto %j → BAD_USER_INPUT y no se guarda nada', async (texto) => {
+    const resultado = await publicar(texto, 5);
+
+    expect(codigoDe(resultado)).toBe('BAD_USER_INPUT');
+    expect(resultado.errors?.[0]?.message).toBe(MENSAJES_RESENA.vacia);
+    expect(db.query).not.toHaveBeenCalled();
+  });
+
+  it.each([501, 50000])('CA-11: un texto de %i caracteres → BAD_USER_INPUT', async (largo) => {
+    const resultado = await publicar('A'.repeat(largo), 4);
+
+    expect(codigoDe(resultado)).toBe('BAD_USER_INPUT');
+    expect(resultado.errors?.[0]?.message).toBe(MENSAJES_RESENA.larga);
+    expect(db.query).not.toHaveBeenCalled();
+  });
+
+  it.each([0, 6])('CA-12: puntaje %i → BAD_USER_INPUT, el mensaje dice "del 1 al 5"', async (puntaje) => {
+    const resultado = await publicar('Muy rico', puntaje);
+
+    expect(codigoDe(resultado)).toBe('BAD_USER_INPUT');
+    expect(resultado.errors?.[0]?.message).toContain('del 1 al 5');
+    expect(db.query).not.toHaveBeenCalled();
+  });
+
+  it('CA-13: puntaje 3.5 por variable → rechazado como dato inválido, no se guarda nada', async () => {
+    const resultado = await publicar('Muy rico', 3.5);
+
+    expect(codigoDe(resultado)).toBe('BAD_USER_INPUT');
+    expect(resultado.data).toBeUndefined();
+    expect(db.query).not.toHaveBeenCalled();
   });
 });
