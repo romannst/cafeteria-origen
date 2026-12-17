@@ -97,12 +97,85 @@ export async function deleteConToken(agenteHttp: Agente, url: string) {
   return agenteHttp.delete(urlConToken);
 }
 
-/** Inicia sesión con un usuario de prueba. */
-export async function login(agenteHttp: Agente, username: string, password: string) {
-  const token = await tokenCsrf(agenteHttp);
-  const cuerpo: Cuerpo = { username, password };
-  if (token) cuerpo._csrf = token;
-  return agenteHttp.post('/api/auth/login').send(cuerpo);
+/* ------------------------- sesión por GraphQL (TP final) ------------------------- */
+
+/** Algo que sabe hacer `.post(url)`: un agente de supertest o `request(app)`. */
+type ClienteHttp = Pick<Agente, 'post'>;
+
+export const MUTACION_LOGIN =
+  'mutation Login($usuario: String!, $contrasena: String!) { login(usuario: $usuario, contrasena: $contrasena) { id usuario rol } }';
+export const MUTACION_LOGOUT = 'mutation Logout { logout }';
+export const CONSULTA_YO = 'query Yo { yo { id usuario rol } }';
+
+/** Código de error de GraphQL -> estado HTTP equivalente en el TP4 (tabla de la consigna). */
+const ESTADO_REST: Record<string, number> = {
+  BAD_USER_INPUT: 400,
+  UNAUTHENTICATED: 401,
+  FORBIDDEN: 403,
+  NOT_FOUND: 404,
+  TOO_MANY_REQUESTS: 429,
+  INTERNAL_SERVER_ERROR: 500,
+};
+
+/** Forma de respuesta que usaban los tests REST del TP4. */
+export interface RespuestaRest {
+  status: number;
+  // Igual que `res.body` de supertest en los tests heredados (sin tipo fijo).
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  body: any;
+  headers: request.Response['headers'];
+  text: string;
+}
+
+interface CuerpoGraphQL {
+  data?: { login?: { id: string; usuario: string; rol: string } | null; yo?: { id: string; usuario: string; rol: string } | null; logout?: boolean } | null;
+  errors?: { message: string; extensions?: { code?: string } }[];
+}
+
+/**
+ * Traduce una respuesta de /graphql a la forma REST de antes (status, body.usuario,
+ * body.error) para que los tests heredados sigan verificando lo mismo sin
+ * reescribirse. Los tests NUEVOS miran la respuesta GraphQL real.
+ */
+export function comoRest(res: request.Response): RespuestaRest {
+  const cuerpo = res.body as CuerpoGraphQL;
+  const error = cuerpo.errors?.[0];
+  const base = { headers: res.headers, text: res.text };
+  if (error) {
+    const codigo = error.extensions?.code ?? '';
+    return { ...base, status: ESTADO_REST[codigo] ?? res.status, body: { error: error.message } };
+  }
+  const u = cuerpo.data?.login ?? cuerpo.data?.yo;
+  if (u) {
+    return { ...base, status: 200, body: { usuario: { id: Number(u.id), username: u.usuario, rol: u.rol.toLowerCase() } } };
+  }
+  if (cuerpo.data && 'yo' in cuerpo.data) return { ...base, status: 401, body: { error: 'Necesitás iniciar sesión.' } };
+  return { ...base, status: res.status, body: { ok: cuerpo.data?.logout } };
+}
+
+/** Envía una operación a /graphql (sin token CSRF: Apollo se protege con Content-Type JSON). */
+export function postGraphQL(http: ClienteHttp, query: string, variables?: Cuerpo) {
+  return http.post('/graphql').send({ query, variables });
+}
+
+/** Inicia sesión con un usuario de prueba (respuesta traducida a la forma REST). */
+export async function login(agenteHttp: ClienteHttp, username: string, password: string): Promise<RespuestaRest> {
+  return comoRest(await postGraphQL(agenteHttp, MUTACION_LOGIN, { usuario: username, contrasena: password }));
+}
+
+/** Consulta `yo` con la sesión del agente. */
+export async function yo(agenteHttp: ClienteHttp): Promise<RespuestaRest> {
+  return comoRest(await postGraphQL(agenteHttp, CONSULTA_YO));
+}
+
+/** Consulta `yo` mandando a mano la cookie `sid` indicada. */
+export async function yoConSid(sid: string): Promise<RespuestaRest> {
+  return comoRest(await postGraphQL(request(app), CONSULTA_YO).set('Cookie', `sid=${sid}`));
+}
+
+/** Cierra la sesión del agente. */
+export async function logout(agenteHttp: ClienteHttp): Promise<RespuestaRest> {
+  return comoRest(await postGraphQL(agenteHttp, MUTACION_LOGOUT));
 }
 
 /**
@@ -165,7 +238,7 @@ export async function borrarUsuarioDePrueba(username: string): Promise<void> {
  * Devuelve la cabecera Set-Cookie cruda de una respuesta, tal cual la manda
  * el servidor (sirve para verificar las banderas de la cookie de sesión).
  */
-export function cookieCruda(res: request.Response): string {
+export function cookieCruda(res: Pick<request.Response, 'headers'>): string {
   const setCookie = res.headers['set-cookie'] as unknown as string[] | undefined;
   if (!setCookie || !setCookie.length) return '';
   return setCookie[0];

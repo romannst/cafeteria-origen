@@ -5,7 +5,7 @@ import path from 'path';
 import { deflateSync } from 'zlib';
 import { randomUUID } from 'crypto';
 import config from '../src/config';
-import { agente, borrarUsuarioDePrueba, crearUsuarioDePrueba, postConToken, prepararBase, tokenCsrf, putConToken, deleteConToken } from './helpers';
+import { agente, borrarUsuarioDePrueba, crearUsuarioDePrueba, postConToken, prepararBase, tokenCsrf, putConToken, deleteConToken, login as iniciarSesion, logout as cerrarSesion } from './helpers';
 
 const USUARIO = 'sec_upload_roman';
 const creados: string[] = [];
@@ -54,9 +54,7 @@ describe('Subidas con sesión y token válidos', () => {
 
   it('rechaza HTML y rutas manipuladas antes de escribir', async () => {
     const http = agente();
-    const login = await postConToken(http, '/api/auth/login', {
-      username: USUARIO, password: 'Clave_temporal_regresion!',
-    });
+    const login = await iniciarSesion(http, USUARIO, 'Clave_temporal_regresion!');
     assert.equal(login.status, 200);
     for (const nombre of ['prueba.html', '../../fuera.png']) {
       const res = await postConToken(http, '/api/admin/subir-archivo', {
@@ -78,9 +76,7 @@ describe('Subidas con sesión y token válidos', () => {
   it('separa el token anónimo del autenticado y valida IDs del panel', async () => {
     const http = agente();
     const anonimo = await tokenCsrf(http);
-    const login = await postConToken(http, '/api/auth/login', {
-      username: USUARIO, password: 'Clave_temporal_regresion!',
-    });
+    const login = await iniciarSesion(http, USUARIO, 'Clave_temporal_regresion!');
     assert.equal(login.status, 200);
     assert.match(String(login.headers['set-cookie']), /SameSite=Lax/);
     const autenticado = await tokenCsrf(http);
@@ -95,16 +91,14 @@ describe('Subidas con sesión y token válidos', () => {
       assert.equal((await deleteConToken(http, `/api/admin/productos/${id}`)).status, 400);
       assert.equal((await putConToken(http, `/api/admin/usuarios/${id}`, {})).status, 400);
     }
-    assert.equal((await postConToken(http, '/api/auth/logout')).status, 200);
+    assert.equal((await cerrarSesion(http)).status, 200);
     assert.equal((await http.post('/api/pedidos')
       .set('X-CSRF-Token', autenticado!).send({})).status, 403);
   });
 
   it('acepta PNG válido con nombre aleatorio y sirve la imagen', async () => {
     const http = agente();
-    const login = await postConToken(http, '/api/auth/login', {
-      username: USUARIO, password: 'Clave_temporal_regresion!',
-    });
+    const login = await iniciarSesion(http, USUARIO, 'Clave_temporal_regresion!');
     assert.equal(login.status, 200);
     const res = await postConToken(http, '/api/admin/subir-archivo', {
       nombre: 'foto.png', contenidoBase64: pngMinimo(),
@@ -120,9 +114,7 @@ describe('Subidas con sesión y token válidos', () => {
 
   it('rechaza contenido disfrazado, base64 inválido y PNG corrupto', async () => {
     const http = agente();
-    assert.equal((await postConToken(http, '/api/auth/login', {
-      username: USUARIO, password: 'Clave_temporal_regresion!',
-    })).status, 200);
+    assert.equal((await iniciarSesion(http, USUARIO, 'Clave_temporal_regresion!')).status, 200);
     const corrupto = Buffer.from(pngMinimo(), 'base64');
     corrupto[corrupto.length - 1] ^= 1;
     for (const contenidoBase64 of [

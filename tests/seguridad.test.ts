@@ -42,6 +42,11 @@ import {
   productoPorNombre,
   crearUsuarioDePrueba,
   cookieCruda,
+  comoRest,
+  postGraphQL,
+  yoConSid,
+  MUTACION_LOGIN,
+  MUTACION_LOGOUT,
   MARCA_PRUEBA,
   limpiarDatosDePrueba,
 } from './helpers';
@@ -79,7 +84,7 @@ before(async () => {
  * Sirve para el patrón double-submit del token anti-CSRF: la cookie `csrf`
  * tiene que viajar junto con el token.
  */
-function cookiesDe(res: request.Response): string {
+function cookiesDe(res: Pick<request.Response, 'headers'>): string {
   const setCookie = (res.headers['set-cookie'] as unknown as string[] | undefined) || [];
   return setCookie.map((c) => c.split(';')[0]).join('; ');
 }
@@ -137,11 +142,9 @@ function valorSid(cookie: string): string | null {
  * se perdería y los tests medirían la cosa equivocada.
  */
 async function autenticar(username: string, password: string) {
-  const info = await obtenerTokenCsrf(request(app));
-  const res = await request(app).post('/api/auth/login')
-    .set('Cookie', info?.cookies || '')
-    .send({ username, password, ...(info ? { _csrf: info.token } : {}) });
-  return { res, cookies: cookiesDe(res), sid: valorSid(cookieCruda(res)) };
+  // El login es una mutación de GraphQL; Apollo se protege del CSRF exigiendo JSON.
+  const bruta = await postGraphQL(request(app), MUTACION_LOGIN, { usuario: username, contrasena: password });
+  return { res: comoRest(bruta), cookies: cookiesDe(bruta), sid: valorSid(cookieCruda(bruta)) };
 }
 
 /** Cliente HTTP que manda las cookies de sesión en cada petición. */
@@ -157,7 +160,7 @@ function conSesion(cookies: string) {
 }
 
 /** Texto completo de una respuesta JSON (para buscar filtraciones). */
-function cuerpo(res: request.Response): string {
+function cuerpo(res: Pick<request.Response, 'body'>): string {
   return JSON.stringify(res.body || {});
 }
 
@@ -522,17 +525,12 @@ describe('Seguridad · Autenticación y sesiones', () => {
     assert.equal(loginRes.status, 200, 'No se pudo iniciar sesión con el usuario de prueba.');
     assert.ok(sid, 'No se pudo leer la cookie de sesión.');
 
-    const antes = await request(app).get('/api/auth/yo').set('Cookie', `sid=${sid}`);
+    const antes = await yoConSid(sid);
     assert.equal(antes.status, 200, 'La sesión no estaba activa antes del logout.');
 
-    const info = await obtenerTokenCsrf(conSesion(cookies));
-    await request(app)
-      .post('/api/auth/logout')
-      .set('Cookie', unirCookies(cookies, info ? info.cookies : ''))
-      .set('X-CSRF-Token', info ? info.token : '')
-      .send(info ? { _csrf: info.token } : {});
+    await postGraphQL(request(app), MUTACION_LOGOUT).set('Cookie', cookies);
 
-    const despues = await request(app).get('/api/auth/yo').set('Cookie', `sid=${sid}`);
+    const despues = await yoConSid(sid);
     assert.equal(
       despues.status,
       401,

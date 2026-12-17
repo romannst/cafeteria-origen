@@ -5,7 +5,7 @@ import request from 'supertest';
 import * as db from '../src/db';
 import { migrarPasswordsEnClaro } from '../src/inicializar';
 import { MAX_VIDA, TIEMPO_INACTIVIDAD, sesiones } from '../src/middleware/sesion';
-import { MAX_FALLOS_POR_CUENTA } from '../src/middleware/limites';
+import { MAX_INTENTOS_POR_CUENTA } from '../src/graphql/rate-limit-login';
 import { esHash } from '../src/passwords';
 import {
   agente,
@@ -14,13 +14,15 @@ import {
   crearUsuarioDePrueba,
   limpiarDatosDePrueba,
   login,
+  postGraphQL,
   prepararBase,
-  tokenCsrf,
+  yoConSid,
+  MUTACION_LOGIN,
 } from './helpers';
 
 const CLAVE = 'Sec_Clave_2024!';
-const sidDe = (res: request.Response) => /sid=([^;]+)/.exec(cookieCruda(res))![1];
-const yo = (sid: string) => request(app).get('/api/auth/yo').set('Cookie', `sid=${sid}`);
+const sidDe = (res: Pick<request.Response, 'headers'>) => /sid=([^;]+)/.exec(cookieCruda(res))![1];
+const yo = yoConSid;
 
 describe('Contraseñas, login y sesiones', () => {
   before(prepararBase);
@@ -52,13 +54,14 @@ describe('Contraseñas, login y sesiones', () => {
     assert.equal((await login(agente(), 'sec_s_larga', larga + 'extra')).status, 401);
     assert.equal((await login(agente(), 'sec_s_\0', 'x')).status, 401);
     const http = agente();
-    const token = await tokenCsrf(http);
-    for (const cuerpo of [
-      { username: { a: 1 }, password: 'x' },
-      { username: 'sec_s_larga', password: ['x'] },
+    // En GraphQL los tipos raros los rechaza la validación de variables.
+    for (const variables of [
+      { usuario: { a: 1 }, contrasena: 'x' },
+      { usuario: 'sec_s_larga', contrasena: ['x'] },
     ]) {
-      const res = await http.post('/api/auth/login').set('X-CSRF-Token', token!).send(cuerpo);
-      assert.equal(res.status, 400);
+      const res = await postGraphQL(http, MUTACION_LOGIN, variables);
+      assert.equal(res.body.errors[0].extensions.code, 'BAD_USER_INPUT');
+      assert.equal(res.body.data, undefined);
     }
   });
 
@@ -127,7 +130,7 @@ describe('Contraseñas, login y sesiones', () => {
   it('bloquea una cuenta tras varios fallos, exista o no', async () => {
     await crearUsuarioDePrueba('sec_s_bruta', CLAVE);
     for (const username of ['sec_s_bruta', 'sec_s_fantasma']) {
-      for (let i = 0; i < MAX_FALLOS_POR_CUENTA; i++) {
+      for (let i = 0; i < MAX_INTENTOS_POR_CUENTA; i++) {
         assert.equal((await login(agente(), username, 'mala')).status, 401);
       }
       const bloqueado = await login(agente(), username.toUpperCase(), CLAVE);
