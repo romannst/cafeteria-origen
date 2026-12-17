@@ -65,9 +65,9 @@ implementación va en otro commit (`feat:`). El agente no modifica los tests en 
 
 ### Tests (rojo)
 
-- [ ] T014 [P] [US2] `tests/unit/catalogo.filtros.test.ts`: `normalizarTexto` ("Etiopía" → "etiopia"), coincidencia en nombre y descripción, `precioMax` inclusivo
-- [ ] T015 [P] [US2] `tests/resolvers/producto.test.ts`: CA-5 (expreso: 9), CA-6 (pastelería: 2), CA-7 (Colombia: 6), CA-8 ("muffin"), CA-9 (texto en la descripción), CA-10 (`precioMax` 3000 → solo el muffin), CA-11 (borde inclusivo), CA-12 (filtros combinados), CA-13 (sin resultados → `[]`, sin error), CA-22 ("etiopia" → 6); casos borde: "MUFFIN" encuentra el muffin, `precioMax: 0` → `[]`, origen "Perú" → `[]`, texto de solo espacios → los 20
-- [ ] T016 [US2] Commit `test: filtros del menú (rojo)`
+- [X] T014 [P] [US2] `tests/unit/catalogo.filtros.test.ts`: `normalizarTexto` ("Etiopía" → "etiopia"), coincidencia en nombre y descripción, `precioMax` inclusivo
+- [X] T015 [P] [US2] `tests/resolvers/producto.test.ts`: CA-5 (expreso: 9), CA-6 (pastelería: 2), CA-7 (Colombia: 6), CA-8 ("muffin"), CA-9 (texto en la descripción), CA-10 (`precioMax` 3000 → solo el muffin), CA-11 (borde inclusivo), CA-12 (filtros combinados), CA-13 (sin resultados → `[]`, sin error), CA-22 ("etiopia" → 6); casos borde: "MUFFIN" encuentra el muffin, `precioMax: 0` → `[]`, origen "Perú" → `[]`, texto de solo espacios → los 20
+- [X] T016 [US2] Commit `test: filtros del menú (rojo)`
 
 ### Implementación (verde)
 

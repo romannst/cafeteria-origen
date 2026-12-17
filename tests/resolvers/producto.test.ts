@@ -137,3 +137,85 @@ describe('US1 · ver el menú con sus precios', () => {
     expect(porNombre['Porción de torta selva negra']).toBe(4200);
   });
 });
+
+describe('US2 · filtrar el menú', () => {
+  const idsDe = (lista: ProductoGraphQL[]) => lista.map((p) => Number(p.id)).sort((a, b) => a - b);
+
+  it('CA-5: por tipo expreso recibe los 9 expresos y ningún otro', async () => {
+    const lista = await productos({ tipo: 'EXPRESO' });
+
+    expect(lista).toHaveLength(9);
+    expect(lista.every((p) => p.tipo === 'EXPRESO')).toBe(true);
+  });
+
+  it('CA-6: por tipo pastelería recibe 2 productos', async () => {
+    expect(idsDe(await productos({ tipo: 'PASTELERIA' }))).toEqual([ID.muffin, ID.torta]);
+  });
+
+  it('CA-7: por origen Colombia recibe 6 productos, todos de Colombia', async () => {
+    const lista = await productos({ origen: 'Colombia' });
+
+    expect(lista).toHaveLength(6);
+    expect(lista.every((p) => p.variedad?.nombre === 'Colombia')).toBe(true);
+    expect(lista.filter((p) => p.tipo === 'EXPRESO')).toHaveLength(3);
+  });
+
+  it('CA-8: el texto "muffin" encuentra el muffin de chocolate', async () => {
+    expect((await productos({ texto: 'muffin' })).map((p) => p.nombre)).toEqual(['Muffin de chocolate']);
+  });
+
+  it('CA-9: un texto que sólo está en la descripción ("avellana") encuentra esos productos', async () => {
+    const lista = await productos({ texto: 'avellana' });
+
+    expect(idsDe(lista)).toEqual([1, 2, 3, 10, 11, 12]);
+    expect(lista.every((p) => p.descripcion.includes('avellana') && !p.nombre.includes('avellana'))).toBe(true);
+  });
+
+  it('CA-10: con precio máximo $3.000 recibe el muffin y no el expreso mediano de Colombia', async () => {
+    const ids = idsDe(await productos({ precioMax: 3000 }));
+
+    expect(ids).toContain(ID.muffin);
+    expect(ids).not.toContain(ID.expresoMedianoColombia);
+  });
+
+  it('CA-11: el precio máximo es inclusivo ($7.360 incluye el expreso mediano de Colombia)', async () => {
+    const lista = await productos({ precioMax: 7360 });
+
+    expect(idsDe(lista)).toContain(ID.expresoMedianoColombia);
+    expect(lista.every((p) => p.precio <= 7360)).toBe(true);
+  });
+
+  it('CA-12: filtrado + Etiopía + hasta $7.000 → sólo el pocillo ($4.640) y el mediano ($6.800)', async () => {
+    const lista = await productos({ tipo: 'FILTRADO', origen: 'Etiopía', precioMax: 7000 });
+
+    expect(idsDe(lista)).toEqual([ID.filtradoPocilloEtiopia, ID.filtradoMedianoEtiopia]);
+    expect(lista.map((p) => p.precio).sort((a, b) => a - b)).toEqual([4640, 6800]);
+  });
+
+  it('CA-13: un texto que no coincide con nada devuelve una lista vacía, sin error', async () => {
+    expect(await productos({ texto: 'submarino' })).toEqual([]);
+  });
+
+  it('CA-22: "etiopia" (sin tilde, en minúsculas) encuentra los 6 productos de Etiopía', async () => {
+    const lista = await productos({ texto: 'etiopia' });
+
+    expect(lista).toHaveLength(6);
+    expect(lista.every((p) => p.variedad?.nombre === 'Etiopía')).toBe(true);
+  });
+
+  it('borde: "MUFFIN" encuentra el muffin', async () => {
+    expect(idsDe(await productos({ texto: 'MUFFIN' }))).toEqual([ID.muffin]);
+  });
+
+  it('borde: precio máximo $0 devuelve una lista vacía, sin error', async () => {
+    expect(await productos({ precioMax: 0 })).toEqual([]);
+  });
+
+  it('borde: un origen que no existe ("Perú") devuelve una lista vacía, sin error', async () => {
+    expect(await productos({ origen: 'Perú' })).toEqual([]);
+  });
+
+  it('borde: un texto de sólo espacios y un origen vacío se comportan como si no estuvieran', async () => {
+    expect(await productos({ texto: '   ', origen: '' })).toHaveLength(20);
+  });
+});
