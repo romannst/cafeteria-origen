@@ -108,7 +108,7 @@ implementación va en otro commit (`feat:`). El agente no modifica los tests en 
 
 ### Implementación (verde)
 
-- [ ] T027 [US3] `Query.producto`: `idValido(id) ? catalogo.obtener(Number(id)) : null`. Commit `feat: producto por id (verde)`
+- [X] T027 [US3] `Query.producto`: `idValido(id) ? catalogo.obtener(Number(id)) : null`. Commit `feat: producto por id (verde)`
 
 ---
 

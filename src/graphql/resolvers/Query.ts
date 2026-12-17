@@ -1,4 +1,5 @@
 import * as catalogo from '../../services/catalogo.service';
+import { idValido } from '../../validacion';
 import type { QueryResolvers } from '../generated/tipos';
 import { validarFiltroProductos } from '../validacion-catalogo';
 
@@ -10,4 +11,9 @@ export const Query: QueryResolvers = {
   // --- Persona 2: catálogo (spec 010) --------------------------------------
   /** Menú público: sólo productos activos, con el precio de calcularPrecio(). */
   productos: (_padre, { filtro }) => catalogo.listar(validarFiltroProductos(filtro ?? {})),
+  /**
+   * Un producto, activo o no (el carrito y los pedidos viejos lo nombran).
+   * Inexistente o id inválido → null, sin error y sin consultar la base.
+   */
+  producto: (_padre, { id }) => (idValido(id) ? catalogo.obtener(Number(id)) : null),
 };
