@@ -30,9 +30,9 @@ description: "Tareas de 013-falla-31-sugerencias"
 
 ### Tests (rojo)
 
-- [ ] T004 [P] [US1] `tests/unit/sugerencias.test.ts`: `ocultarDetalles(undefined | 'production' | 'test' | 'staging')` → `true`; `'development'` → `false`; `mensajeSeguro` reemplaza el mensaje de un error de validación y de uno de variable por el fijo que corresponde, conserva `extensions` y `locations`, y deja intacto un error con `path` y uno con código propio en el original
-- [ ] T005 [P] [US1] `tests/seguridad/falla-31-sugerencias.test.ts` con `mostrarDetalles: false`: CA-1 (`productoss`), CA-2 (`cambiarRo`; si `cambiarRol` todavía no existe, se usa un esquema mínimo de prueba con ese nombre), CA-3 (`precioo`), CA-4 (`EXPRESSO` literal y por variable), CA-5 (`precioMaximo`), CA-6 (mensaje fijo, `BAD_USER_INPUT`; por Supertest, HTTP 400 en validación y 200 en coerción de variables); CA-10 (`precioMax` con `3.5` y con `<script>x</script>`), CA-11 (`tipo` `<b>X</b>` en variable y literal), CA-12 (mensaje de Zod de 101 caracteres, `NOT_FOUND` de un resolver y límite de profundidad conservados); edge: dos errores en una consulta y sintaxis rota, todos con mensaje fijo; un nombre correcto funciona igual
-- [ ] T006 [US1] Commit `test: falla 31 sin sugerencias ni entrada repetida en producción (rojo)`
+- [X] T004 [P] [US1] `tests/unit/sugerencias.test.ts`: `ocultarDetalles(undefined | 'production' | 'test' | 'staging')` → `true`; `'development'` → `false`; `mensajeSeguro` reemplaza el mensaje de un error de validación y de uno de variable por el fijo que corresponde, conserva `extensions` y `locations`, y deja intacto un error con `path` y uno con código propio en el original
+- [X] T005 [P] [US1] `tests/seguridad/falla-31-sugerencias.test.ts` con `mostrarDetalles: false`: CA-1 (`productoss`), CA-2 (`cambiarRo`; si `cambiarRol` todavía no existe, se usa un esquema mínimo de prueba con ese nombre), CA-3 (`precioo`), CA-4 (`EXPRESSO` literal y por variable), CA-5 (`precioMaximo`), CA-6 (mensaje fijo, `BAD_USER_INPUT`; por Supertest, HTTP 400 en validación y 200 en coerción de variables); CA-10 (`precioMax` con `3.5` y con `<script>x</script>`), CA-11 (`tipo` `<b>X</b>` en variable y literal), CA-12 (mensaje de Zod de 101 caracteres, `NOT_FOUND` de un resolver y límite de profundidad conservados); edge: dos errores en una consulta y sintaxis rota, todos con mensaje fijo; un nombre correcto funciona igual
+- [X] T006 [US1] Commit `test: falla 31 sin sugerencias ni entrada repetida en producción (rojo)`
 
 ### Implementación (verde)
 
