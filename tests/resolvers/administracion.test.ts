@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Contexto } from '../../src/graphql/contexto';
 import { crearServidorApollo } from '../../src/graphql/servidor';
 import { destruirSesionesDeUsuario } from '../../src/middleware/sesion';
+import * as conexion from '../../src/services/conexion.service';
 import * as reportes from '../../src/services/reportes.service';
 import type { ReporteOrigen, ResumenVentas } from '../../src/services/reportes.service';
 import * as usuarios from '../../src/services/usuarios.service';
@@ -23,6 +24,7 @@ const RESUMEN_VENTAS =
   'query ResumenVentas { resumenVentas { facturacion pedidos ticketPromedio masVendido { productoId nombre unidades } unidadesPorTipo { tipo unidades } } }';
 const CAMBIAR_ROL =
   'mutation CambiarRol($usuarioId: ID!, $rol: Rol!) { cambiarRol(usuarioId: $usuarioId, rol: $rol) { id usuario nombre rol } }';
+const PROBAR_CONEXION = 'mutation ProbarConexion($host: String!) { probarConexion(host: $host) }';
 
 /** Fila como la devuelve `usuarios.listar()`: id numérico y rol en minúscula. */
 function filaDeBase(id: number, username: string, rol: Rol, nombre: string): UsuarioPublico {
@@ -301,5 +303,37 @@ describe('resumenVentas', () => {
         ],
       },
     });
+  });
+});
+
+describe('probarConexion', () => {
+  it('CA-19: si el servicio da true, el admin recibe true y el servicio recibe el host tal cual', async () => {
+    vi.mocked(conexion.probarConexion).mockResolvedValue(true);
+
+    const resultado = await ejecutar(servidor, PROBAR_CONEXION, { host: 'localhost' }, contextoAdmin());
+
+    expect(resultado.errors).toBeUndefined();
+    expect(resultado.data).toEqual({ probarConexion: true });
+    expect(conexion.probarConexion).toHaveBeenCalledTimes(1);
+    expect(conexion.probarConexion).toHaveBeenCalledWith('localhost');
+  });
+
+  it('CA-20: si el servicio da false, el admin recibe false sin errors', async () => {
+    vi.mocked(conexion.probarConexion).mockResolvedValue(false);
+
+    const resultado = await ejecutar(servidor, PROBAR_CONEXION, { host: 'db' }, contextoAdmin());
+
+    expect(resultado.errors).toBeUndefined();
+    expect(resultado.data).toEqual({ probarConexion: false });
+    expect(conexion.probarConexion).toHaveBeenCalledWith('db');
+  });
+
+  it('CA-21: host "db; ls" es BAD_USER_INPUT, no repite el valor y el servicio no se llama', async () => {
+    const resultado = await ejecutar(servidor, PROBAR_CONEXION, { host: 'db; ls' }, contextoAdmin());
+
+    expect(codigoDe(resultado)).toBe('BAD_USER_INPUT');
+    expect(resultado.data ?? null).toBeNull();
+    expect(JSON.stringify(resultado)).not.toContain('db; ls');
+    expect(conexion.probarConexion).not.toHaveBeenCalled();
   });
 });

@@ -12,6 +12,7 @@ import {
   login,
   patchConToken,
   postConToken,
+  postGraphQL,
   prepararBase,
   productoPorNombre,
   putConToken,
@@ -21,6 +22,7 @@ import type { Pedido, Rol } from '../src/tipos';
 
 const CLAVE = 'Sec_Clave_2024!';
 const NUEVA = 'Otra_Clave_2025!';
+const MUTACION_PROBAR_CONEXION = 'mutation ProbarConexion($host: String!) { probarConexion(host: $host) }';
 
 async function entrar(username: string, rol: Rol): Promise<{ http: Agente; id: number }> {
   const { id } = await crearUsuarioDePrueba(username, CLAVE, rol);
@@ -44,7 +46,10 @@ describe('Permisos', () => {
       const { http, id } = await entrar(`sec_p_${rol}`, rol);
       assert.equal((await http.get('/api/admin/usuarios')).status, 403);
       assert.equal((await putConToken(http, `/api/admin/usuarios/${id}`, { rol: 'admin' })).status, 403);
-      assert.equal((await postConToken(http, '/api/admin/probar-conexion', {})).status, 403);
+      // 040 (CA-24): la prueba de conexión es la mutación probarConexion, con un host válido.
+      const conexion = await postGraphQL(http, MUTACION_PROBAR_CONEXION, { host: '127.0.0.1' });
+      assert.equal(conexion.body.errors?.[0]?.extensions?.code, 'FORBIDDEN', `rol ${rol}`);
+      assert.equal(conexion.body.data ?? null, null, `rol ${rol}`);
       assert.equal(await rolDe(id), rol);
     }
     assert.equal((await agente().get('/api/admin/usuarios')).status, 401);

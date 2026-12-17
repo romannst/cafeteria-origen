@@ -1,7 +1,7 @@
 /** 040 · validación de entrada (Zod) de las operaciones de administración. */
 import { describe, expect, it } from 'vitest';
 
-import { validarIdUsuario, validarRango } from '../../../src/graphql/validacion-admin';
+import { validarHost, validarIdUsuario, validarRango } from '../../../src/graphql/validacion-admin';
 
 function falla(validar: () => unknown) {
   try {
@@ -76,4 +76,25 @@ describe('validarRango', () => {
     expect(error?.codigo).toBe('BAD_USER_INPUT');
     expect(error?.mensaje).toBe('"desde" no puede ser posterior a "hasta".');
   });
+});
+
+describe('validarHost', () => {
+  it.each(['127.0.0.1', 'localhost', 'db'])('CA-21: acepta "%s" y lo devuelve tal cual', (host) => {
+    expect(validarHost(host)).toBe(host);
+  });
+
+  it.each(['8.8.8.8', 'db; cat /etc/passwd', 'localhost && ls', 'DB', ' localhost', ''])(
+    'CA-21: rechaza "%s" con BAD_USER_INPUT y un mensaje que no repite el valor',
+    (host) => {
+      const error = falla(() => validarHost(host));
+
+      expect(error?.codigo).toBe('BAD_USER_INPUT');
+      expect(error?.mensaje).toBeTruthy();
+      // Se revisa el valor recibido salvo que, sin espacios, sea un host permitido: el
+      // mensaje puede nombrar la lista ("127.0.0.1, localhost o db").
+      if (host.trim() && !['127.0.0.1', 'localhost', 'db'].includes(host.trim())) {
+        expect(error?.mensaje).not.toContain(host);
+      }
+    }
+  );
 });

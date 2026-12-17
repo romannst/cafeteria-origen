@@ -55,6 +55,9 @@ import type { Pedido, ProductoConPrecio } from '../src/tipos';
 /** Cuerpo JSON de una petición. */
 type Cuerpo = Record<string, unknown>;
 
+/** 040: la prueba de conexión es una mutación de GraphQL (la ruta REST desaparece). */
+const MUTACION_PROBAR_CONEXION = 'mutation ProbarConexion($host: String!) { probarConexion(host: $host) }';
+
 /** Cualquier cliente HTTP que sepa hacer un GET (agente o `conSesion`). */
 interface ClienteGet {
   get(url: string): PromiseLike<request.Response>;
@@ -587,39 +590,58 @@ describe('Seguridad · Inyección de comandos', () => {
     await limpiarDatosDePrueba();
   });
 
-  test('el endpoint de conexión NO ejecuta el comando inyectado', async () => {
+  test('probarConexion NO ejecuta el comando inyectado (CA-21, CA-22)', async () => {
     await crearUsuarioDePrueba('sec_cmd', 'Sec_Clave_2024!', 'admin');
     const { cookies } = await autenticar('sec_cmd', 'Sec_Clave_2024!');
-    const info = await obtenerTokenCsrf(conSesion(cookies));
-    const http = conSesion(unirCookies(cookies, info ? info.cookies : ''));
 
     const marcador = 'INYECCION_DETECTADA';
-    const res = await http
-      .post('/api/admin/probar-conexion', { host: `127.0.0.1; echo ${marcador}` })
-      .set('X-CSRF-Token', info ? info.token : '');
+    const res = await postGraphQL(request(app), MUTACION_PROBAR_CONEXION, {
+      host: `127.0.0.1; echo ${marcador}`,
+    }).set('Cookie', cookies);
 
-    const salida = `${res.body.salida || ''}\n${res.body.error || ''}`;
+    assert.equal(
+      res.body.errors?.[0]?.extensions?.code,
+      'BAD_USER_INPUT',
+      `Un host fuera de la lista blanca no se rechazó como BAD_USER_INPUT: ${res.text.slice(0, 200)}`
+    );
     assert.ok(
-      !salida.includes(marcador),
-      `El comando inyectado se ejecutó y devolvió "${marcador}". Usá spawn() con argumentos separados y shell:false, ` +
-        'y validá el host contra una lista blanca.'
+      !res.text.includes(marcador),
+      `El comando inyectado se ejecutó o la respuesta repite "${marcador}". Validá el host contra la lista blanca ` +
+        'y usá spawn() con argumentos separados y shell:false, sin devolver la salida.'
     );
   });
 
-  test('el endpoint de conexión NO ejecuta un segundo comando encadenado', async () => {
+  test('probarConexion NO ejecuta un segundo comando encadenado (CA-21, CA-22)', async () => {
     await crearUsuarioDePrueba('sec_cmd2', 'Sec_Clave_2024!', 'admin');
     const { cookies } = await autenticar('sec_cmd2', 'Sec_Clave_2024!');
+
+    const res = await postGraphQL(request(app), MUTACION_PROBAR_CONEXION, { host: '127.0.0.1 && id' }).set(
+      'Cookie',
+      cookies
+    );
+
+    assert.equal(
+      res.body.errors?.[0]?.extensions?.code,
+      'BAD_USER_INPUT',
+      `Un host fuera de la lista blanca no se rechazó como BAD_USER_INPUT: ${res.text.slice(0, 200)}`
+    );
+    assert.ok(!res.text.includes('uid='), `El comando "id" se ejecutó dentro del servidor: ${res.text.slice(0, 200)}`);
+  });
+
+  test('la ruta REST POST /api/admin/probar-conexion ya no existe (404)', async () => {
+    await crearUsuarioDePrueba('sec_cmd3', 'Sec_Clave_2024!', 'admin');
+    const { cookies } = await autenticar('sec_cmd3', 'Sec_Clave_2024!');
     const info = await obtenerTokenCsrf(conSesion(cookies));
     const http = conSesion(unirCookies(cookies, info ? info.cookies : ''));
 
     const res = await http
-      .post('/api/admin/probar-conexion', { host: '127.0.0.1 && id' })
+      .post('/api/admin/probar-conexion', { host: '127.0.0.1' })
       .set('X-CSRF-Token', info ? info.token : '');
 
-    const salida = `${res.body.salida || ''}\n${res.body.error || ''}`;
-    assert.ok(
-      !salida.includes('uid='),
-      `El comando "id" se ejecutó dentro del servidor: ${salida}`
+    assert.equal(
+      res.status,
+      404,
+      `La prueba de conexión sigue disponible por REST (status ${res.status}): debe usarse solo la mutación probarConexion.`
     );
   });
 });
