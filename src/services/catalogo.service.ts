@@ -2,11 +2,19 @@ import * as db from '../db';
 import { calcularPrecio } from '../catalogo';
 import type { DatosProducto, Producto, ProductoConPrecio } from '../tipos';
 
-/** Filtros del menú, tal como llegan en la query string. */
+/**
+ * Filtros del menú (spec 010). Llegan ya validados: por GraphQL los valida
+ * `validacion-catalogo.ts`. Todos son opcionales y se cumplen todos a la vez.
+ */
 export interface FiltrosCatalogo {
-  tipo?: string;
-  variedad?: string;
-  q?: string;
+  /** Valor interno del tipo: 'espresso', 'filtrado' o 'pasteleria'. */
+  tipo?: string | null;
+  /** Nombre de la variedad: Brasil, Colombia o Etiopía. */
+  origen?: string | null;
+  /** Se busca en nombre y descripción, sin mayúsculas ni acentos. */
+  texto?: string | null;
+  /** Inclusivo; se compara contra el precio final. */
+  precioMax?: number | null;
 }
 
 /** Datos que manda el panel de administración al crear o editar. */
@@ -18,43 +26,40 @@ type Id = number | string;
 /**
  * Servicio de catálogo.
  *
- * -----------------------------------------------------------------------------
- * FALLA — Inyección SQL (OWASP A03:2021)
- * -----------------------------------------------------------------------------
- * Los filtros del catálogo (tipo, variedad, búsqueda) se concatenan en el
- * texto SQL. Un valor con comillas rompe la consulta y permite modificar su
- * lógica: ampliar el conjunto de resultados, leer otras tablas mediante UNION
- * o incluso borrar datos.
- *
- * Corrección: consultas parametrizadas con $1, $2, ... y listas blancas
- * (validar que `tipo` sea uno de los valores conocidos antes de usarlo).
- * -----------------------------------------------------------------------------
+ * Inyección SQL (fallas 1 a 4 del TP4): ningún filtro del menú llega al SQL.
+ * `listar` lee la tabla completa (unas decenas de filas) y filtra en memoria
+ * con `filtrarCatalogo`, después de `calcularPrecio()` (spec 010, research R1).
+ * Las demás consultas van parametrizadas con $1, $2, ...
  */
 
-/** Lista productos aplicando los filtros del menú. */
+/** Minúsculas y sin acentos: "Etiopía" → "etiopia". */
+export function normalizarTexto(texto: string): string {
+  return texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+}
+
+/** Aplica los filtros del menú sobre productos con precio. Sólo deja los activos. */
+export function filtrarCatalogo(productos: ProductoConPrecio[], filtros: FiltrosCatalogo): ProductoConPrecio[] {
+  const texto = filtros.texto ? normalizarTexto(filtros.texto.trim()) : '';
+  const origen = filtros.origen ? filtros.origen.trim() : '';
+  const { tipo, precioMax } = filtros;
+
+  return productos.filter(
+    (p) =>
+      p.activo &&
+      (!tipo || p.tipo === tipo) &&
+      (!origen || p.variedad === origen) &&
+      (!texto || normalizarTexto(`${p.nombre} ${p.descripcion ?? ''}`).includes(texto)) &&
+      (precioMax == null || p.precio <= precioMax)
+  );
+}
+
+/** Lista los productos activos que cumplen los filtros del menú. */
 export async function listar(filtros: FiltrosCatalogo = {}): Promise<ProductoConPrecio[]> {
-  const { tipo, variedad, q } = filtros;
-
-  const condiciones: string[] = ['activo = true'];
-  const params: unknown[] = [];
-
-  if (tipo) {
-    params.push(tipo);
-    condiciones.push(`tipo = $${params.length}`);
-  }
-  if (variedad) {
-    params.push(variedad);
-    condiciones.push(`variedad = $${params.length}`);
-  }
-  if (q) {
-    params.push(`%${q}%`);
-    condiciones.push(`(nombre ILIKE $${params.length} OR descripcion ILIKE $${params.length})`);
-  }
-
-  const sql = `SELECT * FROM productos WHERE ${condiciones.join(' AND ')} ORDER BY tipo, variedad NULLS FIRST, id`;
-  const { rows } = await db.query<Producto>(sql, params);
-
-  return rows.filter((p) => p.activo).map((p) => ({ ...p, precio: calcularPrecio(p) }));
+  const { rows } = await db.query<Producto>(
+    'SELECT * FROM productos ORDER BY tipo, variedad NULLS FIRST, id'
+  );
+  const conPrecio = rows.map((p) => ({ ...p, precio: calcularPrecio(p) }));
+  return filtrarCatalogo(conPrecio, filtros);
 }
 
 /** Obtiene un producto por id. */

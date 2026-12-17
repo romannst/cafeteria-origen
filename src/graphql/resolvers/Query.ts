@@ -4,6 +4,7 @@ import * as usuarios from '../../services/usuarios.service';
 import { exigirRol } from '../autorizacion';
 import type { QueryResolvers } from '../generated/tipos';
 import { validarRango } from '../validacion-admin';
+import { validarFiltroProductos } from '../validacion-catalogo';
 
 export const Query: QueryResolvers = {
   // --- Persona 1: sesión ---------------------------------------------------
@@ -31,5 +32,5 @@ export const Query: QueryResolvers = {
 
   // --- Persona 2: catálogo (spec 010) --------------------------------------
   /** Menú público: sólo productos activos, con el precio de calcularPrecio(). */
-  productos: () => catalogo.listar(),
+  productos: (_padre, { filtro }) => catalogo.listar(validarFiltroProductos(filtro ?? {})),
 };
