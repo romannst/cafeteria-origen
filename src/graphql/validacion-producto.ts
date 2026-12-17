@@ -101,10 +101,36 @@ export function aEntrada(datos: ProductoNuevo): EntradaProducto {
   };
 }
 
-/** Los cambios de una modificación con los nombres de la base (esqueleto). */
+/**
+ * Los cambios de una modificación con los nombres de la base. Lo ausente no
+ * aparece (se conserva al fusionar); `null` borra origen, tamaño y gramos, deja
+ * la descripción en '' y en los demás campos es BAD_USER_INPUT (research R2).
+ */
 export function aCambios(cambios: CambiosProducto): EntradaProducto {
-  void cambios;
-  throw new Error('No implementado');
+  for (const campo of Object.keys(MENSAJES_VACIO) as (keyof typeof MENSAJES_VACIO)[]) {
+    if (cambios[campo] === null) throw errorGraphQL('BAD_USER_INPUT', MENSAJES_VACIO[campo]);
+  }
+
+  const traduccion: [keyof CambiosProducto, keyof EntradaProducto][] = [
+    ['nombre', 'nombre'],
+    ['tipo', 'tipo'],
+    ['descripcion', 'descripcion'],
+    ['origen', 'variedad'],
+    ['tamanio', 'tamano'],
+    ['gramosCafe', 'gramos'],
+    ['precioBase', 'precio_base'],
+    ['precioPorGramo', 'precio_por_gramo'],
+    ['activo', 'activo'],
+  ];
+  const entrada: EntradaProducto = {};
+  for (const [campo, columna] of traduccion) {
+    if (cambios[campo] !== undefined) entrada[columna] = cambios[campo];
+  }
+
+  if (cambios.descripcion === null) entrada.descripcion = '';
+  // Una pastelería no necesita mandar el precio por gramo: se guarda 0.
+  if (cambios.tipo === 'pasteleria' && cambios.precioPorGramo === undefined) entrada.precio_por_gramo = 0;
+  return entrada;
 }
 
 /** true si un error de la base es un nombre repetido (índice único). */

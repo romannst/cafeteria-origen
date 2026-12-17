@@ -73,8 +73,8 @@ por ese control.
 
 ### Implementación (verde)
 
-- [ ] T020 [US2] `catalogo.actualizar(id, cambios, validar)`: leer, fusionar, validar, `UPDATE` de todas las columnas con `$n`, devolver `ProductoConPrecio` (research R2)
-- [ ] T021 [US2] `Mutation.actualizarProducto`: `idValido` → `aCambios` → `actualizar`; `null` → `NOT_FOUND`. Commit `feat: modificación de productos (verde)`
+- [X] T020 [US2] `catalogo.actualizar(id, cambios, validar)`: leer, fusionar, validar, `UPDATE` de todas las columnas con `$n`, devolver `ProductoConPrecio` (research R2)
+- [X] T021 [US2] `Mutation.actualizarProducto`: `idValido` → `aCambios` → `actualizar`; `null` → `NOT_FOUND`. Commit `feat: modificación de productos (verde)`
 
 ---
 

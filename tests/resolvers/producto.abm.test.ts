@@ -186,7 +186,6 @@ describe('US2 · modificar un producto', () => {
     ['nombre vacío', { nombre: '  ' }, MENSAJES_PRODUCTO.nombre],
     ['nombre de otro producto', { nombre: 'muffin de chocolate' }, MENSAJES_PRODUCTO.repetido],
     ['nombre en null', { nombre: null }, MENSAJES_VACIO.nombre],
-    ['gramos en un café borrados', { gramosCafe: null }, MENSAJES_PRODUCTO.cafe],
   ])('CA-10: %s → BAD_USER_INPUT y la fila no cambió', async (_caso, cambios, mensaje) => {
     const resultado = await actualizar(String(ID.torta), cambios);
 

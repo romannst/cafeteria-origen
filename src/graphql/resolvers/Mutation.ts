@@ -1,15 +1,17 @@
 import * as catalogo from '../../services/catalogo.service';
 import * as usuarios from '../../services/usuarios.service';
 import type { UsuarioSesion } from '../../tipos';
+import { idValido } from '../../validacion';
 import { exigirRol } from '../autorizacion';
 import { errorGraphQL } from '../errores';
 import type { MutationResolvers } from '../generated/tipos';
 import { devolverIntentoDeLogin, reservarIntentoDeLogin } from '../rate-limit-login';
-import { aEntrada, errorNombreRepetido, esNombreRepetido, validarProducto } from '../validacion-producto';
+import { aCambios, aEntrada, errorNombreRepetido, esNombreRepetido, validarProducto } from '../validacion-producto';
 import { validarLogin } from '../validacion-sesion';
 
 /** Una única respuesta para cualquier credencial que no sirva (falla 17 del TP4). */
 export const CREDENCIALES_INVALIDAS = 'Usuario o contraseña incorrectos.';
+export const PRODUCTO_INEXISTENTE = 'Producto no encontrado.';
 export const DEMASIADOS_INTENTOS = 'Demasiados intentos. Probá de nuevo en unos minutos.';
 
 export const Mutation: MutationResolvers = {
@@ -58,9 +60,18 @@ export const Mutation: MutationResolvers = {
     }
   },
 
-  actualizarProducto: (_padre, _args, ctx) => {
+  actualizarProducto: async (_padre, { id, cambios }, ctx) => {
     exigirRol(ctx, 'admin');
-    throw new Error('No implementado');
+    if (!idValido(id)) throw errorGraphQL('NOT_FOUND', PRODUCTO_INEXISTENTE);
+    const entrada = aCambios(cambios);
+    try {
+      const actualizado = await catalogo.actualizar(Number(id), entrada, validarProducto);
+      if (!actualizado) throw errorGraphQL('NOT_FOUND', PRODUCTO_INEXISTENTE);
+      return actualizado;
+    } catch (error) {
+      if (esNombreRepetido(error)) throw errorNombreRepetido();
+      throw error;
+    }
   },
 
   eliminarProducto: (_padre, _args, ctx) => {
