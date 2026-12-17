@@ -1,6 +1,9 @@
 <!--
 Sync Impact Report
-- Versión: 0.1.0 → 0.1.1 (PATCH, aclaración): spec.md puede nombrar los códigos de error del
+- Versión: 0.1.1 → 0.1.2 (PATCH, aclaración): la estructura de `src/graphql/` queda como la
+  integró Persona 1 en la PR #11 y la describe `AGENTS.md` (archivos planos, un archivo de
+  resolvers por tipo). Se cierra el TODO del hallazgo F7.
+- Versión anterior: 0.1.0 → 0.1.1 (PATCH, aclaración): spec.md puede nombrar los códigos de error del
   contrato (surgió de /speckit-analyze sobre las specs 010–013)
 - Versión anterior: plantilla → 0.1.0 (borrador inicial, pendiente de aprobación del grupo)
 - Principios agregados: I. Tipado estricto de punta a punta; II. Especificación antes que código,
@@ -10,9 +13,6 @@ Sync Impact Report
 - Secciones eliminadas: ninguna
 - TODO: el grupo aprueba esta constitución en un PR (Persona 1 la cruza con AGENTS.md).
   Al aprobarla se pasa a 1.0.0 y se quita este comentario.
-- TODO: acordar en esa revisión si la estructura admite las carpetas `src/graphql/validacion/`
-  y `src/graphql/seguridad/` y más de un archivo de resolvers por tipo (`producto.abm.ts`),
-  como proponen los planes 010, 012 y 013 (hallazgo F7 de /speckit-analyze).
 -->
 # Constitución de Cafetería Origen GraphQL
 
@@ -88,15 +88,18 @@ Razón: es el contrato de errores del enunciado y lo que el front usa para reacc
 
 - Servidor: Apollo Server 4 (`@apollo/server`) con `expressMiddleware` sobre el Express del
   TP4, y `graphql` 16. Las versiones se fijan en `package.json`.
-- Estructura: `src/graphql/schema.graphql`, `src/graphql/resolvers/` (un archivo por tipo),
-  `src/graphql/contexto.ts`, `src/graphql/loaders.ts` y `src/graphql/seguridad.ts`.
+- Estructura: la de `AGENTS.md`. `src/graphql/schema.graphql`, `src/graphql/resolvers/` (un
+  archivo por tipo, que `index.ts` junta) y archivos planos en `src/graphql/` (`contexto.ts`,
+  `loaders.ts`, `errores.ts`, `autorizacion.ts`, `seguridad.ts`, `servidor.ts`,
+  `validacion-<tema>.ts`). Sin subcarpetas nuevas.
 - DataLoader por petición, nunca global.
 - Tests: Vitest para unidad, resolvers (`server.executeOperation`) e integración HTTP
   (Supertest contra `POST /graphql`); Playwright para E2E. `npm test` corre sin Docker.
 - Con `NODE_ENV=test` existen las mutaciones `resetear` y `sembrar`; en producción no.
 - En producción: sin introspección, sin Sandbox y sin sugerencias de campos.
-- Front: un único módulo `public/js/graphql.js` expone `consultar(operacion, variables)` y es
-  el único archivo que hace `fetch`.
+- Front: un único módulo `public/js/graphql.js` expone `window.consultar(operacion, variables)`
+  y es el único archivo que hace `fetch`. Los errores llevan `codigo` con el
+  `extensions.code`.
 - Docker: `docker compose up -d --build` levanta todo, con la base usando usuario propio y
   contraseña.
 
@@ -127,4 +130,4 @@ Razón: es el contrato de errores del enunciado y lo que el front usa para reacc
 - Cada `plan.md` incluye un "Constitution Check". Si algo la viola, se justifica ahí o se
   cambia el plan.
 
-**Version**: 0.1.1 | **Ratified**: TODO(RATIFICATION_DATE): fecha en que el grupo apruebe el PR | **Last Amended**: 2026-12-06
+**Version**: 0.1.2 | **Ratified**: TODO(RATIFICATION_DATE): fecha en que el grupo apruebe el PR | **Last Amended**: 2026-12-17
