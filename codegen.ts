@@ -21,6 +21,7 @@ const config: CodegenConfig = {
         mappers: {
           Usuario: '../../tipos#UsuarioSesion',
           Producto: '../../tipos#ProductoConPrecio',
+          Resena: '../../tipos#Comentario',
         },
         // La base guarda el tipo de producto en minúscula ('espresso'); el
         // esquema expone el enum de la consigna. Apollo traduce en los dos sentidos.

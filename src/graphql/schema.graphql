@@ -42,6 +42,7 @@ type Pedido {
   creadoEn: String!       # ISO 8601
 }
 
+# autor: nombre visible de la sesión o "Cliente", nunca el login · texto: tal cual se guardó · puntaje: 1 a 5 · creadaEn: ISO 8601
 type Resena { id: ID!  autor: String!  texto: String!  puntaje: Int!  creadaEn: String! }
 type Usuario { id: ID!  usuario: String!  rol: Rol! }
 type ReporteOrigen { origen: String!  unidades: Int!  facturado: Int! }
@@ -56,7 +57,7 @@ type Query {
   producto(id: ID!): Producto                                      # pública; null si no existe
   pedido(id: ID!): Pedido
   pedidos(mesaId: Int, estado: EstadoPedido): [Pedido!]!          # BARISTA, MOZO, ADMIN
-  resenas: [Resena!]!
+  resenas: [Resena!]!                                              # pública; de la más nueva a la más vieja
   reportePorOrigen(desde: String, hasta: String): [ReporteOrigen!]! # ADMIN
   usuarios: [Usuario!]!                                            # ADMIN
   yo: Usuario
@@ -67,7 +68,8 @@ type Mutation {
   logout: Boolean!
   crearPedido(input: NuevoPedidoInput!): Pedido!
   cambiarEstadoPedido(id: ID!, estado: EstadoPedido!): Pedido!     # BARISTA, ADMIN
-  crearResena(texto: String!, puntaje: Int!): Resena!              # usuario logueado
+  crearResena(texto: String!, puntaje: Int!): Resena!              # usuario logueado; texto 1..500, puntaje 1..5
+  eliminarResena(id: ID!): Resena!                                 # ADMIN; baja definitiva
   cambiarRol(usuarioId: ID!, rol: Rol!): Usuario!                  # ADMIN
   probarConexion(host: String!): Boolean!                          # ADMIN
 }

@@ -15,16 +15,16 @@ description: "Tareas de 011-resenas"
 
 ## Phase 1: Setup
 
-- [ ] T001 Rama `feat/strizzi-resenas` desde `tp-final`, con 010 integrada (necesita `graphql.js`)
-- [ ] T002 Verificar que `ctx.usuario` trae `nombre` y que existe el helper de `UNAUTHENTICATED` (`exigirSesion`); ver en qué ruta queda el login (`URL_LOGIN`, research R6)
+- [X] T001 Rama `feat/strizzi-resenas` desde `tp-final`, con 010 integrada (necesita `graphql.js`)
+- [X] T002 Verificar que `ctx.usuario` trae `nombre` y que existe el helper de `UNAUTHENTICATED` (`exigirSesion`); ver en qué ruta queda el login (`URL_LOGIN`, research R6)
 
 ---
 
 ## Phase 2: Foundational
 
-- [ ] T003 Agregar [contracts/resenas.graphql](contracts/resenas.graphql) a `src/graphql/schema.graphql`; mapper `Resena: ../tipos#Comentario`; `npm run codegen`
-- [ ] T004 [P] contextos de prueba con `usuarioDePrueba` y `crearContextoDePrueba` de `tests/helpers-graphql.ts`: anónimo, `cliente`, `mozo`, `barista`, `admin` y `{ username: 'vale', nombre: 'Valentina' }`
-- [ ] T005 Commit `spec: esquema de reseñas`
+- [X] T003 Agregar [contracts/resenas.graphql](contracts/resenas.graphql) a `src/graphql/schema.graphql`; mapper `Resena: ../tipos#Comentario`; `npm run codegen`
+- [X] T004 [P] contextos de prueba con `usuarioDePrueba` y `crearContextoDePrueba` de `tests/helpers-graphql.ts`: anónimo, `cliente`, `mozo`, `barista`, `admin` y `{ username: 'vale', nombre: 'Valentina' }`
+- [X] T005 Commit `spec: esquema de reseñas`
 
 ---
 
