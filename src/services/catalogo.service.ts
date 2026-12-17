@@ -20,6 +20,9 @@ export interface FiltrosCatalogo {
 /** Datos que manda el panel de administración al crear o editar. */
 export type DatosProductoEntrada = Partial<DatosProducto> & { activo?: boolean };
 
+/** Un producto ya validado (spec 012, `validacion-producto.ts`). */
+export type DatosProductoValidos = DatosProducto & { activo?: boolean };
+
 /** Id tal como llega en la URL (texto) o ya convertido. */
 type Id = number | string;
 
