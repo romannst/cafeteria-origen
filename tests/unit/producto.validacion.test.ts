@@ -2,7 +2,13 @@
 import { GraphQLError } from 'graphql';
 import { describe, expect, it } from 'vitest';
 
-import { type EntradaProducto, MENSAJES_PRODUCTO, validarProducto } from '../../src/graphql/validacion-producto';
+import {
+  aCambios,
+  type EntradaProducto,
+  MENSAJES_PRODUCTO,
+  MENSAJES_VACIO,
+  validarProducto,
+} from '../../src/graphql/validacion-producto';
 
 const CAFE: EntradaProducto = {
   nombre: 'Filtrado Jarra Colombia', tipo: 'filtrado', variedad: 'Colombia', tamano: 'Jarra',
@@ -90,5 +96,55 @@ describe('validarProducto · cada regla con su mensaje', () => {
   it('los mensajes no repiten el valor enviado', () => {
     expect(rechazo({ ...CAFE, nombre: `<b>${'x'.repeat(90)}</b>` }).mensaje).not.toContain('<b>');
     expect(rechazo({ ...CAFE, variedad: 'Marte' }).mensaje).not.toContain('Marte');
+  });
+});
+
+describe('aCambios · ausente vs null (research R2)', () => {
+  it('lo ausente no aparece: se conserva al fusionar', () => {
+    expect(aCambios({})).toEqual({});
+    expect(aCambios({ precioBase: 2800 })).toEqual({ precio_base: 2800 });
+  });
+
+  it('traduce los nombres de GraphQL a los de la base', () => {
+    expect(aCambios({ nombre: 'X', origen: 'Brasil', tamanio: 'Jarra', gramosCafe: 30, precioPorGramo: 140, activo: true })).toEqual({
+      nombre: 'X', variedad: 'Brasil', tamano: 'Jarra', gramos: 30, precio_por_gramo: 140, activo: true,
+    });
+  });
+
+  it('null en origen, tamaño y gramos los borra; null en descripción la deja en ""', () => {
+    expect(aCambios({ origen: null, tamanio: null, gramosCafe: null, descripcion: null })).toEqual({
+      variedad: null, tamano: null, gramos: null, descripcion: '',
+    });
+  });
+
+  it.each([
+    ['nombre', MENSAJES_VACIO.nombre],
+    ['tipo', MENSAJES_VACIO.tipo],
+    ['precioBase', MENSAJES_VACIO.precioBase],
+    ['precioPorGramo', MENSAJES_VACIO.precioPorGramo],
+    ['activo', MENSAJES_VACIO.activo],
+  ])('null en %s → BAD_USER_INPUT', (campo, mensaje) => {
+    expect(() => aCambios({ [campo]: null })).toThrow(mensaje);
+    try {
+      aCambios({ [campo]: null });
+    } catch (error) {
+      expect((error as GraphQLError).extensions.code).toBe('BAD_USER_INPUT');
+    }
+  });
+
+  it('pasar a pastelería sin mandar precioPorGramo lo deja en 0', () => {
+    expect(aCambios({ tipo: 'pasteleria' })).toEqual({ tipo: 'pasteleria', precio_por_gramo: 0 });
+  });
+
+  it('un café pasa a pastelería con null en origen, tamaño y gramos', () => {
+    const fusionado = { ...CAFE, ...aCambios({ tipo: 'pasteleria', origen: null, tamanio: null, gramosCafe: null }) };
+
+    expect(validarProducto(fusionado)).toMatchObject({ tipo: 'pasteleria', variedad: null, gramos: null, precio_por_gramo: 0 });
+  });
+
+  it('sin los null, el mismo cambio es incoherente', () => {
+    const fusionado = { ...CAFE, ...aCambios({ tipo: 'pasteleria' }) };
+
+    expect(rechazo(fusionado)).toEqual(invalido(MENSAJES_PRODUCTO.pasteleria));
   });
 });
