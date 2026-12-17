@@ -43,14 +43,14 @@ description: "Tareas de 013-falla-31-sugerencias"
 
 ## Phase 4: User Story 2 - Sugerencias en desarrollo (P2)
 
-- [ ] T009 [US2] `tests/seguridad/falla-31-sugerencias.test.ts`: CA-7 (con `mostrarDetalles: true`, `productoss` sugiere `productos`). Debería pasar sin cambios. Si pasa de entrada, se commitea como `test:` y se anota que es el control de los CA de producción
-- [ ] T010 [US2] Si falló, corregir. Commit `feat: sugerencias en desarrollo (verde)`
+- [X] T009 [US2] `tests/seguridad/falla-31-sugerencias.test.ts`: CA-7 (con `mostrarDetalles: true`, `productoss` sugiere `productos`). Debería pasar sin cambios. Si pasa de entrada, se commitea como `test:` y se anota que es el control de los CA de producción
+- [X] T010 [US2] Si falló, corregir. Commit `feat: sugerencias en desarrollo (verde)` No hizo falta: CA-7 pasó de entrada.
 
 ---
 
 ## Phase 5: User Story 3 - Evidencia y reflexión (P1)
 
-- [ ] T011 [US3] CA-9: confirmar que `npm run test:seguridad` incluye `tests/seguridad/falla-31-sugerencias.test.ts`; sacar `mensajeSeguro` del `formatError`, ver el test en rojo y volver a ponerlo
+- [X] T011 [US3] CA-9: confirmar que `npm run test:seguridad` incluye `tests/seguridad/falla-31-sugerencias.test.ts`; sacar `mensajeSeguro` del `formatError`, ver el test en rojo y volver a ponerlo. Hecho: sin `mensajeSeguro` ni la opción de Apollo fallan 14 de 19.
 - [ ] T012 [US3] CA-8: sección "Falla 31" en `informe/SEGURIDAD-GRAPHQL.md` con qué es, cómo se observó (salida de T003), cómo se corrigió, qué test la cubre y la reflexión sobre un proyecto real (research R5). CA-8 no tiene test automático: es la excepción documentada en el plan, y se verifica en la revisión del PR. Commit `docs: falla 31`
 
 ---

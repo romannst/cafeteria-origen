@@ -173,3 +173,18 @@ describe('Falla 31 · modo por defecto (FR-004)', () => {
     expect(mensajes(resultado)).not.toContain('Did you mean');
   });
 });
+
+describe('Falla 31 · desarrollo (control de los CA de producción)', () => {
+  it('CA-7: en desarrollo, productoss sugiere productos', async () => {
+    const resultado = await ejecutar(crearServidorApollo({ mostrarDetalles: true }), '{ productoss { id } }');
+
+    expect(mensajes(resultado)).toContain('Did you mean "productos"');
+  });
+
+  it('CA-7: con NODE_ENV=development, sin pasar opciones, se muestran', async () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    const resultado = await ejecutar(crearServidorApollo(), FILTRADOS, { f: { precioMaximo: 1 } });
+
+    expect(mensajes(resultado)).toContain('Did you mean "precioMax"');
+  });
+});
