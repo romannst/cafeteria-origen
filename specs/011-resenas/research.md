@@ -68,8 +68,26 @@ es la funcionalidad 8.
 
 ## R7. Lo que se elimina
 
-- `src/routes/comentarios.routes.ts` (GET, POST anónimo y DELETE de admin).
-- `comentarios.eliminar` queda en el servicio, sin uso. Se borra en el `refactor:` final si
-  nadie lo reclama.
+- `src/routes/comentarios.routes.ts` (GET, POST anónimo y DELETE de admin). Cada una tiene
+  su reemplazo en GraphQL: `resenas`, `crearResena` y `eliminarResena` (R8).
+- `comentarios.eliminar` se conserva: lo usa `eliminarResena`.
+- Tests heredados que usan esas rutas y se migran (se justifica en el PR):
+
+| Test heredado | Lo cubre en GraphQL |
+|---|---|
+| `tests/permisos-regresion.test.ts:102` (`DELETE /api/comentarios/:id` sin sesión y con cliente) | CA-17 y CA-18 (`tests/seguridad/resena.seguridad.test.ts`) |
+| `tests/validacion-regresion.test.ts:41-45` (reseña de 50.000 caracteres y una normal) | CA-11 y CA-4 |
+| `tests/seguridad.test.ts:381` (`<script>` en una reseña) | CA-3 |
 - `scripts/check-security.ts:212` apunta a esa ruta: se actualiza en la misma PR para que
   el control apunte a `src/graphql/resolvers/Mutation.ts` (`crearResena`).
+
+## R8. Moderación de reseñas (lo marcó la revisión de la PR #12)
+
+- **Decisión**: `eliminarResena(id: ID!): Resena!`, solo admin, con la misma baja definitiva
+  del TP4 (`comentarios.eliminar`). Orden de controles: sesión → rol → id → existencia, como
+  en 012, para que un usuario sin permiso no pueda averiguar qué reseñas existen.
+- **Por qué**: al exigir sesión para publicar, el spam baja, pero no desaparece, y sin esta
+  operación nadie podría borrar contenido ofensivo. Además, `permisos-regresion` cubre esa ruta
+  y el principio IV de la constitución no deja reabrir correcciones del TP4.
+- **Alternativa descartada**: baja lógica (columna `oculta`). Cambia la tabla y no la pide
+  nadie; la baja definitiva es la conducta que ya tenía el TP4.

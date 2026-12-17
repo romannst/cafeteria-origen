@@ -33,4 +33,5 @@
 
 - La marca de FR-005 se resolvió el 2026-12-06: el autor es el nombre visible (CA-15).
 - `UNAUTHENTICATED` y `BAD_USER_INPUT` son categorías de error del contrato del enunciado.
-- Criterios numerados CA-1 a CA-15.
+- Criterios numerados CA-1 a CA-19. CA-16 a CA-19 (moderación) surgieron de la revisión de
+  la PR #12.
