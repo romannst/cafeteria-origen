@@ -1,4 +1,5 @@
 import * as catalogo from '../../services/catalogo.service';
+import * as comentarios from '../../services/comentarios.service';
 import { idValido } from '../../validacion';
 import type { QueryResolvers } from '../generated/tipos';
 import { validarFiltroProductos } from '../validacion-catalogo';
@@ -16,4 +17,8 @@ export const Query: QueryResolvers = {
    * Inexistente o id inválido → null, sin error y sin consultar la base.
    */
   producto: (_padre, { id }) => (idValido(id) ? catalogo.obtener(Number(id)) : null),
+
+  // --- Reseñas (spec 011) --------------------------------------------------
+  /** Públicas, de la más nueva a la más vieja. */
+  resenas: () => comentarios.listar(),
 };

@@ -1,7 +1,7 @@
 import * as db from '../db';
 import type { Comentario } from '../tipos';
 
-/** Datos de una reseña nueva, tal como llegan en el cuerpo de la petición. */
+/** Datos de una reseña nueva, ya validados por el resolver. */
 export interface NuevoComentario {
   autor: string;
   texto: string;
@@ -9,36 +9,25 @@ export interface NuevoComentario {
 }
 
 /**
- * Servicio de comentarios / reseñas de la cafetería.
- *
- * -----------------------------------------------------------------------------
- * FALLA — Validación de entrada débil (OWASP A04:2021)
- * -----------------------------------------------------------------------------
- * No se valida longitud, ni formato, ni que la calificación esté en rango.
- *
- * -----------------------------------------------------------------------------
- * FALLA — Cross-Site Scripting almacenado (OWASP A03:2021)
- * -----------------------------------------------------------------------------
- * El texto del comentario se guarda tal cual y luego se devuelve en las
- * respuestas JSON que la web inserta en el DOM. Como el cliente lo pinta con
- * innerHTML, el script queda almacenado en la base y se ejecuta en el
- * navegador de CADA visitante (incluidos los administradores).
- *
- * Corrección: escapar/sanear la salida en el cliente (textContent en vez de
- * innerHTML) o, mejor, sanitizar en el servidor y aplicar CSP como capa extra.
+ * Servicio de reseñas (tabla `comentarios` del TP4). Lo usan los resolvers de
+ * la spec 011, que validan la entrada (texto 1..500, puntaje 1..5) y toman el
+ * autor de la sesión. Todas las consultas son parametrizadas.
  */
 
-/** Lista todos los comentarios, del más nuevo al más viejo. */
+/**
+ * Las reseñas, de la más nueva a la más vieja. Las filas heredadas con un
+ * puntaje nulo o fuera de 1..5 no se listan: `puntaje: Int!` no puede inventar
+ * un valor (spec 011, research R3).
+ */
 export async function listar(): Promise<Comentario[]> {
   const { rows } = await db.query<Comentario>(
-    'SELECT * FROM comentarios ORDER BY id DESC'
+    'SELECT * FROM comentarios WHERE calificacion BETWEEN 1 AND 5 ORDER BY id DESC'
   );
   return rows;
 }
 
 /** Crea un comentario. */
 export async function crear({ autor, texto, calificacion }: NuevoComentario): Promise<Comentario> {
-  // FALLA: sin validación de longitud ni de rango de calificación.
   const { rows } = await db.query<Comentario>(
     `INSERT INTO comentarios (autor, texto, calificacion)
      VALUES ($1, $2, $3)
