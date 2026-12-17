@@ -312,6 +312,52 @@ mutation EliminarResena($id: ID!) {
 | Texto vacío o de más de 500 caracteres; puntaje fuera de 1..5 | `BAD_USER_INPUT` |
 | Eliminar una reseña que no existe | `NOT_FOUND` |
 
+### GraphQL: ABM de productos (`POST /graphql`)
+
+Estas tres mutations no están en el esquema de referencia del enunciado: las
+agrega la spec 012. Son solo para admin. Las rutas REST del panel
+(`/api/admin/productos`) siguen hasta que se migre esa sección del panel.
+
+```graphql
+# Alta. Un café lleva origen, tamanio, gramosCafe y precioPorGramo; una
+# pastelería no lleva ninguno. El precio final lo calcula el servidor.
+mutation CrearProducto($datos: ProductoNuevo!) {
+  crearProducto(datos: $datos) { id nombre tipo precio activo }
+}
+# variables: { "datos": { "nombre": "Filtrado Jarra Colombia", "tipo": "FILTRADO",
+#   "origen": "Colombia", "tamanio": "Jarra", "gramosCafe": 40,
+#   "precioBase": 3200, "precioPorGramo": 180 } }  → precio 10400
+
+# Modificación parcial: lo que no se manda se conserva. null en origen,
+# tamanio o gramosCafe los borra (para pasar un café a pastelería).
+# { "activo": true } reactiva un producto dado de baja.
+mutation ActualizarProducto($id: ID!, $cambios: CambiosProducto!) {
+  actualizarProducto(id: $id, cambios: $cambios) { id nombre precio activo }
+}
+# variables: { "id": "19", "cambios": { "precioBase": 2800 } }  → muffin a $2.800
+
+# Baja lógica (activo: false): sale del menú, los pedidos viejos lo siguen
+# nombrando. Repetirla no da error.
+mutation EliminarProducto($id: ID!) {
+  eliminarProducto(id: $id) { id activo }
+}
+```
+
+| Caso | `errors[0].extensions.code` |
+|---|---|
+| Sin sesión | `UNAUTHENTICATED` |
+| Rol que no es admin (aunque el producto no exista) | `FORBIDDEN` |
+| Id inexistente o inválido | `NOT_FOUND` |
+| Dato fuera de rango, incoherente con el tipo o nombre repetido (sin distinguir mayúsculas) | `BAD_USER_INPUT` |
+
+Para conectar el panel (`admin.js`) con `consultar()`:
+
+```js
+var OP_CREAR_PRODUCTO = 'mutation CrearProducto($datos: ProductoNuevo!) { crearProducto(datos: $datos) { id nombre tipo precio activo } }';
+var OP_ACTUALIZAR_PRODUCTO = 'mutation ActualizarProducto($id: ID!, $cambios: CambiosProducto!) { actualizarProducto(id: $id, cambios: $cambios) { id nombre precio activo } }';
+var OP_ELIMINAR_PRODUCTO = 'mutation EliminarProducto($id: ID!) { eliminarProducto(id: $id) { id activo } }';
+```
+
 ### Reglas de negocio
 
 `total de un pedido = Σ (calcularPrecio(producto) × cantidad)`
