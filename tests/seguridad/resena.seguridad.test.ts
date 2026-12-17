@@ -75,3 +75,29 @@ describe('Reseñas · orden de los controles (R2)', () => {
     expect(db.query).not.toHaveBeenCalled();
   });
 });
+
+const ELIMINAR = 'mutation Eliminar($id: ID!) { eliminarResena(id: $id) { id } }';
+
+describe('Reseñas · moderación solo para admin (migra permisos-regresion.test.ts)', () => {
+  it('CA-17: sin sesión → UNAUTHENTICATED, la base no se toca y la reseña sigue', async () => {
+    const resultado = await ejecutar(servidor, ELIMINAR, { id: '1' }, anonimo());
+
+    expect(codigoDe(resultado)).toBe('UNAUTHENTICATED');
+    expect(db.query).not.toHaveBeenCalled();
+    expect(tabla.filas).toHaveLength(1);
+  });
+
+  it.each<Rol>(['cliente', 'mozo', 'barista'])('CA-18: %s → FORBIDDEN y la reseña sigue', async (rol) => {
+    const resultado = await ejecutar(servidor, ELIMINAR, { id: '1' }, crearContextoDePrueba(usuarioDePrueba(rol)).contexto);
+
+    expect(codigoDe(resultado)).toBe('FORBIDDEN');
+    expect(db.query).not.toHaveBeenCalled();
+    expect(tabla.filas).toHaveLength(1);
+  });
+
+  it.each(['999', 'abc'])('CA-18: un cliente con el id %s también recibe FORBIDDEN, no NOT_FOUND', async (id) => {
+    const resultado = await ejecutar(servidor, ELIMINAR, { id }, cliente());
+
+    expect(codigoDe(resultado)).toBe('FORBIDDEN');
+  });
+});
