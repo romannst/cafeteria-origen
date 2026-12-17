@@ -219,3 +219,49 @@ describe('US2 · filtrar el menú', () => {
     expect(await productos({ texto: '   ', origen: '' })).toHaveLength(20);
   });
 });
+
+describe('US3 · consultar un producto puntual', () => {
+  const PRODUCTO = 'query Producto($id: ID!) { producto(id: $id) { id tipo nombre precio activo } }';
+
+  it('CA-14: el id 5 devuelve el expreso mediano de Colombia a $7.360', async () => {
+    const resultado = await ejecutar(servidor, PRODUCTO, { id: '5' });
+
+    expect(resultado.errors).toBeUndefined();
+    expect(resultado.data).toEqual({
+      producto: { id: '5', tipo: 'EXPRESO', nombre: 'Espresso Mediano Colombia', precio: 7360, activo: true },
+    });
+  });
+
+  it('CA-15: un id que no existe (99999) devuelve null, sin errors', async () => {
+    const resultado = await ejecutar(servidor, PRODUCTO, { id: '99999' });
+
+    expect(resultado).toEqual({ data: { producto: null } });
+  });
+
+  it.each(['abc', '1 OR 1=1', '0', '-3', '5.5'])(
+    'CA-16: el id inválido %j devuelve null, sin errors, y la respuesta no lo repite',
+    async (id) => {
+      const resultado = await ejecutar(servidor, PRODUCTO, { id });
+
+      expect(resultado).toEqual({ data: { producto: null } });
+      expect(db.query).not.toHaveBeenCalled();
+    }
+  );
+
+  it('CA-23: un producto dado de baja se devuelve, marcado como inactivo', async () => {
+    usarFilas(filasIniciales().map((f) => (f.id === ID.torta ? { ...f, activo: false } : f)));
+
+    const resultado = await ejecutar(servidor, PRODUCTO, { id: String(ID.torta) });
+
+    expect(resultado.data).toEqual({
+      producto: { id: '20', tipo: 'PASTELERIA', nombre: 'Porción de torta selva negra', precio: 4200, activo: false },
+    });
+  });
+
+  // Migrado de tests/productos.test.ts (TP4): detalle y 404 → null.
+  it('TP4: el id del pocillo de Brasil devuelve ese producto con tipo expreso', async () => {
+    const resultado = await ejecutar(servidor, PRODUCTO, { id: String(ID.expresoPocilloBrasil) });
+
+    expect(resultado.data).toMatchObject({ producto: { id: '1', tipo: 'EXPRESO' } });
+  });
+});
