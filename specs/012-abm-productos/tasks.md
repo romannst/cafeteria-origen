@@ -23,7 +23,7 @@ description: "Tareas de 012-abm-productos"
 ## Phase 2: Foundational
 
 - [ ] T003 Agregar [contracts/abm-productos.graphql](contracts/abm-productos.graphql) a `src/graphql/schema.graphql`; `npm run codegen`
-- [ ] T004 [P] `tests/helpers/catalogo.ts`: función que inserta un pedido con un producto por SQL (para CA-13)
+- [ ] T004 [P] `tests/helpers-catalogo.ts`: filas falsas de un pedido con un producto, para reemplazar `src/db` (para CA-13)
 - [ ] T005 Commit `spec: esquema del ABM de productos`
 
 ---

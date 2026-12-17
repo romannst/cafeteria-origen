@@ -101,12 +101,12 @@
 
 ## R7. Dependencias con otros integrantes
 
-| Necesito | De quién | Si todavía no está |
+| Necesito | De quién | Estado |
 |---|---|---|
-| Servidor Apollo montado, `schema.graphql` base, codegen | Persona 1 | Se agrega solo el fragmento propio al SDL y se espera el montaje para los tests HTTP |
-| `Contexto` con `usuario: UsuarioSesion \| null` | Persona 1 | Los tests de resolvers arman el contexto a mano con esa forma |
+| Servidor Apollo montado, `schema.graphql` base, codegen | Persona 1 | Integrado en la PR #11 (`servidor.ts`, `npm run codegen`) |
+| `Contexto` con `usuario: UsuarioSesion \| null` | Persona 1 | Integrado en la PR #11 (`contexto.ts`); los tests usan `crearContextoDePrueba` |
 | Helper de error `errorGraphQL(codigo, mensaje)` y `formatearError` | Persona 1 | Integrados en la PR #11 (`src/graphql/errores.ts`, `seguridad.ts`) |
-| Vitest configurado y base en memoria para `npm test` | Persona 1 | Los tests unitarios (Zod, filtros en memoria) no necesitan base |
+| Vitest configurado para `npm test` | Persona 1 | Integrado en la PR #11; los tests reemplazan `src/db` (R8) |
 
 ## R8. Tests sin base de datos
 

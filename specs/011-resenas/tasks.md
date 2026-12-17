@@ -23,7 +23,7 @@ description: "Tareas de 011-resenas"
 ## Phase 2: Foundational
 
 - [ ] T003 Agregar [contracts/resenas.graphql](contracts/resenas.graphql) a `src/graphql/schema.graphql`; mapper `Resena: ../tipos#Comentario`; `npm run codegen`
-- [ ] T004 [P] `tests/helpers/contextos.ts` (si Persona 1 no lo dejó): contextos anónimo, `cliente`, `mozo`, `barista`, `admin` y `{ username: 'vale', nombre: 'Valentina' }`
+- [ ] T004 [P] contextos de prueba con `usuarioDePrueba` y `crearContextoDePrueba` de `tests/helpers-graphql.ts`: anónimo, `cliente`, `mozo`, `barista`, `admin` y `{ username: 'vale', nombre: 'Valentina' }`
 - [ ] T005 Commit `spec: esquema de reseñas`
 
 ---
@@ -78,7 +78,7 @@ description: "Tareas de 011-resenas"
 - [ ] T021 `src/public/index.html`: quitar `#resena-autor`; `#resena-texto` **sin `maxlength`** (el navegador cuenta unidades UTF-16 y un emoji ocupa 2, así que cortaría en unos 250) y sin `minlength`: el límite de 500 lo valida el servidor y ante el error el formulario conserva el texto (FR-009); select `#resena-puntaje`
 - [ ] T022 `src/public/js/app.js`: `OP_RESENAS`, `OP_CREAR_RESENA`; `cargarReseñas()` y `enviarReseña()` con `consultar`; ante un error, mensaje con `textContent` sin `reset()` (CA-14, FR-009); con `UNAUTHENTICATED`, link a `URL_LOGIN`
 - [ ] T023 Verificación manual del [quickstart.md](quickstart.md) (pasos 1–4). Commit `feat: reseñas del sitio en GraphQL`
-- [ ] T023a E2E con Playwright (cuando lo deje Persona 1): con la lista vacía se ve "Todavía no hay reseñas" (CA-2); ante un error el formulario conserva el texto (CA-14, FR-009)
+- [ ] T023a E2E con Playwright (cuando el grupo lo agregue; hoy `tp-final` no lo tiene): con la lista vacía se ve "Todavía no hay reseñas" (CA-2); ante un error el formulario conserva el texto (CA-14, FR-009)
 
 ---
 

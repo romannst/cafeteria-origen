@@ -51,8 +51,8 @@ Un solo `ProductoSchema` con `superRefine` para la coherencia por tipo:
 ## R4. Orden de los controles (FR-009, CA-18)
 
 1. Sesión → `UNAUTHENTICATED`.
-2. Rol `admin` → `FORBIDDEN`. Se usa el helper de Persona 1 (`exigirRol(ctx, 'admin')`) y se
-   reutiliza `ROLES_ADMIN` del TP4 si Persona 1 no lo reemplaza.
+2. Rol `admin` → `FORBIDDEN`. Se usa `exigirRol(ctx, 'admin')` de `src/graphql/autorizacion.ts`
+   (PR #11).
 3. `idValido(id)` → si no, `NOT_FOUND` (un id inválido es "no existe", igual que en
    `producto(id)`).
 4. Zod → `BAD_USER_INPUT`.
@@ -64,8 +64,8 @@ Un solo `ProductoSchema` con `superRefine` para la coherencia por tipo:
   Si ya estaba de baja, la fila igual vuelve y la operación termina bien (idempotente).
 - **Pedidos viejos**: `pedido_items` guarda `producto_id` (FK sin `ON DELETE`) y
   `precio_unitario`. Como no se borra la fila, el pedido sigue resolviendo el producto y el
-  total no se recalcula. El test de CA-13 inserta un pedido por SQL en la base de test, para no
-  depender de la spec de pedidos de Persona 3.
+  total no se recalcula. El test de CA-13 reemplaza `src/db` con filas falsas de `productos` y
+  `pedido_items` (regla 7 de `AGENTS.md`), sin depender de la spec de pedidos de Persona 3.
 - **Reactivar (FR-007, CA-11)**: `actualizarProducto(id, { activo: true })`. No hace falta una
   mutation aparte.
 

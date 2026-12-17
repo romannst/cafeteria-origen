@@ -123,7 +123,7 @@ de producción no pasan por casualidad.
 |---|---|
 | La versión de Apollo no trae la opción | El filtro de `formatError` alcanza solo; los tests no dependen de la opción |
 | Un cambio de texto en `graphql-js` ("Did you mean" con otra forma) | Las aserciones buscan los **nombres reales**, no la frase, así que el test falla si se filtra algo |
-| Otro integrante reemplaza `formatError` y pierde el paso | CA-9: el test está en la batería de seguridad y corre en CI |
+| Otro integrante reemplaza `formatError` y pierde el paso | CA-9: el test está en la batería de seguridad (`npm run test:seguridad`), que se corre antes de cada PR |
 | Sin la falla 25 corregida, la introspección revela todo igual | Fuera de alcance (Persona 1); se menciona en la reflexión |
 
 ## Project Structure

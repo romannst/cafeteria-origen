@@ -22,7 +22,7 @@ Las queries `productos(filtro)` y `producto(id)` reemplazan a `GET /api/producto
 **Language/Version**: TypeScript 5 (`strict`), Node 22
 
 **Primary Dependencies**: `@apollo/server` 4 + `expressMiddleware`, `graphql` 16, `zod`,
-GraphQL Code Generator (`@graphql-codegen/typescript-resolvers`). Todo lo instala Persona 1.
+GraphQL Code Generator (`@graphql-codegen/typescript-resolvers`). Ya integrados en `tp-final` (PR #11).
 
 **Storage**: PostgreSQL (tabla `productos` del TP4, sin cambios). Base en memoria o de test
 para `npm test`, también a cargo de Persona 1.

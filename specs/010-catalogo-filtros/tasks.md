@@ -44,7 +44,7 @@ implementación va en otro commit (`feat:`). El agente no modifica los tests en 
 
 ### Tests (rojo)
 
-- [ ] T007 [P] [US1] `tests/resolvers/producto.test.ts`: CA-1 (20 productos activos), CA-2 y SC-002 (los 20 precios contra la tabla de `tests/helpers/catalogo.ts`, entre ellos 7360, 5020, 9200 y 2500), CA-3 (café con variedad `{nombre, descripcion}`, `tamanio`, `gramosCafe`), CA-4 (un producto con `activo=false` no aparece)
+- [ ] T007 [P] [US1] `tests/resolvers/producto.test.ts`: CA-1 (20 productos activos), CA-2 y SC-002 (los 20 precios contra la tabla de `tests/helpers-catalogo.ts`, entre ellos 7360, 5020, 9200 y 2500), CA-3 (café con variedad `{nombre, descripcion}`, `tamanio`, `gramosCafe`), CA-4 (un producto con `activo=false` no aparece)
 - [ ] T008 [P] [US1] Migrar a `tests/resolvers/producto.test.ts` las aserciones de listado de `tests/productos.test.ts` del TP4
 - [ ] T009 [P] [US1] `tests/integration/catalogo.http.test.ts`: `POST /graphql` con la query `Productos` → HTTP 200, `data.productos` con 20 elementos
 - [ ] T010 [US1] Correr `npm test -- catalogo`: tienen que fallar. Commit `test: menú con precios (rojo)`
@@ -120,7 +120,7 @@ implementación va en otro commit (`feat:`). El agente no modifica los tests en 
 - [ ] T029 `src/public/index.html`: cargar `graphql.js` antes de `app.js`; chips `data-tipo` con `EXPRESO`/`FILTRADO`/`PASTELERIA`
 - [ ] T030 `src/public/js/app.js`: `OP_PRODUCTOS`; `cargarProductos()` con `consultar`; select → `origen`, buscador → `texto`; errores con `textContent` sin tocar el carrito ni los filtros
 - [ ] T031 Verificación manual del [quickstart.md](quickstart.md) (pasos 1–5)
-- [ ] T031a E2E con Playwright (cuando lo deje Persona 1): el menú filtrado; con el servidor fallando, el error se muestra y el carrito y los filtros se conservan (FR-010, SC-004)
+- [ ] T031a E2E con Playwright (cuando el grupo lo agregue; hoy `tp-final` no lo tiene): el menú filtrado; con el servidor fallando, el error se muestra y el carrito y los filtros se conservan (FR-010, SC-004)
 - [ ] T032 Commit `feat: sitio con el catálogo en GraphQL`
 
 ---
@@ -128,7 +128,7 @@ implementación va en otro commit (`feat:`). El agente no modifica los tests en 
 ## Phase 8: Polish
 
 - [ ] T033 Eliminar `src/routes/productos.routes.ts`, su montaje en `src/app.ts` y `tests/productos.test.ts` (ya migrado); sacarlo también del script `test:legacy` de `package.json`, y justificarlo en el PR. **Se hace en 012**: el panel (`admin.js:257`) todavía lista productos con `GET /api/productos` hasta que 012 lo migre, y `tests/seguridad.test.ts` usa esa ruta
-- [ ] T033a [P] Migrar `tests/unit/graphql-cliente.test.ts` de `node:test` a Vitest cuando lo instale Persona 1 (constitución, Restricciones técnicas)
+- [ ] T033a [P] Migrar `tests/unit/graphql-cliente.test.ts` de `node:test` a Vitest, ya instalado en `tp-final` (constitución, Restricciones técnicas)
 - [ ] T034 [P] Ejemplos de `productos` y `producto` en el README (sección de la API)
 - [ ] T035 `npm test`, `npm run test:seguridad` y `npm run check:security` en verde. Commit `refactor: limpia el catálogo REST`
 - [ ] T036 PR a `tp-final` con los CA cubiertos; revisa Persona 1

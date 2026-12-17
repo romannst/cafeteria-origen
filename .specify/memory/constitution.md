@@ -44,7 +44,8 @@ Razón: el TP integra TypeScript y POO (TP1) y exige un esquema tipado de punta 
   especificación en un commit propio, y después el test.
 - Los commits generados por el agente llevan su trailer `Co-Authored-By`.
 
-Razón: la rúbrica de agentes asigna 60 de 100 puntos a SDD y TDD trazables.
+Razón: cada cambio de conducta tiene que poder rastrearse desde su criterio hasta su test y
+su implementación.
 
 ### III. GraphQL es otra puerta al mismo dominio
 
