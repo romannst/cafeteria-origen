@@ -84,7 +84,7 @@ nunca la contraseña.
 
 ### Tests (rojo)
 
-- [ ] T015 [US1] Crear `tests/resolvers/administracion.test.ts` (Vitest, `vi.mock` de los mismos cuatro módulos que T010), bloque `describe('usuarios')`: **CA-1** con `listar` devolviendo filas con rol en minúscula → recibe `{ id, usuario, nombre, rol }` con `id` texto y rol `ADMIN|BARISTA|MOZO|CLIENTE`; **CA-2** (a) con sesión admin, una consulta que pide `password` → `BAD_USER_INPUT` (`formatearError` de `src/graphql/seguridad.ts` convierte el error de validación; mismo criterio que el CA-7 de `tests/resolvers/sesion.test.ts`), `data` indefinido y `listar` no se llama; (b) con `listar` devolviendo además un campo `password: '$2a$…'`, el JSON de la respuesta no contiene `password` ni `$2a$`
+- [ ] T015 [US1] Crear `tests/resolvers/administracion.test.ts` (Vitest, `vi.mock` de los mismos cuatro módulos que T010), bloque `describe('usuarios')`: **CA-1** con `listar` devolviendo filas con rol en minúscula → recibe `{ id, usuario, nombre, rol }` con `id` texto y rol `ADMIN|BARISTA|MOZO|CLIENTE`; **CA-2** (a) con sesión admin, una consulta que pide `password` → `BAD_USER_INPUT` (`formatearError` de `src/graphql/seguridad.ts` convierte el error de validación; mismo criterio que el CA-7 de `tests/resolvers/sesion.test.ts`), `data` indefinido y `listar` no se llama; (b) con `listar` devolviendo además un campo `password: '$2a$…'`, el JSON de la respuesta no contiene `password` ni `$2a$`; **CA-32** con `listar` devolviendo un usuario con `nombre: null` → ese usuario llega con `nombre: ''`, la respuesta no tiene `errors` y los demás usuarios llegan completos
 - [ ] T016 [US1] Confirmar el rojo por conducta. Commit `test: 040 lista de usuarios (rojo)`
 
 ### Implementación (verde)
@@ -252,7 +252,7 @@ contraseña propia).
 - [ ] T071 [P] `informe/SEGURIDAD-GRAPHQL.md`: controles de 040 (autorización en cada resolver, propio rol, cierre de sesiones, lista blanca + `shell:false` + `stdio:'ignore'`, SQL parametrizado del reporte, `Usuario` sin contraseña) con el test que prueba cada uno, la salida de `ping` como cambio intencional, la migración de los tests heredados, y que la superficie de ataque se reduce al quitar `PUT /api/admin/usuarios/:id`: ya no hay una ruta que acepte un objeto de cambios arbitrario (asignación masiva) ni que permita a un admin fijar la contraseña o el nombre de usuario de otra cuenta (research R8, opción B)
 - [ ] T072 [P] `informe/USO-DE-IA.md`: registrar el uso del agente en 040 (specify, clarify, plan, tasks, implement), las decisiones del equipo en clarify y en tasks (códigos de error, quitar REST, orden de commits, quitar la edición de contraseña y nombre de usuario ajenos) y lo que se revisó o corrigió a mano
 - [ ] T073 Commit `docs: 040 administración`
-- [ ] T074 Verificar que cada CA-1..CA-31 tiene al menos un test cuyo nombre empieza con su CA (`CA-26..CA-30` cubiertos por T056 y T062)
+- [ ] T074 Verificar que cada CA-1..CA-32 tiene al menos un test cuyo nombre empieza con su CA (`CA-26..CA-30` cubiertos por T056 y T062)
 - [ ] T075 `npm run typecheck`
 - [ ] T076 `npm test`
 - [ ] T077 `npm run test:seguridad` (con la base levantada)

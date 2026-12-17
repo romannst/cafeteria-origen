@@ -139,11 +139,6 @@ se comparan las unidades, lo facturado y el detalle por producto con los pedidos
 7. **CA-15** — **Dado** un producto cuyo precio cambió después de venderse, **Cuando** el
    admin pide el reporte, **Entonces** lo facturado usa el precio al que se vendió, no el
    precio actual.
-8. **CA-31** — **Dado** una sesión de admin, **Cuando** pide el reporte, con o sin fechas,
-   **Entonces** cada origen trae además su detalle por producto: el nombre de cada producto
-   de ese origen vendido en el período, sus unidades y su total en pesos enteros, ordenado
-   de más a menos unidades (y por nombre si empatan); la suma del detalle coincide con las
-   unidades y lo facturado del origen, y un origen sin ventas trae el detalle vacío.
 
 ---
 
@@ -261,6 +256,15 @@ usuarios, herramientas) y se comparan los datos con los que devuelven las operac
    comando (cambio intencional por seguridad).
 5. **CA-30** — **Dado** un nombre de usuario con `<script>` o etiquetas HTML, **Cuando** el
    panel lo muestra en la lista de usuarios, **Entonces** se ve como texto y no se ejecuta.
+6. **CA-31** *(US3)* — **Dado** una sesión de admin, **Cuando** pide el reporte, con o sin
+   fechas, **Entonces** cada origen trae además su detalle por producto: el nombre de cada
+   producto de ese origen vendido en el período, sus unidades y su total en pesos enteros,
+   ordenado de más a menos unidades (y por nombre si empatan); la suma del detalle coincide
+   con las unidades y lo facturado del origen, y un origen sin ventas trae el detalle vacío.
+7. **CA-32** *(US1)* — **Dado** una sesión de admin y un usuario cuyo nombre es NULL en la
+   base, **Cuando** pide la lista de usuarios, **Entonces** ese usuario aparece con nombre
+   `''` (texto vacío), la consulta no falla (sin `errors`) y los demás usuarios llegan
+   completos.
 
 ---
 
@@ -379,7 +383,7 @@ usuarios, herramientas) y se comparan los datos con los que devuelven las operac
   aunque el rol pedido sea el mismo que ya tiene: la operación solo sirve para cambiar el rol
   de otro.
 - La facturación, el ticket promedio y los reportes cuentan todos los pedidos registrados,
-  como hace hoy el panel. Excluir pedidos cancelados queda fuera de esta funcionalidad.
+  como hace hoy el panel.
 - Las fechas son días del calendario en la zona horaria de la cafetería (Argentina).
 - El tiempo límite de la prueba de conexión es de unos pocos segundos (se fija en el plan);
   en las pruebas automáticas la conexión se simula, sin red.
@@ -394,8 +398,14 @@ usuarios, herramientas) y se comparan los datos con los que devuelven las operac
 - Que la prueba de conexión del panel deje de mostrar la salida del comando es un cambio
   intencional por seguridad, aceptado por el equipo; se documenta en el README y en el
   informe de seguridad.
-- Las secciones del panel de pedidos, productos, carga de imágenes y cambio de la propia
-  contraseña no son parte de esta spec: siguen funcionando como hoy y las conectan sus
-  propias specs.
 - Depende de la plataforma y la sesión (`001-endpoint-unico` y `002-sesion`): inicio y cierre
   de sesión, control de rol y cierre de las sesiones de un usuario.
+
+## Fuera de alcance
+
+- Las secciones del panel de pedidos, productos, carga de imágenes y cambio de la propia
+  contraseña: siguen funcionando como hoy y las conectan sus propias specs. En particular, la
+  UI de ABM (alta, baja y modificación) de productos del panel va en la spec 043, que depende
+  de la 010.
+- Excluir los pedidos cancelados de la facturación, el ticket promedio y los reportes.
+- La falla 29: va en la spec 041.
