@@ -10,7 +10,7 @@ Sin cambios en la base: se leen `usuarios`, `productos`, `pedidos` y `pedido_ite
 |---|---|---|
 | `id: ID!` | `usuarios.id` | `String(id)` |
 | `usuario: String!` | `usuarios.username` | tal cual |
-| `nombre: String!` | `usuarios.nombre` | NUEVO; tal cual, el front lo muestra con `textContent` |
+| `nombre: String!` | `usuarios.nombre` | NUEVO; tal cual, `NULL` → `''` (CA-32); el front lo muestra con `textContent` |
 | `rol: Rol!` | `usuarios.rol` | minúscula → enum (`ROL_A_ENUM` de `Usuario.ts`) |
 
 - `password` no está en el tipo ni en el `SELECT` de `listar()` (FR-001, CA-2).
