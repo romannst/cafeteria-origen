@@ -12,5 +12,7 @@ const ROL_A_ENUM: Record<Rol, RolGraphQL> = {
 export const Usuario: UsuarioResolvers = {
   id: (usuario) => String(usuario.id),
   usuario: (usuario) => usuario.username,
+  /** La columna admite NULL pero el esquema dice `String!`: sin nombre, texto vacío. */
+  nombre: (usuario) => usuario.nombre ?? '',
   rol: (usuario) => ROL_A_ENUM[usuario.rol],
 };

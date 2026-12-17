@@ -1,3 +1,4 @@
+import * as usuarios from '../../services/usuarios.service';
 import { exigirRol } from '../autorizacion';
 import type { QueryResolvers } from '../generated/tipos';
 
@@ -7,9 +8,10 @@ export const Query: QueryResolvers = {
   yo: (_padre, _args, ctx) => ctx.usuario,
 
   // --- 040: administración (solo ADMIN; el rol se controla antes que nada) --
+  /** Todos los usuarios; `listar()` no selecciona la contraseña. */
   usuarios: (_padre, _args, ctx) => {
     exigirRol(ctx, 'admin');
-    throw new Error('No implementado');
+    return usuarios.listar();
   },
 
   reportePorOrigen: (_padre, _args, ctx) => {
