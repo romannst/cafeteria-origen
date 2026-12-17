@@ -1,7 +1,12 @@
+import * as catalogo from '../../services/catalogo.service';
 import type { QueryResolvers } from '../generated/tipos';
 
 export const Query: QueryResolvers = {
   // --- Persona 1: sesión ---------------------------------------------------
   /** El usuario de la sesión actual o null (nunca error: un visitante es válido). */
   yo: (_padre, _args, ctx) => ctx.usuario,
+
+  // --- Persona 2: catálogo (spec 010) --------------------------------------
+  /** Menú público: sólo productos activos, con el precio de calcularPrecio(). */
+  productos: () => catalogo.listar(),
 };

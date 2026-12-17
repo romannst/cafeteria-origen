@@ -51,9 +51,9 @@ implementación va en otro commit (`feat:`). El agente no modifica los tests en 
 
 ### Implementación (verde)
 
-- [ ] T011 [US1] `src/graphql/resolvers/Query.ts` (`Query.productos` sin filtro) y `src/graphql/resolvers/Producto.ts` (resolvers de campo `tamanio`, `gramosCafe`, `variedad`, `descripcion`; plan, Diseño)
-- [ ] T012 [US1] Registrar los resolvers en `src/graphql/resolvers/index.ts`
-- [ ] T013 [US1] Correr los tests (verdes, sin tocarlos). Commit `feat: menú con precios (verde)`
+- [X] T011 [US1] `src/graphql/resolvers/Query.ts` (`Query.productos` sin filtro) y `src/graphql/resolvers/Producto.ts` (resolvers de campo `tamanio`, `gramosCafe`, `variedad`, `descripcion`; plan, Diseño)
+- [X] T012 [US1] Registrar los resolvers en `src/graphql/resolvers/index.ts`
+- [X] T013 [US1] Correr los tests (verdes, sin tocarlos). Commit `feat: menú con precios (verde)`
 
 ---
 
