@@ -163,13 +163,16 @@ export async function actualizar(
   return rows[0] ? conPrecio(rows[0]) : null;
 }
 
-/** Elimina (desactiva) un producto. */
-export async function eliminar(id: Id): Promise<Producto | null> {
+/**
+ * Baja lógica: no borra la fila, así los pedidos viejos la siguen nombrando
+ * (spec 012, research R5). Si ya estaba de baja, vuelve igual (idempotente).
+ */
+export async function eliminar(id: Id): Promise<ProductoConPrecio | null> {
   const { rows } = await db.query<Producto>(
     'UPDATE productos SET activo = false WHERE id = $1 RETURNING *',
     [id]
   );
-  return rows[0] || null;
+  return rows[0] ? conPrecio(rows[0]) : null;
 }
 
 /** Lista las variedades disponibles en el catálogo. */

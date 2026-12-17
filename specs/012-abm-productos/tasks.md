@@ -87,7 +87,7 @@ por ese control.
 
 ### Implementación (verde)
 
-- [ ] T024 [US3] `catalogo.eliminar` devuelve `ProductoConPrecio`; `Mutation.eliminarProducto`. Commit `feat: baja de productos (verde)`
+- [X] T024 [US3] `catalogo.eliminar` devuelve `ProductoConPrecio`; `Mutation.eliminarProducto`. Commit `feat: baja de productos (verde)`
 
 ---
 

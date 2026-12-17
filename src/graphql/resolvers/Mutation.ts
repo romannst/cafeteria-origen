@@ -129,8 +129,11 @@ export const Mutation: MutationResolvers = {
     }
   },
 
-  eliminarProducto: (_padre, _args, ctx) => {
+  eliminarProducto: async (_padre, { id }, ctx) => {
     exigirRol(ctx, 'admin');
-    throw new Error('No implementado');
+    if (!idValido(id)) throw errorGraphQL('NOT_FOUND', PRODUCTO_INEXISTENTE);
+    const eliminado = await catalogo.eliminar(Number(id));
+    if (!eliminado) throw errorGraphQL('NOT_FOUND', PRODUCTO_INEXISTENTE);
+    return eliminado;
   },
 };
