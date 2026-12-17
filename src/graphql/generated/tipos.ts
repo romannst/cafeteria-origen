@@ -1,5 +1,5 @@
 import type { GraphQLResolveInfo } from 'graphql';
-import type { UsuarioSesion, ProductoConPrecio } from '../../tipos';
+import type { UsuarioSesion, ProductoConPrecio, Comentario } from '../../tipos';
 import type { ProductoMasVendidoResumen } from '../../services/reportes.service';
 import type { Contexto } from '../contexto';
 export type Maybe<T> = T | null;
@@ -59,6 +59,7 @@ export type Mutation = {
   cambiarRol: Usuario;
   crearPedido: Pedido;
   crearResena: Resena;
+  eliminarResena: Resena;
   login: Usuario;
   logout: Scalars['Boolean']['output'];
   probarConexion: Scalars['Boolean']['output'];
@@ -85,6 +86,11 @@ export type MutationCrearPedidoArgs = {
 export type MutationCrearResenaArgs = {
   puntaje: Scalars['Int']['input'];
   texto: Scalars['String']['input'];
+};
+
+
+export type MutationEliminarResenaArgs = {
+  id: Scalars['ID']['input'];
 };
 
 
@@ -328,7 +334,7 @@ export type ResolversTypes = {
   ProductoMasVendido: ResolverTypeWrapper<ProductoMasVendidoResumen>;
   Query: ResolverTypeWrapper<Record<PropertyKey, never>>;
   ReporteOrigen: ResolverTypeWrapper<ReporteOrigen>;
-  Resena: ResolverTypeWrapper<Resena>;
+  Resena: ResolverTypeWrapper<Comentario>;
   ResumenVentas: ResolverTypeWrapper<Omit<ResumenVentas, 'masVendido'> & { masVendido?: Maybe<ResolversTypes['ProductoMasVendido']> }>;
   Rol: Rol;
   String: ResolverTypeWrapper<Scalars['String']['output']>;
@@ -355,7 +361,7 @@ export type ResolversParentTypes = {
   ProductoMasVendido: ProductoMasVendidoResumen;
   Query: Record<PropertyKey, never>;
   ReporteOrigen: ReporteOrigen;
-  Resena: Resena;
+  Resena: Comentario;
   ResumenVentas: Omit<ResumenVentas, 'masVendido'> & { masVendido?: Maybe<ResolversParentTypes['ProductoMasVendido']> };
   String: Scalars['String']['output'];
   UnidadesPorTipo: UnidadesPorTipo;
@@ -381,6 +387,7 @@ export type MutationResolvers<ContextType = Contexto, ParentType extends Resolve
   cambiarRol?: Resolver<ResolversTypes['Usuario'], ParentType, ContextType, RequireFields<MutationCambiarRolArgs, 'rol' | 'usuarioId'>>;
   crearPedido?: Resolver<ResolversTypes['Pedido'], ParentType, ContextType, RequireFields<MutationCrearPedidoArgs, 'input'>>;
   crearResena?: Resolver<ResolversTypes['Resena'], ParentType, ContextType, RequireFields<MutationCrearResenaArgs, 'puntaje' | 'texto'>>;
+  eliminarResena?: Resolver<ResolversTypes['Resena'], ParentType, ContextType, RequireFields<MutationEliminarResenaArgs, 'id'>>;
   login?: Resolver<ResolversTypes['Usuario'], ParentType, ContextType, RequireFields<MutationLoginArgs, 'contrasena' | 'usuario'>>;
   logout?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
   probarConexion?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationProbarConexionArgs, 'host'>>;
