@@ -60,14 +60,14 @@ export async function cantidadVendidaPorTipo(): Promise<Record<string, number>> 
   return resultado;
 }
 
-/** Producto más vendido. */
+/** Producto más vendido; con empate en unidades gana el de menor id (CA-18). */
 export async function masVendido(): Promise<ProductoMasVendido | null> {
   const { rows } = await db.query<ProductoMasVendido>(
     `SELECT pr.id, pr.nombre, pr.tipo, SUM(pi.cantidad) AS unidades
        FROM pedido_items pi
        JOIN productos pr ON pr.id = pi.producto_id
       GROUP BY pr.id, pr.nombre, pr.tipo
-      ORDER BY unidades DESC
+      ORDER BY unidades DESC, pr.id ASC
       LIMIT 1`
   );
   return rows[0] || null;
@@ -103,8 +103,6 @@ export async function ticketPromedio(): Promise<{ promedio: Numerico }> {
 
 // -----------------------------------------------------------------------------
 // 040-administracion: reporte por origen y resumen del panel.
-// `resumenVentas` sigue siendo un esqueleto: se implementa en US4 con su test
-// en rojo antes.
 // -----------------------------------------------------------------------------
 
 /** Rango de fechas `AAAA-MM-DD` (hora de Argentina); sin límite si falta. */
@@ -128,12 +126,19 @@ export interface ReporteOrigen {
   productos: VentaProductoOrigen[];
 }
 
+/** Más vendido del resumen. `productoId` es número; GraphQL lo serializa como `ID`. */
+export interface ProductoMasVendidoResumen {
+  productoId: number;
+  nombre: string;
+  unidades: number;
+}
+
 /** Indicadores del panel. Todos los números son enteros. */
 export interface ResumenVentas {
   facturacion: number;
   pedidos: number;
   ticketPromedio: number;
-  masVendido: { productoId: number; nombre: string; unidades: number } | null;
+  masVendido: ProductoMasVendidoResumen | null;
   unidadesPorTipo: { tipo: TipoProducto; unidades: number }[];
 }
 
@@ -198,7 +203,28 @@ export async function ventasPorOrigen(rango: RangoFechas): Promise<ReporteOrigen
   });
 }
 
-/** Resumen del panel en una sola llamada (US4). */
+/** Tipos del resumen, siempre los tres y en este orden (CA-17). */
+const TIPOS: readonly TipoProducto[] = ['espresso', 'filtrado', 'pasteleria'];
+
+/**
+ * Resumen del panel en una sola llamada (US4, research R4): reusa las
+ * consultas del TP4 y normaliza todo a enteros.
+ */
 export async function resumenVentas(): Promise<ResumenVentas> {
-  throw new Error('No implementado');
+  const [fact, ticket, top, porTipo] = await Promise.all([
+    facturacion(),
+    ticketPromedio(),
+    masVendido(),
+    cantidadVendidaPorTipo(),
+  ]);
+
+  return {
+    facturacion: Math.round(Number(fact.facturado)),
+    pedidos: Math.round(Number(fact.pedidos)),
+    ticketPromedio: Math.round(Number(ticket.promedio)),
+    masVendido: top
+      ? { productoId: Number(top.id), nombre: top.nombre, unidades: Math.round(Number(top.unidades)) }
+      : null,
+    unidadesPorTipo: TIPOS.map((tipo) => ({ tipo, unidades: Math.round(porTipo[tipo] ?? 0) })),
+  };
 }

@@ -23,6 +23,7 @@ const config: CodegenConfig = {
         },
         mappers: {
           Usuario: '../../tipos#UsuarioSesion',
+          ProductoMasVendido: '../../services/reportes.service#ProductoMasVendidoResumen',
         },
       },
     },

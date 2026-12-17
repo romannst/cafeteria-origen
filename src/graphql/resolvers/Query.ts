@@ -22,8 +22,9 @@ export const Query: QueryResolvers = {
     return reportes.ventasPorOrigen(validarRango(args));
   },
 
+  /** Indicadores del panel; `masVendido` es null si todavía no hay ventas. */
   resumenVentas: (_padre, _args, ctx) => {
     exigirRol(ctx, 'admin');
-    throw new Error('No implementado');
+    return reportes.resumenVentas();
   },
 };

@@ -1,8 +1,10 @@
 import type { GraphQLResolveInfo } from 'graphql';
 import type { UsuarioSesion } from '../../tipos';
+import type { ProductoMasVendidoResumen } from '../../services/reportes.service';
 import type { Contexto } from '../contexto';
 export type Maybe<T> = T | null;
 export type InputMaybe<T> = Maybe<T>;
+export type Omit<T, K extends keyof T> = Pick<T, Exclude<keyof T, K>>;
 export type RequireFields<T, K extends keyof T> = Omit<T, K> & { [P in K]-?: NonNullable<T[P]> };
 /** All built-in and custom scalars, mapped to their actual values */
 export type Scalars = {
@@ -321,11 +323,11 @@ export type ResolversTypes = {
   NuevoPedidoInput: NuevoPedidoInput;
   Pedido: ResolverTypeWrapper<Pedido>;
   Producto: ResolverTypeWrapper<Producto>;
-  ProductoMasVendido: ResolverTypeWrapper<ProductoMasVendido>;
+  ProductoMasVendido: ResolverTypeWrapper<ProductoMasVendidoResumen>;
   Query: ResolverTypeWrapper<Record<PropertyKey, never>>;
   ReporteOrigen: ResolverTypeWrapper<ReporteOrigen>;
   Resena: ResolverTypeWrapper<Resena>;
-  ResumenVentas: ResolverTypeWrapper<ResumenVentas>;
+  ResumenVentas: ResolverTypeWrapper<Omit<ResumenVentas, 'masVendido'> & { masVendido?: Maybe<ResolversTypes['ProductoMasVendido']> }>;
   Rol: Rol;
   String: ResolverTypeWrapper<Scalars['String']['output']>;
   TipoProducto: TipoProducto;
@@ -348,11 +350,11 @@ export type ResolversParentTypes = {
   NuevoPedidoInput: NuevoPedidoInput;
   Pedido: Pedido;
   Producto: Producto;
-  ProductoMasVendido: ProductoMasVendido;
+  ProductoMasVendido: ProductoMasVendidoResumen;
   Query: Record<PropertyKey, never>;
   ReporteOrigen: ReporteOrigen;
   Resena: Resena;
-  ResumenVentas: ResumenVentas;
+  ResumenVentas: Omit<ResumenVentas, 'masVendido'> & { masVendido?: Maybe<ResolversParentTypes['ProductoMasVendido']> };
   String: Scalars['String']['output'];
   UnidadesPorTipo: UnidadesPorTipo;
   Usuario: UsuarioSesion;
