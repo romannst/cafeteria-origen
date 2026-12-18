@@ -10,7 +10,6 @@ import { requiereSesion, requiereRol, ROLES_ADMIN } from '../middleware/auth';
 import { limiteCambioPassword } from '../middleware/limites';
 import { crearSesion, destruirSesionesDeUsuario } from '../middleware/sesion';
 import { problemaDePassword } from '../passwords';
-import { leerCambiosUsuario } from '../validacion-usuario';
 import { imagenPng, MAX_BYTES } from '../validacion-archivo';
 import { idValido } from '../validacion';
 
@@ -79,67 +78,9 @@ router.param('id', (req, res, next, id) => {
   next();
 });
 
-/** GET /api/admin/usuarios */
-router.get('/usuarios', async (req, res, next) => {
-  try {
-    res.json({ usuarios: await usuarios.listar() });
-  } catch (err) {
-    next(err);
-  }
-});
-
-/**
- * PUT /api/admin/usuarios/:id
- *
- * CORREGIDO — Escalada de privilegios y asignación masiva: sólo un admin llega
- * hasta acá, se toman únicamente campos conocidos y validados, el rol sale de
- * una lista blanca y un admin no puede cambiar su propio rol (así tampoco se
- * queda el sistema sin administrador por error). La contraseña propia se
- * cambia por /cambiar-contrasena, que exige la actual.
- */
-router.put('/usuarios/:id', async (req, res, next) => {
-  try {
-    const leido = leerCambiosUsuario(req.body);
-    if ('error' in leido) {
-      return res.status(400).json({ error: leido.error });
-    }
-    const { cambios } = leido;
-    const id = Number(req.params.id);
-    const yo = req.usuario!;
-    const esPropio = id === yo.id;
-
-    if (esPropio && cambios.rol !== undefined && cambios.rol !== yo.rol) {
-      return res.status(403).json({ error: 'No podés cambiar tu propio rol.' });
-    }
-    if (esPropio && cambios.password !== undefined) {
-      return res
-        .status(403)
-        .json({ error: 'Para tu contraseña usá la opción "Cambiar mi contraseña".' });
-    }
-
-    const usuario = await usuarios.actualizar(id, cambios);
-    if (!usuario) {
-      return res.status(404).json({ error: 'Usuario no encontrado.' });
-    }
-    if (esPropio) {
-      // Se refresca la copia guardada en la sesión.
-      Object.assign(req.sesion!.usuario, {
-        username: usuario.username,
-        nombre: usuario.nombre,
-      });
-    } else {
-      // El usuario modificado tiene que volver a iniciar sesión.
-      destruirSesionesDeUsuario(id);
-    }
-    res.json(usuario);
-  } catch (err) {
-    // El nombre de usuario es único en la base.
-    if ((err as { code?: string }).code === '23505') {
-      return res.status(409).json({ error: 'Ya existe un usuario con ese nombre.' });
-    }
-    next(err);
-  }
-});
+// 040: la lista de usuarios y el cambio de rol son `usuarios` y `cambiarRol` de
+// GraphQL. La edición de contraseña y nombre de usuario ajenos se quitó (research R8,
+// opción B); la contraseña propia sigue en POST /cambiar-contrasena.
 
 /** POST /api/admin/productos — alta de producto. */
 router.post('/productos', async (req, res, next) => {

@@ -13,26 +13,20 @@ export interface ProductoMasVendido {
   unidades: Numerico;
 }
 
-export interface VentaPorVariedad {
-  variedad: string | null;
-  nombre: string;
-  unidades: Numerico;
-  total: Numerico;
-}
-
 /**
  * Servicio de reportes.
  *
  * -----------------------------------------------------------------------------
  * FALLA — Inyección SQL (OWASP A03:2021)
  * -----------------------------------------------------------------------------
- * El reporte de ventas por origen concatena el origen recibido en la consulta.
- * Es el punto ideal para observar un UNION: el atacante puede elegir qué
- * columnas devuelve la consulta y terminar leyendo tablas que la app
+ * El reporte de ventas por origen concatenaba el origen recibido en la consulta.
+ * Era el punto ideal para observar un UNION: el atacante podía elegir qué
+ * columnas devolvía la consulta y terminar leyendo tablas que la app
  * nunca debería exponer (por ejemplo, la tabla de usuarios).
  *
- * Corrección: parametrizar la consulta y validar el origen contra una lista
- * blanca (Brasil / Colombia / Etiopía).
+ * Corrección: consultas parametrizadas. Desde 040 el reporte es
+ * `ventasPorOrigen` (GraphQL `reportePorOrigen`): sólo recibe fechas, validadas
+ * con Zod en el resolver; la ruta REST y `ventasPorVariedad` se quitaron.
  * -----------------------------------------------------------------------------
  */
 
@@ -71,26 +65,6 @@ export async function masVendido(): Promise<ProductoMasVendido | null> {
       LIMIT 1`
   );
   return rows[0] || null;
-}
-
-const VARIEDADES_VALIDAS = new Set(['Brasil', 'Colombia', 'Etiopía']);
-
-/** Ventas por origen (variedad). */
-export async function ventasPorVariedad(variedad: string): Promise<VentaPorVariedad[]> {
-  if (!VARIEDADES_VALIDAS.has(variedad)) {
-    return [];
-  }
-
-  const sql = `
-    SELECT pr.variedad, pr.nombre, SUM(pi.cantidad) AS unidades,
-           SUM(pi.cantidad * pi.precio_unitario) AS total
-      FROM pedido_items pi
-      JOIN productos pr ON pr.id = pi.producto_id
-     GROUP BY pr.variedad, pr.nombre
-    HAVING pr.variedad = $1`;
-
-  const { rows } = await db.query<VentaPorVariedad>(sql, [variedad]);
-  return rows;
 }
 
 /** Ticket promedio por pedido. */
