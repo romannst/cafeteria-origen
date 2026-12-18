@@ -510,10 +510,12 @@ const CONTROLES: Control[] = [
     id: 'CMD-02',
     categoria: 'Inyección de comandos',
     titulo: 'El comando se ejecuta sin shell y con argumentos separados',
-    detalle: 'Usar spawn("ping", ["-c", "3", host], { shell: false }).',
+    detalle:
+      'La mutación probarConexion usa spawn("ping", ["-c", "1", host], { shell: false, stdio: "ignore" }) ' +
+      'en src/services/conexion.service.ts: comando fijo, argumentos en un array y sin shell.',
     tipo: 'presente',
-    archivos: ['src/routes/admin.routes.ts'],
-    patron: /spawn\s*\(|execFile\s*\(/,
+    archivos: ['src/services/conexion.service.ts'],
+    patron: /(?:spawn|execFile)\s*\(\s*['"]ping['"]\s*,\s*\[[^\]]*\]\s*,\s*\{[^}]*\bshell\s*:\s*false\b/,
     critico: true,
   },
   {
@@ -521,9 +523,10 @@ const CONTROLES: Control[] = [
     categoria: 'Inyección de comandos',
     titulo: 'El host se valida contra una lista blanca',
     detalle:
-      'Sólo se permite consultar a los servidores de proveedor conocidos: el resto se rechaza.',
+      'Sólo se permite consultar a los servidores de proveedor conocidos: el resto se rechaza. ' +
+      'La lista vive en src/graphql/validacion-admin.ts (validarHost) y el servicio la vuelve a comprobar.',
     tipo: 'presente',
-    archivos: ['src/routes/admin.routes.ts'],
+    archivos: ['src/graphql/validacion-admin.ts'],
     patron: /whitelist|lista blanca|permitidos|HOSTS|validos/i,
     critico: true,
   },

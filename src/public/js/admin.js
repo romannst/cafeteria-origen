@@ -14,6 +14,23 @@
     ' login(usuario: $usuario, contrasena: $contrasena) { id usuario rol } }';
   var OP_LOGOUT = 'mutation Logout { logout }';
   var OP_YO = 'query Yo { yo { id usuario rol } }';
+
+  // Operaciones de administración (040). Todas exigen rol admin en el servidor.
+  var OP_RESUMEN =
+    'query ResumenVentas { resumenVentas { facturacion pedidos ticketPromedio' +
+    ' masVendido { nombre unidades } unidadesPorTipo { tipo unidades } } }';
+  var OP_USUARIOS = 'query Usuarios { usuarios { id usuario nombre rol } }';
+  var OP_CAMBIAR_ROL =
+    'mutation CambiarRol($usuarioId: ID!, $rol: Rol!) {' +
+    ' cambiarRol(usuarioId: $usuarioId, rol: $rol) { id rol } }';
+  var OP_REPORTE_ORIGEN =
+    'query ReportePorOrigen($desde: String, $hasta: String) {' +
+    ' reportePorOrigen(desde: $desde, hasta: $hasta) {' +
+    ' origen unidades facturado productos { nombre unidades total } } }';
+  var OP_PROBAR_CONEXION = 'mutation ProbarConexion($host: String!) { probarConexion(host: $host) }';
+
+  // El enum TipoProducto se muestra con el nombre de siempre del panel.
+  var TIPO_A_TEXTO = { EXPRESO: 'espresso', FILTRADO: 'filtrado', PASTELERIA: 'pasteleria' };
   var productosCache = {};
 
   function $(sel) { return document.querySelector(sel); }
@@ -176,29 +193,27 @@
   }
 
   /* ---------------------------------------------------------------- resumen */
-  function cargarResumen() {
-    api('/reportes/facturacion').then(function (f) {
-      api('/reportes/mas-vendido').then(function (m) {
-        api('/reportes/cantidad-vendida').then(function (c) {
-          var mas = m.data.producto;
-          var kpis = [
-            { label: 'Facturación total', value: money(f.data.facturado) },
-            { label: 'Pedidos registrados', value: f.data.pedidos },
-            {
-              label: 'Producto más vendido',
-              value: mas ? mas.nombre : '—',
-            },
-            {
-              label: 'Unidades por tipo',
-              value: Object.keys(c.data.cantidadVendida || {})
-                .map(function (k) { return k + ': ' + c.data.cantidadVendida[k]; })
-                .join(' · ') || '—',
-            },
-          ];
+  function kpisConError(contenedor, error) {
+    renderKpis(contenedor, [{ label: 'No se pudo cargar', value: error.message }]);
+  }
 
-          renderKpis($('#kpis'), kpis);
-        });
-      });
+  function cargarResumen() {
+    window.consultar(OP_RESUMEN).then(function (datos) {
+      var r = datos.resumenVentas;
+      var kpis = [
+        { label: 'Facturación total', value: money(r.facturacion) },
+        { label: 'Pedidos registrados', value: r.pedidos },
+        { label: 'Producto más vendido', value: r.masVendido ? r.masVendido.nombre : '—' },
+        {
+          label: 'Unidades por tipo',
+          value: r.unidadesPorTipo
+            .map(function (u) { return (TIPO_A_TEXTO[u.tipo] || u.tipo) + ': ' + u.unidades; })
+            .join(' · ') || '—',
+        },
+      ];
+      renderKpis($('#kpis'), kpis);
+    }, function (error) {
+      kpisConError($('#kpis'), error);
     });
   }
 
@@ -351,70 +366,86 @@
 
   /* -------------------------------------------------------------- reportes */
   function cargarReportes() {
-    api('/reportes/facturacion').then(function (f) {
-      api('/reportes/ticket-promedio').then(function (t) {
-        api('/reportes/mas-vendido').then(function (m) {
-          var mas = m.data.producto;
-          var kpis = [
-            { label: 'Facturación', value: money(f.data.facturado) },
-            { label: 'Pedidos', value: f.data.pedidos },
-            { label: 'Ticket promedio', value: money(t.data.promedio) },
-            { label: 'Más vendido', value: mas ? mas.nombre + ' (' + mas.unidades + ')' : '—' },
-          ];
-          renderKpis($('#kpis-reportes'), kpis);
-        });
-      });
+    window.consultar(OP_RESUMEN).then(function (datos) {
+      var r = datos.resumenVentas;
+      var mas = r.masVendido;
+      var kpis = [
+        { label: 'Facturación', value: money(r.facturacion) },
+        { label: 'Pedidos', value: r.pedidos },
+        { label: 'Ticket promedio', value: money(r.ticketPromedio) },
+        { label: 'Más vendido', value: mas ? mas.nombre + ' (' + mas.unidades + ')' : '—' },
+      ];
+      renderKpis($('#kpis-reportes'), kpis);
+    }, function (error) {
+      kpisConError($('#kpis-reportes'), error);
     });
   }
 
+  // Una fila por origen (total) y debajo su detalle por producto. Las fechas
+  // viajan sólo en `variables`; un campo vacío se manda como null.
   function consultarVentas() {
     var caja = $('#reporte-feedback');
-    var variedad = $('#reporte-variedad').value;
+    var variables = {
+      desde: $('#reporte-desde').value || null,
+      hasta: $('#reporte-hasta').value || null,
+    };
 
-    api('/reportes/ventas-por-variedad?variedad=' + encodeURIComponent(variedad)).then(function (resp) {
-      if (!resp.ok) {
-        feedback(caja, 'Error: ' + (resp.data.error || 'desconocido'), false);
-        $('#tabla-ventas').replaceChildren();
-        return;
-      }
-      var ventas = resp.data.ventas || [];
+    window.consultar(OP_REPORTE_ORIGEN, variables).then(function (datos) {
       var columnas = [
         { titulo: 'Origen' }, { titulo: 'Producto' },
         { titulo: 'Unidades', clase: 'num' }, { titulo: 'Total', clase: 'num' },
       ];
-      llenarTabla($('#tabla-ventas'), columnas, ventas.map(function (v) {
-        return [v.variedad, v.nombre, v.unidades, money(v.total)];
-      }));
+      var filas = [];
+      datos.reportePorOrigen.forEach(function (o) {
+        filas.push([crearEl('strong', null, o.origen), 'Total del origen', o.unidades, money(o.facturado)]);
+        o.productos.forEach(function (p) {
+          filas.push(['', p.nombre, p.unidades, money(p.total)]);
+        });
+      });
+      llenarTabla($('#tabla-ventas'), columnas, filas);
       feedback(caja, 'Consulta realizada.', true);
+    }, function (error) {
+      feedback(caja, error.message, false);
+      $('#tabla-ventas').replaceChildren();
     });
   }
 
   /* -------------------------------------------------------------- usuarios */
+  // El rol llega como enum (ADMIN, MOZO…) y se muestra en minúscula, como antes.
+  // Todo se inserta con textContent (crearEl/llenarTabla): un nombre con
+  // etiquetas HTML se ve como texto.
   function cargarUsuarios() {
-    api('/admin/usuarios').then(function (resp) {
-      var usuarios = resp.data.usuarios || [];
-      var columnas = [
-        { titulo: '#' }, { titulo: 'Usuario' }, { titulo: 'Nombre' }, { titulo: 'Rol' }, { titulo: 'Acciones' },
-      ];
-      llenarTabla($('#tabla-usuarios'), columnas, usuarios.map(function (u) {
+    var columnas = [
+      { titulo: '#' }, { titulo: 'Usuario' }, { titulo: 'Nombre' }, { titulo: 'Rol' }, { titulo: 'Acciones' },
+    ];
+    window.consultar(OP_USUARIOS).then(function (datos) {
+      llenarTabla($('#tabla-usuarios'), columnas, datos.usuarios.map(function (u) {
+        var rol = u.rol.toLowerCase();
         return [
           u.id,
-          u.username,
+          u.usuario,
           u.nombre,
-          crearEl('span', 'badge' + (u.rol === 'admin' ? ' badge-admin' : ''), u.rol),
-          crearSelect('sel-rol', 'data-usuario', u.id, ['cliente', 'mozo', 'barista', 'admin'], u.rol),
+          crearEl('span', 'badge' + (rol === 'admin' ? ' badge-admin' : ''), rol),
+          crearSelect('sel-rol', 'data-usuario', u.id, ['cliente', 'mozo', 'barista', 'admin'], rol),
         ];
       }));
+    }, function (error) {
+      $('#tabla-usuarios').replaceChildren(crearEl('caption', 'empty', error.message));
     });
   }
 
   function cambiarRol(evento) {
     var select = evento.target.closest('.sel-rol');
     if (!select) return;
-    var id = select.getAttribute('data-usuario');
+    var variables = {
+      usuarioId: select.getAttribute('data-usuario'),
+      rol: select.value.toUpperCase(),
+    };
 
-    putJSON('/admin/usuarios/' + id, { rol: select.value }).then(function (resp) {
-      if (!resp.ok) alert('No se pudo actualizar: ' + (resp.data.error || 'error'));
+    window.consultar(OP_CAMBIAR_ROL, variables).then(function () {
+      cargarUsuarios();
+    }, function (error) {
+      alert('No se pudo actualizar: ' + error.message);
       cargarUsuarios();
     });
   }
@@ -442,15 +473,11 @@
     var salida = $('#salida-conexion');
     salida.textContent = 'Probando…';
 
-    postJSON('/admin/probar-conexion', { host: $('#conexion-host').value }).then(function (resp) {
-      if (!resp.ok) {
-        salida.textContent = 'Error: ' + (resp.data.error || 'desconocido');
-        return;
-      }
-      salida.textContent =
-        '$ ' + resp.data.comando + '\n\n' +
-        (resp.data.salida || '') +
-        (resp.data.error ? '\n[stderr]\n' + resp.data.error : '');
+    // Sólo sí o no: el servidor ya no devuelve la salida del comando (CA-29).
+    window.consultar(OP_PROBAR_CONEXION, { host: $('#conexion-host').value }).then(function (datos) {
+      salida.textContent = datos.probarConexion ? 'Hay conexión' : 'Sin conexión';
+    }, function (error) {
+      salida.textContent = 'Error: ' + error.message;
     });
   }
 
@@ -495,7 +522,7 @@
     $('#btn-limpiar-producto').addEventListener('click', limpiarFormularioProducto);
     $('#form-upload').addEventListener('submit', subirArchivo);
     $('#form-password').addEventListener('submit', cambiarPassword);
-    $('#btn-reporte-variedad').addEventListener('click', consultarVentas);
+    $('#btn-reporte-origen').addEventListener('click', consultarVentas);
     $('#tabla-usuarios').addEventListener('change', cambiarRol);
     $('#form-conexion').addEventListener('submit', probarConexion);
     $('#btn-diagnostico').addEventListener('click', verDiagnostico);

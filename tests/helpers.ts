@@ -107,6 +107,15 @@ export const MUTACION_LOGIN =
 export const MUTACION_LOGOUT = 'mutation Logout { logout }';
 export const CONSULTA_YO = 'query Yo { yo { id usuario rol } }';
 
+// 040: operaciones de administración que reemplazan a /api/admin/usuarios y /api/reportes/*.
+export const CONSULTA_USUARIOS = 'query Usuarios { usuarios { id usuario nombre rol } }';
+export const MUTACION_CAMBIAR_ROL =
+  'mutation CambiarRol($usuarioId: ID!, $rol: Rol!) { cambiarRol(usuarioId: $usuarioId, rol: $rol) { id rol } }';
+export const CONSULTA_RESUMEN =
+  'query ResumenVentas { resumenVentas { facturacion pedidos ticketPromedio masVendido { productoId nombre unidades } unidadesPorTipo { tipo unidades } } }';
+export const CONSULTA_REPORTE_ORIGEN =
+  'query ReportePorOrigen($desde: String, $hasta: String) { reportePorOrigen(desde: $desde, hasta: $hasta) { origen unidades facturado productos { nombre unidades total } } }';
+
 /** Código de error de GraphQL -> estado HTTP equivalente en el TP4 (tabla de la consigna). */
 const ESTADO_REST: Record<string, number> = {
   BAD_USER_INPUT: 400,

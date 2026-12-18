@@ -38,3 +38,51 @@
 
 ## Nota metodológica (honesta)
 Se exploró el comportamiento real de Apollo antes de formalizar specs y tests, y los estados rojo y verde de cada ciclo se verificaron en copias de prueba. Al commitear los ciclos en el orden spec, rojo, verde se reproduce la trazabilidad pedida.
+
+---
+
+# Administración (Nicolás Castellini)
+
+## Cómo se usó el agente en la 040
+- **specify, clarify, plan y tasks:** el agente redactó `spec.md`, `research.md`, `plan.md` y `tasks.md` de `specs/040-administracion` a partir de la consigna. En clarify planteó tres preguntas y las respuestas las decidió el equipo: el panel no pierde información (el usuario suma su nombre y el reporte por origen trae el detalle por producto); la prueba de conexión deja de mostrar la salida de `ping` como cambio intencional; y se mantienen las decisiones por defecto (propio rol siempre rechazado, orígenes y tipos siempre presentes con 0, empate por menor id, fechas en hora de Argentina).
+- **Decisiones del equipo en plan y tasks:**
+  - El orden de los códigos de error: `UNAUTHENTICATED` → `FORBIDDEN` → `BAD_USER_INPUT` → `FORBIDDEN` (propio rol) → `NOT_FOUND`.
+  - Quitar las rutas REST de administración, con un inventario de los tests heredados antes de borrarlas (research R8).
+  - Quitar sin reemplazo la edición de contraseña y nombre de usuario ajenos (R8, opción B).
+  - El orden de los commits: rojo y verde por historia, y la parte de quitar REST al final, después del panel.
+- **implement:** el agente escribió los tests en rojo, el código en verde y la documentación, tarea por tarea. Trabajamos en modo manual: cada edición y cada comando se aprobaban uno por uno; solo el comienzo de la primera sesión de implementación arrancó en modo automático y se pasó a manual enseguida. Los tests heredados con base se corrieron siempre dentro de Docker.
+
+## Entrada 040-1 · No renumerar los CA de una spec ya escrita
+- **Qué se pidió:** ordenar los criterios de aceptación de `spec.md` después de la review de Román en el PR #13.
+- **Qué devolvió el agente:** un script que renumeraba todos los CA.
+- **Qué estaba mal:** los tests de las ramas `feat` ya citan los CA por número en su nombre (por ejemplo `'CA-7: un usuarioId que no es entero positivo…'`). Renumerar rompía la relación entre spec y tests.
+- **Cómo se detectó:** en la revisión del cambio, antes de aplicarlo.
+- **Corrección:** se rechazó el script. En `fc18cd1` el bloque de CA-31 se movió de lugar conservando su número, y el criterio nuevo se agregó al final como CA-32. Desde entonces las specs se editan a mano, sin scripts.
+
+## Entrada 040-2 · SQLI-01: una interpolación que vio `check:security` y no los tests
+- **Qué se pidió:** el verde de ventas por origen (fase 6), con las fechas como parámetros del SQL.
+- **Qué devolvió el agente:** un SQL con `$1`, `$2` y `$3`, pero con la zona horaria interpolada como `${ZONA_CAFETERIA}` (commit `3fb4821`).
+- **Qué estaba mal:** era una constante y no una entrada del usuario, así que no había inyección explotable. Pero el control SQLI-01 exige que ningún SQL tenga `${...}`, y los tests no lo pueden detectar porque el reporte funcionaba bien.
+- **Cómo se detectó:** al cerrar la fase 6 no corrimos `check:security`. Apareció recién en la fase 8, unas horas después, con SQLI-01 en ✘.
+- **Corrección:** la zona se escribió como literal en el texto SQL (`881ffd1`) y SQLI-01 volvió a ✔.
+
+## Entrada 040-3 · El contenedor corría copias viejas de los tests
+- **Qué se pidió:** migrar a GraphQL los tests heredados (T066) y correrlos en Docker.
+- **Qué pasó:** tres tests fallaron con `codigo is not defined` y `postGraphQL is not defined`, y el test nuevo de 404 ni siquiera se ejecutaba, aunque `npm run typecheck` pasaba.
+- **Cómo se detectó:** el agente comparó el `md5sum` de los archivos en el host y en el contenedor, y no coincidían. Los archivos del contenedor tenían otro inodo y una fecha anterior a la edición, aunque `./tests` está montada.
+- **Corrección:** `docker compose restart app`, después de lo cual los md5 coincidieron y solo falló el test de 404, que era el rojo esperado. Quedó como nota en el README: después de cambiar código del servidor o tests, reiniciar `app` antes de correr nada en el contenedor.
+
+## Entrada 040-4 · Inventario de los tests heredados antes de borrar REST
+- **Qué se pidió:** antes de borrar `GET/PUT /api/admin/usuarios` y `/api/reportes/*`, armar el inventario de los tests heredados que las usaban: cuáles se migran a GraphQL y cuáles se eliminan (`evidencia/administracion/migracion-rest.md`).
+- **Qué se encontró al revisarlo contra el código:**
+  - La tarea decía "todos los de `reportes.test.ts`", pero los bloques 040 (CA-10, CA-11, CA-15, CA-18) llaman directo al servicio y 'Sitio web' usa `/`, `/admin.html` y `/api/salud`. No se migran, y quedó anotado en el inventario.
+  - `/api/reportes` tenía **cinco** rutas, no cuatro (faltaba `ticket-promedio`). El test de 404 terminó cubriendo las siete rutas que se borraron, no las tres que pedía la tarea.
+  - Para justificar la eliminación de `{ password: 'corta' }` → 400, se verificó que el largo mínimo sigue probado en `POST /api/admin/cambiar-contrasena` ('cambiar la contraseña exige la actual y cierra las otras sesiones').
+  - `leerCambiosUsuario` quedó sin uso y sin tests propios, así que se borró `src/validacion-usuario.ts` sin sumar casos a la tabla de eliminados.
+- **Resultado:** siete casos eliminados, cada uno con su justificación (opción B), y el resto migrado uno por uno. Antes de borrar el código se confirmó el rojo: solo fallaba el 404.
+
+## Revisado o corregido a mano
+- **Informe de seguridad:** los nombres de tests citados estaban abreviados (`'el admin no recibe hashes…'`, `'…un segundo comando encadenado'`) o sin el sufijo `(CA-21, CA-22)`. Se buscaron con `grep` y se pusieron tal cual.
+- **Fase de SQLI-01:** se corrigió con `git log` en qué fase entró `${ZONA_CAFETERIA}`; fue la 6, no la 7.
+- **README:** antes de reemplazar la fila de `/api/auth/*` se verificó en `src/app.ts` que esas rutas ya no estaban montadas.
+- **Commits:** el `git add` de los dos archivos borrados con `git rm` falló porque git no acepta nombrar un archivo que ya no existe. No se commiteó nada hasta corregir el comando.

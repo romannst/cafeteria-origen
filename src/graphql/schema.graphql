@@ -41,8 +41,42 @@ type Pedido {
 }
 
 type Resena { id: ID!  autor: String!  texto: String!  puntaje: Int!  creadaEn: String! }
-type Usuario { id: ID!  usuario: String!  rol: Rol! }
-type ReporteOrigen { origen: String!  unidades: Int!  facturado: Int! }
+type Usuario { id: ID!  usuario: String!  nombre: String!  rol: Rol! }
+
+type ReporteOrigen {
+  origen: String!          # "Brasil" | "Colombia" | "Etiopía", siempre los tres
+  unidades: Int!
+  facturado: Int!          # pesos enteros, precio al que se vendió
+  productos: [VentaProductoOrigen!]!   # detalle por producto
+}
+
+"Una fila del detalle por producto de un origen, dentro del período pedido."
+type VentaProductoOrigen {
+  nombre: String!
+  unidades: Int!
+  total: Int!              # pesos enteros
+}
+
+"Producto más vendido del resumen. No es un `Producto`: no lleva precio actual."
+type ProductoMasVendido {
+  productoId: ID!
+  nombre: String!
+  unidades: Int!
+}
+
+type UnidadesPorTipo {
+  tipo: TipoProducto!
+  unidades: Int!
+}
+
+"Indicadores del panel de administración."
+type ResumenVentas {
+  facturacion: Int!                    # suma de los totales de los pedidos
+  pedidos: Int!                        # cantidad de pedidos
+  ticketPromedio: Int!                 # facturacion / pedidos, redondeado; 0 sin pedidos
+  masVendido: ProductoMasVendido       # null si no hay ventas
+  unidadesPorTipo: [UnidadesPorTipo!]! # siempre EXPRESO, FILTRADO, PASTELERIA
+}
 
 input FiltroProductos { tipo: TipoProducto  origen: String  texto: String  precioMax: Int }
 input ItemPedidoInput { productoId: ID!  cantidad: Int! }
@@ -56,6 +90,7 @@ type Query {
   resenas: [Resena!]!
   reportePorOrigen(desde: String, hasta: String): [ReporteOrigen!]! # ADMIN
   usuarios: [Usuario!]!                                            # ADMIN
+  resumenVentas: ResumenVentas!                                    # ADMIN
   yo: Usuario
 }
 
