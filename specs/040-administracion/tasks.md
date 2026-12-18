@@ -248,16 +248,16 @@ contraseña propia).
 
 ## Phase 10: Polish, documentación y verificación
 
-- [ ] T070 [P] `README.md`: las cinco operaciones de administración, los campos y tipos nuevos (`Usuario.nombre`, `ReporteOrigen.productos`, `VentaProductoOrigen`, `ProductoMasVendido`, `UnidadesPorTipo`, `ResumenVentas`, `Query.resumenVentas`) como agregados al esquema de referencia, el cambio intencional de la prueba de conexión y las rutas REST quitadas (`/api/admin/usuarios`, `/api/admin/probar-conexion`, `/api/reportes/*`)
-- [ ] T071 [P] `informe/SEGURIDAD-GRAPHQL.md`: controles de 040 (autorización en cada resolver, propio rol, cierre de sesiones, lista blanca + `shell:false` + `stdio:'ignore'`, SQL parametrizado del reporte, `Usuario` sin contraseña) con el test que prueba cada uno, la salida de `ping` como cambio intencional, la migración de los tests heredados, y que la superficie de ataque se reduce al quitar `PUT /api/admin/usuarios/:id`: ya no hay una ruta que acepte un objeto de cambios arbitrario (asignación masiva) ni que permita a un admin fijar la contraseña o el nombre de usuario de otra cuenta (research R8, opción B)
-- [ ] T072 [P] `informe/USO-DE-IA.md`: registrar el uso del agente en 040 (specify, clarify, plan, tasks, implement), las decisiones del equipo en clarify y en tasks (códigos de error, quitar REST, orden de commits, quitar la edición de contraseña y nombre de usuario ajenos) y lo que se revisó o corrigió a mano
-- [ ] T073 Commit `docs: 040 administración`
-- [ ] T074 Verificar que cada CA-1..CA-32 tiene al menos un test cuyo nombre empieza con su CA (`CA-26..CA-30` cubiertos por T056 y T062)
-- [ ] T075 `npm run typecheck`
-- [ ] T076 `npm test`
-- [ ] T077 `npm run test:seguridad` (con la base levantada)
-- [ ] T078 `npm run check:security` (sin ✘ críticos)
-- [ ] T079 `npm run test:legacy` (con base) y guardar las salidas de T075–T079 en `evidencia/administracion/`
+- [x] T070 [P] `README.md`: las cinco operaciones de administración, los campos y tipos nuevos (`Usuario.nombre`, `ReporteOrigen.productos`, `VentaProductoOrigen`, `ProductoMasVendido`, `UnidadesPorTipo`, `ResumenVentas`, `Query.resumenVentas`) como agregados al esquema de referencia, el cambio intencional de la prueba de conexión y las rutas REST quitadas (`/api/admin/usuarios`, `/api/admin/probar-conexion`, `/api/reportes/*`)
+- [x] T071 [P] `informe/SEGURIDAD-GRAPHQL.md`: controles de 040 (autorización en cada resolver, propio rol, cierre de sesiones, lista blanca + `shell:false` + `stdio:'ignore'`, SQL parametrizado del reporte, `Usuario` sin contraseña) con el test que prueba cada uno, la salida de `ping` como cambio intencional, la migración de los tests heredados, y que la superficie de ataque se reduce al quitar `PUT /api/admin/usuarios/:id`: ya no hay una ruta que acepte un objeto de cambios arbitrario (asignación masiva) ni que permita a un admin fijar la contraseña o el nombre de usuario de otra cuenta (research R8, opción B)
+- [x] T072 [P] `informe/USO-DE-IA.md`: registrar el uso del agente en 040 (specify, clarify, plan, tasks, implement), las decisiones del equipo en clarify y en tasks (códigos de error, quitar REST, orden de commits, quitar la edición de contraseña y nombre de usuario ajenos) y lo que se revisó o corrigió a mano
+- [x] T073 Commit `docs: 040 administración`
+- [x] T074 Verificar que cada CA-1..CA-32 tiene al menos un test cuyo nombre empieza con su CA (`CA-26..CA-30` cubiertos por T056 y T062). **Resultado: los 32 tienen al menos uno** en los archivos de test que tocó la 040 (títulos de `it`/`test`/`describe`, incluidos `it.each<…>` y rangos como `CA-26..CA-29`)
+- [x] T075 `npm run typecheck`
+- [x] T076 `npm test`
+- [x] T077 `npm run test:seguridad` (con la base levantada)
+- [x] T078 `npm run check:security` (sin ✘ críticos)
+- [x] T079 `npm run test:legacy` (con base) y guardar las salidas de T075–T079 en `evidencia/administracion/`. **Resultado:** typecheck sin errores; `npm test` 203/203; `npx vitest run` 244/244; en Docker después de `docker compose restart app`: `test:legacy` 35/35, `test:seguridad` 41/41 (Vitest) + 30/30 (heredados), `check:security` 44/44 sin ✘. Salidas en `evidencia/administracion/verificacion-*.txt`
 
 ---
 

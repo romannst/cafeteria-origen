@@ -1,0 +1,19 @@
+
+> cafeteria-origen@1.0.0 test
+> vitest run --passWithNoTests tests/unit tests/resolvers tests/integration
+
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.mts:8:36). Use `import.meta.dirname` instead
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v5.1.2 cafeteria-origen
+
+
+ Test Files  15 passed (15)
+      Tests  203 passed (203)
+   Start at  19:58:00
+   Duration  3.64s (import 56%, tests 25%, transform 18%, worker 1%)
+
+    Isolate  15 workers spawned · ~119ms startup each (spawn + environment, per file)
+             at least ~475ms faster with isolate: false — reuses workers across files instead of one per file
+
