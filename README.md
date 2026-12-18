@@ -211,7 +211,7 @@ cafeteria-origen/
 | GET | `/api/pedidos/:id` | Pedido con sus items |
 | PATCH | `/api/pedidos/:id/estado` | Cambiar estado |
 | GET | `/api/comentarios` · POST `/api/comentarios` | Reseñas |
-| POST | `/api/auth/login` · `/api/auth/logout` · GET `/api/auth/yo` | Sesión |
+| POST | `/graphql`: `mutation login(usuario, contrasena)` · `mutation logout` · `query yo` | Sesión |
 | — | `/api/admin/*` | Panel (productos, subida de archivos, cambiar mi contraseña) |
 | GET | `/api/_diagnostico` | Diagnóstico del servidor |
 
