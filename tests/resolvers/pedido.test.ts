@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { ApolloServer } from "@apollo/server";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { crearResolversPedido } from "../../src/graphql/resolvers/pedido.resolver";
+
 
 const typeDefs = readFileSync(
   resolve(process.cwd(), "src/graphql/schema.graphql"),
@@ -50,22 +52,11 @@ describe("Resolvers de pedidos (F4, F5)", () => {
     vi.clearAllMocks();
   });
 
-  function crearServer(nodeEnv = "test") {
+   function crearServer(nodeEnv = "test") {
     process.env.NODE_ENV = nodeEnv;
     return new ApolloServer({
       typeDefs,
-      resolvers: {
-        Query: {
-          pedido: async (_parent: unknown, args: { id: string }) =>
-            pedidosServiceMock.obtenerPedidoPorId(args.id),
-        },
-        Mutation: {
-          crearPedido: async (
-            _parent: unknown,
-            args: { input: { mesaId?: number | null; items: Array<{ productoId: string; cantidad: number }> } }
-          ) => pedidosServiceMock.crearPedido(args.input),
-        },
-      },
+      resolvers: crearResolversPedido(pedidosServiceMock),
     });
   }
 
