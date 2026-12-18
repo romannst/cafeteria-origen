@@ -66,6 +66,24 @@
     });
   }
 
+  function graphql(query, variables) {
+    return fetch('/graphql', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: query, variables: variables || {} }),
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (json) {
+        if (!res.ok || (json.errors && json.errors.length > 0)) {
+          var primerError = json.errors && json.errors[0];
+          var err = new Error((primerError && primerError.message) || ('Error HTTP ' + res.status));
+          err.code = (primerError && primerError.extensions && primerError.extensions.code) || 'ERROR_GRAPHQL';
+          throw err;
+        }
+        return json.data;
+      });
+    });
+  }
+
   function guardarCarrito() {
     try {
       localStorage.setItem(CARRITO_KEY, JSON.stringify(estado.carrito));
@@ -79,8 +97,6 @@
       return [];
     }
   }
-
-
 
   /* ------------------------------------------------------------- catálogo */
   function urlCatalogo() {
@@ -256,28 +272,125 @@
     feedback.className = 'form-feedback';
     feedback.textContent = 'Enviando…';
 
-    postJSON('/pedidos', {
-      mesa: $('#pedido-mesa').value,
-      cliente: $('#pedido-cliente').value,
-      items: estado.carrito.map(function (item) {
-        return { productoId: item.id, cantidad: item.cantidad };
-      }),
-    }).then(function (resp) {
-      if (!resp.ok) {
-        feedback.className = 'form-feedback is-error';
-        feedback.textContent = 'No pudimos enviar el pedido: ' + (resp.data.error || 'error desconocido');
-        return;
-      }
+    var inputMesa = $('#pedido-mesa');
+    var mesaRaw = inputMesa ? inputMesa.value.trim() : '';
+    var mesaNumero = mesaRaw === '' ? null : Number(mesaRaw);
+    var mesaId = mesaNumero !== null && !Number.isNaN(mesaNumero) ? mesaNumero : null;
+
+    var mutation =
+      'mutation CrearPedido($input: NuevoPedidoInput!) {' +
+      '  crearPedido(input: $input) {' +
+      '    id' +
+      '    estado' +
+      '    total' +
+      '    mesa { numero }' +
+      '  }' +
+      '}';
+
+    graphql(mutation, {
+      input: {
+        mesaId: mesaId,
+        items: estado.carrito.map(function (item) {
+          return {
+            productoId: String(item.id),
+            cantidad: Number(item.cantidad),
+          };
+        }),
+      },
+    }).then(function (data) {
+      var pedido = data.crearPedido;
+      var donde = pedido.mesa ? ('en la mesa ' + pedido.mesa.numero) : 'para retiro en barra';
+
       feedback.className = 'form-feedback is-ok';
-      feedback.textContent = '¡Pedido #' + resp.data.id + ' recibido! Total ' + money(resp.data.total) +
-        '. Te atendemos en la mesa ' + resp.data.mesa + '.';
+      feedback.textContent =
+        '¡Pedido #' + pedido.id + ' recibido (' + pedido.estado + ')! Total ' +
+        money(pedido.total) + '. Te atendemos ' + donde + '.';
+
       estado.carrito = [];
       guardarCarrito();
       renderCarrito();
       $('#form-pedido').reset();
-    }).catch(function () {
+    }).catch(function (err) {
+      // Se conserva el carrito si la mutación falla.
       feedback.className = 'form-feedback is-error';
-      feedback.textContent = 'Error de conexión con el servidor.';
+      feedback.textContent = 'No pudimos enviar el pedido: ' + (err.message || 'error desconocido');
+    });
+  }
+
+  function consultarPedido(idPedido) {
+    var query =
+      'query SeguimientoPedido($id: ID!) {' +
+      '  pedido(id: $id) {' +
+      '    id' +
+      '    estado' +
+      '    total' +
+      '    mesa { numero }' +
+      '    items {' +
+      '      cantidad' +
+      '      subtotal' +
+      '      producto { nombre }' +
+      '    }' +
+      '  }' +
+      '}';
+
+    return graphql(query, { id: String(idPedido) }).then(function (data) {
+      return data.pedido;
+    });
+  }
+
+  function renderSeguimiento(pedido) {
+    var cont = $('#seguimiento-resultado');
+    if (!cont) return;
+
+    var cabecera = crearEl('p', null,
+      'Pedido #' + pedido.id + ' — Estado: ' + pedido.estado +
+      ' — ' + (pedido.mesa ? ('Mesa ' + pedido.mesa.numero) : 'Retiro en barra') +
+      ' — Total: ' + money(pedido.total)
+    );
+
+    var lista = crearEl('ul');
+    (pedido.items || []).forEach(function (item) {
+      var nombre = (item.producto && item.producto.nombre) || 'Producto';
+      var li = crearEl('li', null, nombre + ' × ' + item.cantidad + ' — ' + money(item.subtotal));
+      lista.append(li);
+    });
+
+    cont.replaceChildren(cabecera, lista);
+  }
+
+  function buscarPedido(evento) {
+    evento.preventDefault();
+    var input = $('#seguimiento-id');
+    var feedback = $('#seguimiento-feedback');
+    var idPedido = input ? input.value.trim() : '';
+
+    if (!idPedido) {
+      if (feedback) {
+        feedback.className = 'form-feedback is-error';
+        feedback.textContent = 'Ingresá un número de pedido.';
+      }
+      return;
+    }
+
+    if (feedback) {
+      feedback.className = 'form-feedback';
+      feedback.textContent = 'Buscando…';
+    }
+
+    consultarPedido(idPedido).then(function (pedido) {
+      if (feedback) {
+        feedback.className = 'form-feedback is-ok';
+        feedback.textContent = 'Pedido #' + pedido.id + ' encontrado.';
+      }
+      renderSeguimiento(pedido);
+    }).catch(function (err) {
+      if ($('#seguimiento-resultado')) $('#seguimiento-resultado').replaceChildren();
+      if (feedback) {
+        feedback.className = 'form-feedback is-error';
+        feedback.textContent = err.code === 'NOT_FOUND'
+          ? 'No encontramos un pedido con ese número.'
+          : (err.message || 'No se pudo consultar el pedido.');
+      }
     });
   }
 
@@ -311,7 +424,7 @@
       cont.replaceChildren(...articulos);
     });
   }
-  
+
   function enviarReseña(evento) {
     evento.preventDefault();
     var feedback = $('#resena-feedback');
@@ -379,6 +492,10 @@
     });
 
     $('#form-pedido').addEventListener('submit', enviarPedido);
+    var formSeguimiento = $('#form-seguimiento');
+    if (formSeguimiento) {
+      formSeguimiento.addEventListener('submit', buscarPedido);
+    }
     $('#form-resena').addEventListener('submit', enviarReseña);
 
     // Carga inicial
@@ -401,3 +518,4 @@
     init();
   }
 })();
+
