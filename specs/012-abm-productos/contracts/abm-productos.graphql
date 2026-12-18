@@ -3,7 +3,7 @@
 # Usa TipoProducto y Producto de 010-catalogo-filtros.
 
 input ProductoNuevo {
-  nombre: String!          # 1–80 caracteres, único (se guarda con trim)
+  nombre: String!          # 1–80 caracteres, único sin distinguir mayúsculas (se guarda con trim)
   tipo: TipoProducto!
   descripcion: String      # hasta 300 caracteres; ausente → ""
   origen: String           # Brasil | Colombia | Etiopía. Obligatorio en café, prohibido en pastelería
@@ -14,7 +14,8 @@ input ProductoNuevo {
 }
 
 input CambiosProducto {
-  # Todos opcionales. Ausente = se conserva. null en origen/tamanio/gramosCafe = se borra.
+  # Todos opcionales. Ausente = se conserva. null en origen/tamanio/gramosCafe = se borra;
+  # null en descripcion = queda "". null en nombre, tipo, precios o activo = BAD_USER_INPUT.
   nombre: String
   tipo: TipoProducto
   descripcion: String

@@ -6,10 +6,12 @@
 
 ## Summary
 
-Fuera de desarrollo, los errores de GraphQL dejan de traer "Did you mean …?". Se usa la
-opción `hideSchemaDetailsFromClientErrors` de Apollo y, además, un filtro en `formatError`
-que cubre la coerción de variables (research R2). El modo se decide con una función pura,
-segura por defecto (R3). Se entrega con la batería de tests de seguridad y la reflexión en
+Fuera de desarrollo, los errores de GraphQL dejan de traer "Did you mean …?" y dejan de
+repetir lo que mandó el cliente. Se usa la opción `hideSchemaDetailsFromClientErrors` de
+Apollo y, además, un paso antes de `formatearError` que reemplaza por mensajes fijos en
+castellano los que arma `graphql-js` al leer, validar o convertir variables (research R2). Los
+mensajes propios (`errorGraphQL`, Zod, reglas de límite) se conservan. El modo se decide con
+una función pura, segura por defecto (R3). Se entrega con la batería de tests de seguridad y la reflexión en
 `informe/SEGURIDAD-GRAPHQL.md`.
 
 ## Technical Context
@@ -22,20 +24,22 @@ segura por defecto (R3). Se entrega con la batería de tests de seguridad y la r
 **Storage**: N/A
 
 **Testing**: Vitest (unitarios de las dos funciones; servidor con `executeOperation` con
-`mostrarSugerencias: false` y `true`), Supertest para una prueba por HTTP
+`mostrarDetalles: false` y `true`), Supertest para una prueba por HTTP
 
-**Target Platform**: servidor Linux (Docker Compose). Ojo: `docker-compose.yml` arranca con
-`NODE_ENV=development`, así que ahí las sugerencias se ven; la evidencia del "después" se toma
-con `NODE_ENV=production` (quickstart)
+**Target Platform**: servidor Linux (Docker Compose). `docker-compose.yml` arranca hoy con
+`NODE_ENV=development`, así que ahí los mensajes detallados se ven; la evidencia del "después"
+se toma con `NODE_ENV=production` (quickstart). Pasar Compose a `production` lo decide el grupo
+(spec, Assumptions)
 
 **Project Type**: web-service
 
-**Performance Goals**: N/A (un `replace` sobre el mensaje, solo cuando hay error)
+**Performance Goals**: N/A (un reemplazo del mensaje, solo cuando hay error)
 
 **Constraints**: no cambiar el resto del formato de error; aplicar a todas las
 operaciones (FR-005)
 
-**Scale/Scope**: 2 funciones, 2 líneas de integración, 1 sección de documento
+**Scale/Scope**: 2 funciones, 2 líneas de integración, 1 sección de documento. Cubre
+también los CA de 010 (FR-008) y 011 (CA-13, CA-14) sobre mensajes que no repiten la entrada
 
 **Depende de**: la PR #11 (`crearServidorApollo`, `formatearError`, falla 25; integrados en la
 PR #11) y spec 010 (las
@@ -49,11 +53,11 @@ ese nombre.
 
 | Principio | Cumple | Cómo |
 |---|---|---|
-| I. Tipado estricto | ✅ | `quitarSugerencias(e: GraphQLFormattedError): GraphQLFormattedError` |
-| II. Spec → test rojo → verde | ✅ | 9 CA; CA-1..7 y CA-9 con test `CA-n:`. CA-8 se verifica en la revisión del PR |
+| I. Tipado estricto | ✅ | `mensajeSeguro(formateado: GraphQLFormattedError, error: unknown): GraphQLFormattedError` |
+| II. Spec → test rojo → verde | ✅ | 12 CA; todos con test `CA-n:` salvo CA-8 (el informe), que se verifica en la revisión del PR: es la excepción documentada a "un test por CA" |
 | III. Otra puerta al mismo dominio | ✅ | No toca el dominio |
 | IV. Seguridad sin regresiones | ✅ | Corrige la falla 31 y suma su test a `test:seguridad` (CA-9) |
-| V. Errores con extensions.code | ✅ | Se conserva el `code` (`formatearError` ya lo deja en `BAD_USER_INPUT`); solo cambia el texto |
+| V. Errores con extensions.code | ✅ | Se conserva el `code` (`formatearError` lo deja en `BAD_USER_INPUT`); solo cambia el texto, y solo el de los errores de `graphql-js` |
 
 Re-check después del diseño: sin violaciones. No hace falta Complexity Tracking.
 
@@ -62,16 +66,30 @@ Re-check después del diseño: sin violaciones. No hace falta Complexity Trackin
 ### `src/graphql/sugerencias.ts` (nuevo)
 
 ```ts
-export function ocultarSugerencias(entorno: string | undefined): boolean {
+export const MENSAJE_CONSULTA_INVALIDA = 'La consulta no es válida.';
+export const MENSAJE_DATO_INVALIDO = 'Algún dato enviado no tiene el formato esperado.';
+
+export function ocultarDetalles(entorno: string | undefined): boolean {
   return entorno !== 'development';
 }
 
-const SUGERENCIA = /\s*Did you mean[\s\S]*$/;
-
-export function quitarSugerencias(e: GraphQLFormattedError): GraphQLFormattedError {
-  return SUGERENCIA.test(e.message) ? { ...e, message: e.message.replace(SUGERENCIA, '') } : e;
+/**
+ * Reemplaza los mensajes que arma graphql-js (lectura, validación y coerción de
+ * variables) por uno fijo. Un error propio lleva un `extensions.code` de la
+ * consigna puesto por nosotros en el error original (errorGraphQL, Zod, reglas
+ * de límite de la PR #11) o un `path` (salió de un resolver): ese se conserva.
+ */
+export function mensajeSeguro(formateado: GraphQLFormattedError, error: unknown): GraphQLFormattedError {
+  if (esErrorPropio(formateado, error)) return formateado;
+  const enVariable = /^Variable "\$/.test(formateado.message);
+  return { ...formateado, message: enVariable ? MENSAJE_DATO_INVALIDO : MENSAJE_CONSULTA_INVALIDA };
 }
 ```
+
+`esErrorPropio` mira el error original (el mismo `errorOriginal` de `seguridad.ts`): es propio
+si tiene `path` o si su `extensions.code` original es uno de la consigna. Los errores de
+`graphql-js` no traen código propio: Apollo les pone `GRAPHQL_PARSE_FAILED`,
+`GRAPHQL_VALIDATION_FAILED` o `BAD_USER_INPUT` después (research R2).
 
 ### Integración en `src/graphql/servidor.ts` (archivo existente)
 
@@ -82,16 +100,16 @@ falla 25. Se suma una opción propia, independiente de esa:
 export interface OpcionesServidor {
   produccion?: boolean;
   /** Por defecto: solo con NODE_ENV === 'development'. Los tests lo fuerzan. */
-  mostrarSugerencias?: boolean;
+  mostrarDetalles?: boolean;
   reglas?: ValidationRule[];
 }
 
-const mostrar = opciones.mostrarSugerencias ?? !ocultarSugerencias(process.env.NODE_ENV);
+const mostrar = opciones.mostrarDetalles ?? !ocultarDetalles(process.env.NODE_ENV);
 new ApolloServer<Contexto>({
   ...,
   hideSchemaDetailsFromClientErrors: !mostrar,
   formatError: (formateado, error) =>
-    formatearError(mostrar ? formateado : quitarSugerencias(formateado), error),
+    formatearError(mostrar ? formateado : mensajeSeguro(formateado, error), error),
 });
 ```
 
@@ -103,15 +121,18 @@ No se reutiliza `produccion` porque su valor por defecto es el opuesto: `producc
 
 | Test | Modo | Consulta | Aserción |
 |---|---|---|---|
-| CA-1 | ocultar | `{ productoss { id } }` | hay `errors`; ningún `message` contiene `productos"` ni `Did you mean` |
-| CA-2 | ocultar | `mutation { cambiarRo }` | ningún `message` contiene `cambiarRol` |
-| CA-3 | ocultar | `{ productos { precioo } }` | ningún `message` contiene `"precio"` |
-| CA-4 | ocultar | `tipo: EXPRESSO` literal **y** como variable | ningún `message` contiene `EXPRESO"` |
-| CA-5 | ocultar | `productos(filtro: { precioMaximo: 1 })` | ningún `message` contiene `precioMax"` |
-| CA-6 | ocultar | las anteriores | `errors[0].message` contiene el nombre mal escrito; `extensions.code` es `BAD_USER_INPUT`; el HTTP es el de Apollo (400 en validación, 200 en coerción de variables) |
+| CA-1 | ocultar | `{ productoss { id } }` | hay `errors`; ningún `message` contiene `productos` ni `Did you mean` |
+| CA-2 | ocultar | `mutation { cambiarRo }` | ningún `message` contiene `cambiarRo` |
+| CA-3 | ocultar | `{ productos { precioo } }` | ningún `message` contiene `precio` |
+| CA-4 | ocultar | `tipo: EXPRESSO` literal **y** como variable | ningún `message` contiene `EXPRES` |
+| CA-5 | ocultar | `productos(filtro: { precioMaximo: 1 })` | ningún `message` contiene `precioMax` |
+| CA-6 | ocultar | las anteriores | `message` es `MENSAJE_CONSULTA_INVALIDA` (o `MENSAJE_DATO_INVALIDO` en variables); `extensions.code` es `BAD_USER_INPUT`; el HTTP es el de Apollo (400 en validación, 200 en coerción de variables) |
 | CA-7 | mostrar | `{ productoss { id } }` | el `message` contiene `Did you mean "productos"` |
-| Edge | ocultar | dos errores en la misma consulta | ninguno sugiere |
-| Edge | — | `ocultarSugerencias(undefined/'test'/'staging')` | `true` |
+| CA-10 | ocultar | `$f` con `precioMax: 3.5` y con `"<script>x</script>"` | `message` es `MENSAJE_DATO_INVALIDO`; no contiene `3.5` ni `<script>` |
+| CA-11 | ocultar | `tipo: "<b>X</b>"` en variable y `tipo: X` literal | mensaje fijo; no contiene `<b>X</b>` ni `X` sola como valor |
+| CA-12 | ocultar | `texto` de 101 caracteres (Zod), `producto(id: "999")` sin error, consulta de profundidad 7 | el mensaje propio en castellano y su código se conservan |
+| Edge | ocultar | dos errores en la misma consulta; sintaxis rota (`{ productos {`) | todos con mensaje fijo |
+| Edge | — | `ocultarDetalles(undefined/'test'/'staging')` | `true` |
 | CA-9 | — | `test:seguridad` | incluye `tests/seguridad/falla-31-sugerencias.test.ts` |
 
 CA-7 es el control del test: prueba que la consulta *sí* produciría la sugerencia, así los CA
@@ -122,7 +143,8 @@ de producción no pasan por casualidad.
 | Riesgo | Mitigación |
 |---|---|
 | La versión de Apollo no trae la opción | El filtro de `formatError` alcanza solo; los tests no dependen de la opción |
-| Un cambio de texto en `graphql-js` ("Did you mean" con otra forma) | Las aserciones buscan los **nombres reales**, no la frase, así que el test falla si se filtra algo |
+| Un cambio de texto en `graphql-js` ("Did you mean" con otra forma) | El mensaje se reemplaza entero, no se recorta; las aserciones buscan los **nombres reales** y los valores enviados |
+| Reemplazar por error un mensaje propio (pierde el texto en castellano de Zod o de un límite) | CA-12 prueba un error de cada origen propio; `esErrorPropio` mira el error original |
 | Otro integrante reemplaza `formatError` y pierde el paso | CA-9: el test está en la batería de seguridad (`npm run test:seguridad`), que se corre antes de cada PR |
 | Sin la falla 25 corregida, la introspección revela todo igual | Fuera de alcance (falla 25); se menciona en la reflexión |
 
@@ -147,11 +169,11 @@ No hay `data-model.md` (no hay datos) ni `contracts/` (no cambia el esquema).
 ```text
 src/graphql/
 ├── sugerencias.ts                # NUEVO
-└── servidor.ts                   # opción mostrarSugerencias
+└── servidor.ts                   # opción mostrarDetalles
 
 tests/
-├── unit/sugerencias.test.ts      # ocultarSugerencias, quitarSugerencias
-└── seguridad/falla-31-sugerencias.test.ts  # CA-1..7 + edge cases
+├── unit/sugerencias.test.ts      # ocultarDetalles, mensajeSeguro
+└── seguridad/falla-31-sugerencias.test.ts  # CA-1..7, CA-10..12 + edge cases
 
 informe/SEGURIDAD-GRAPHQL.md       # sección "Falla 31" (CA-8)
 ```

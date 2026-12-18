@@ -32,3 +32,6 @@ En el sitio:
    autor "Valentina", sin recargar.
 3. Publicar `<script>alert(1)</script>` → se ve el texto literal.
 4. El formulario ya no tiene el campo "Tu nombre".
+5. Con sesión de `valentina` (admin), `mutation EliminarResena($id: ID!) { eliminarResena(id: $id) { id } }`
+   con el id de la reseña del paso 3 → la reseña deja de aparecer. Con sesión de cliente, la
+   misma operación responde `FORBIDDEN` (CA-16, CA-18).

@@ -97,7 +97,36 @@ verifica el error y que no se guardó nada.
    (3.5), **Entonces** la reseña se rechaza como dato inválido y no se guarda nada.
 6. **CA-14** — **Dado** cualquiera de los rechazos anteriores, **Cuando** se recibe el error,
    **Entonces** el mensaje está en castellano, no repite el texto enviado y el formulario del
-   sitio conserva lo que la persona había escrito.
+   sitio conserva lo que la persona había escrito. Para el puntaje no entero (CA-13), el
+   mensaje lo arma la biblioteca de GraphQL antes de llegar a esta funcionalidad: fuera de
+   desarrollo lo reemplaza por uno fijo la spec 013 (CA-10).
+
+---
+
+### User Story 4 - Moderar reseñas (Priority: P1)
+
+Como dueña de la cafetería, quiero poder borrar una reseña ofensiva o de spam, para que el
+sitio no muestre contenido que no corresponde.
+
+**Why this priority**: el TP4 ya permitía que un administrador borrara reseñas, y esa
+corrección de permisos no se puede perder al migrar (lo marcó la revisión de la PR #12).
+
+**Independent Test**: con una sesión de admin se borra una reseña y se verifica que deja de
+aparecer; con cualquier otro rol o sin sesión, el intento se rechaza y la reseña sigue.
+
+**Acceptance Scenarios**:
+
+1. **CA-16** — **Dado** una sesión de admin y una reseña publicada, **Cuando** la elimina,
+   **Entonces** recibe la reseña eliminada y la reseña deja de aparecer en la lista pública.
+2. **CA-17** — **Dado** un visitante sin sesión, **Cuando** intenta eliminar una reseña,
+   **Entonces** recibe un error de falta de sesión (`UNAUTHENTICATED`) y la reseña sigue.
+3. **CA-18** — **Dado** un usuario con sesión de cliente, mozo o barista, **Cuando** intenta
+   eliminar una reseña (incluso una propia), **Entonces** recibe un error de permiso
+   (`FORBIDDEN`) y la reseña sigue.
+4. **CA-19** — **Dado** una sesión de admin, **Cuando** elimina una reseña que no existe o con
+   un identificador que no es un entero positivo, **Entonces** recibe un error de no
+   encontrada (`NOT_FOUND`). Un usuario sin permiso recibe el error de permiso aunque la
+   reseña no exista: el permiso se controla primero.
 
 ---
 
@@ -144,6 +173,10 @@ verifica el error y que no se guardó nada.
 - **FR-009**: Ante un error al publicar, el sitio MUST mostrar el mensaje y MUST conservar lo
   escrito en el formulario.
 - **FR-010**: El formulario del sitio MUST NOT pedir el nombre del autor.
+- **FR-011**: Solo un administrador MUST poder eliminar una reseña. Sin sesión se responde
+  `UNAUTHENTICATED`; con otro rol, `FORBIDDEN`; una reseña inexistente, `NOT_FOUND`. El
+  permiso se controla antes de buscar la reseña.
+- **FR-012**: Una reseña eliminada MUST dejar de aparecer en la lista pública.
 
 ### Key Entities *(include if feature involves data)*
 
@@ -169,8 +202,9 @@ verifica el error y que no se guardó nada.
   enunciado no restringe por rol.
 - No hay límite de reseñas por usuario en esta versión. El abuso masivo lo cubren los límites
   generales del endpoint, que especifican otros integrantes.
-- La baja de reseñas por un administrador existía en el TP4 como ruta REST, pero no tiene
-  pantalla en el panel ni figura en el esquema de referencia. Queda fuera de esta
-  funcionalidad y su eliminación se justifica en el PR.
+- La baja de reseñas por un administrador existía en el TP4 como ruta REST y se conserva como
+  operación GraphQL (US4). No figura en el esquema de referencia: se agrega y se documenta en
+  el README. La baja es definitiva, como en el TP4. Un botón en el panel para usarla queda
+  para la spec del panel; esta spec entrega la operación, sus pruebas y un ejemplo.
 - Las reseñas existentes del TP4 se conservan; su "calificación" pasa a llamarse "puntaje".
 - El inicio y el cierre de sesión son la funcionalidad 8, fuera de esta spec.

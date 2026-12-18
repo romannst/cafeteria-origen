@@ -63,6 +63,10 @@ Mutation.crearResena(_, { texto, puntaje }, ctx):
   ResenaSchema.parse({ texto, puntaje })     → si falla: errorGraphQL('BAD_USER_INPUT', mensaje fijo)
   autor = ctx.usuario.nombre?.trim() || 'Cliente'
   return comentarios.crear({ autor, texto, calificacion: puntaje })
+Mutation.eliminarResena(_, { id }, ctx):
+  exigirRol(ctx, 'admin')                    → UNAUTHENTICATED / FORBIDDEN (FR-011)
+  if (!idValido(id)) throw errorGraphQL('NOT_FOUND', 'No existe esa reseña.')
+  return (await comentarios.eliminar(Number(id))) ?? throw errorGraphQL('NOT_FOUND', …)
 Resena.autor    → fila.autor?.trim() || 'Cliente'
 Resena.texto    → fila.texto ?? ''
 Resena.puntaje  → fila.calificacion
@@ -73,6 +77,8 @@ Resena.creadaEn → fila.creado_en.toISOString()
 
 - `listar()`: agrega `WHERE calificacion BETWEEN 1 AND 5` (research R3). Sin parámetros del
   usuario.
+- `eliminar(id)`: se conserva tal cual (`DELETE … WHERE id = $1 RETURNING *`); ahora la usa
+  `eliminarResena`.
 - `crear()`: no cambia la firma. La validación vive en la capa GraphQL, que es la única puerta
   que queda.
 - Se borran los comentarios de "FALLA" que ya no aplican.
@@ -139,7 +145,7 @@ src/
 ├── graphql/
 │   ├── schema.graphql            # + fragmento de contracts/resenas.graphql
 │   ├── resolvers/Query.ts        # + resenas
-│   ├── resolvers/Mutation.ts     # + crearResena
+│   ├── resolvers/Mutation.ts     # + crearResena, eliminarResena
 │   ├── resolvers/Resena.ts       # NUEVO: campos del tipo Resena
 │   └── validacion-resena.ts      # NUEVO (Zod)
 ├── services/comentarios.service.ts   # listar filtra puntajes válidos

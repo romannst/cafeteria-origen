@@ -24,6 +24,7 @@ description: "Tareas de 012-abm-productos"
 
 - [ ] T003 Agregar [contracts/abm-productos.graphql](contracts/abm-productos.graphql) a `src/graphql/schema.graphql`; `npm run codegen`
 - [ ] T004 [P] `tests/helpers-catalogo.ts`: filas falsas de un pedido con un producto, para reemplazar `src/db` (para CA-13)
+- [ ] T004a `docker/initdb/04-productos-nombre-unico.sql` (índice único por `lower(nombre)`, research R3), nota en el README para aplicarlo en una base existente, y `tests/productos-nombre.test.ts` (heredado, con base): insertar "muffin de chocolate" falla con `23505`
 - [ ] T005 Commit `spec: esquema del ABM de productos`
 
 ---
@@ -50,7 +51,7 @@ por ese control.
 ### Tests (rojo)
 
 - [ ] T010 [P] [US1] `tests/unit/producto.validacion.test.ts`: cada regla y cada mensaje de research R3; coherencia café/pastelería; nombre con `trim`
-- [ ] T011 [P] [US1] `tests/resolvers/producto.abm.test.ts`: CA-1 (alfajor, $1.800, activo y en `productos`), CA-2 (filtrado Jarra 40 g → $10.400), CA-3 (nombre repetido, también con espacios alrededor → `BAD_USER_INPUT`, no se crea), CA-4 (sin nombre, precio negativo → `BAD_USER_INPUT` con un mensaje que nombra el campo y no repite el valor; tipo fuera del enum → `BAD_USER_INPUT`), CA-5 (café sin origen, sin tamaño, sin gramos o sin precio por gramo), CA-6 (pastelería con origen, con gramos o con `precioPorGramo > 0`)
+- [ ] T011 [P] [US1] `tests/resolvers/producto.abm.test.ts`: CA-1 (alfajor, $1.800, activo y en `productos`), CA-2 (filtrado Jarra 40 g → $10.400), CA-3 (nombre repetido, también "muffin de chocolate" en minúsculas con el `23505` simulado, también con espacios alrededor → `BAD_USER_INPUT`, no se crea), CA-4 (sin nombre, precio negativo → `BAD_USER_INPUT` con un mensaje que nombra el campo y no repite el valor; tipo fuera del enum → `BAD_USER_INPUT`), CA-5 (café sin origen, sin tamaño, sin gramos o sin precio por gramo), CA-6 (pastelería con origen, con gramos o con `precioPorGramo > 0`)
 - [ ] T012 [P] [US1] `tests/seguridad/producto.abm.seguridad.test.ts`: un nombre `'); DROP TABLE productos;--` se guarda literal; un nombre con `<script>` vuelve literal en `productos`
 - [ ] T013 [US1] Commit `test: alta de productos (rojo)`
 
@@ -66,7 +67,7 @@ por ese control.
 
 ### Tests (rojo)
 
-- [ ] T017 [P] [US2] `tests/unit/producto.validacion.test.ts`: fusión ausente vs `null`; pasar un café a pastelería con `null` en origen, tamaño y gramos es válido; sin los `null`, inválido
+- [ ] T017 [P] [US2] `tests/unit/producto.validacion.test.ts`: fusión ausente vs `null`; pasar un café a pastelería con `null` en origen, tamaño y gramos es válido; sin los `null`, inválido; `descripcion: null` → `''`; `null` en `nombre`, `tipo`, `precioBase`, `precioPorGramo` o `activo` → `BAD_USER_INPUT`; pastelería sin `precioPorGramo` → `0`
 - [ ] T018 [P] [US2] `tests/resolvers/producto.abm.test.ts`: CA-7 (muffin `precioBase: 2800` → $2.800, conserva nombre, descripción y tipo), CA-8 (id 5, solo descripción → sigue a $7.360), CA-9 (id 9999 y `abc` → `NOT_FOUND`), CA-10 (precio negativo, nombre vacío, nombre de otro producto → `BAD_USER_INPUT` y la fila no cambió), CA-11 (dado de baja → `activo: true` → vuelve a `productos`)
 - [ ] T019 [US2] Commit `test: modificación de productos (rojo)`
 
@@ -93,10 +94,10 @@ por ese control.
 ## Phase 7: Polish
 
 - [ ] T025 [P] `tests/integration/producto.abm.http.test.ts`: una operación de cada tipo por HTTP con cookie de admin → 200; con cookie de mozo → 200 + `FORBIDDEN`
-- [ ] T026 Quitar las rutas de productos de `src/routes/admin.routes.ts` (líneas 151-193) y los tests REST que las usaban
+- [ ] T026 No se quitan rutas REST (research R7). En la descripción del PR, copiar la tabla de R7 para la PR que migre el panel
 - [ ] T027 [P] README: documentar las tres mutations (no están en el esquema de referencia) con ejemplos
 - [ ] T028 Dejar documentadas las constantes de operación del [quickstart.md](quickstart.md) para `admin.js`
-- [ ] T029 `npm test`, `npm run test:seguridad`, `npm run check:security` en verde. Commit `refactor: limpia el ABM REST`
+- [ ] T029 `npm test`, `npm run test:seguridad`, `npm run check:security` en verde. Commit `refactor:` solo si hace falta
 - [ ] T030 PR a `tp-final`; la revisa otro integrante
 
 ## Dependencies

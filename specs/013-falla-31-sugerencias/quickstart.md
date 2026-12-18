@@ -3,14 +3,14 @@
 ## Tests
 
 ```bash
-npm test -- sugerencias      # ocultarSugerencias() y quitarSugerencias()
-npm run test:seguridad       # CA-1..7 contra el servidor en los dos modos
+npm test -- sugerencias      # ocultarDetalles() y mensajeSeguro()
+npm run test:seguridad       # CA-1..7 y CA-10..12 contra el servidor en los dos modos
 ```
 
 ## A mano (observar la falla y la corrección)
 
 ```bash
-# Desarrollo: aparece la sugerencia (CA-7). Es el modo de `docker compose up`.
+# Desarrollo: aparece la sugerencia (CA-7). Es el modo con que arranca hoy `docker compose up`.
 NODE_ENV=development npm run dev
 curl -s localhost:3000/graphql -H 'content-type: application/json' \
   -d '{"query":"{ productoss { id } }"}'
@@ -21,7 +21,11 @@ curl -s localhost:3000/graphql -H 'content-type: application/json' \
 NODE_ENV=production npm start
 curl -s localhost:3000/graphql -H 'content-type: application/json' \
   -d '{"query":"mutation { cambiarRo(id: 1) { id } }"}'
-# → "Cannot query field \"cambiarRo\" on type \"Mutation\"." y nada más
+# → "La consulta no es válida." (BAD_USER_INPUT), sin el nombre escrito ni sugerencias
+
+curl -s localhost:3000/graphql -H 'content-type: application/json' \
+  -d '{"query":"query P($f: FiltroProductos) { productos(filtro: $f) { id } }","variables":{"f":{"precioMax":3.5}}}'
+# → "Algún dato enviado no tiene el formato esperado." (CA-10)
 ```
 
 Las dos respuestas, la de antes y la de después, se copian en la sección "Falla 31" de

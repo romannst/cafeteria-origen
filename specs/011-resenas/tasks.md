@@ -73,6 +73,15 @@ description: "Tareas de 011-resenas"
 
 ---
 
+## Phase 5b: User Story 4 - Moderar reseñas (P1)
+
+- [ ] T020a [P] [US4] `tests/seguridad/resena.seguridad.test.ts`: CA-17 (sin sesión → `UNAUTHENTICATED`, `comentarios.eliminar` no se llama), CA-18 (cliente, mozo y barista → `FORBIDDEN`, también con id inexistente), migrados de `tests/permisos-regresion.test.ts:102`
+- [ ] T020b [P] [US4] `tests/resolvers/resena.test.ts`: CA-16 (admin elimina, devuelve la reseña y `resenas` ya no la trae), CA-19 (`"999"` con `eliminar` devolviendo `null`, y `"abc"`, `"0"`, `"-1"` → `NOT_FOUND`)
+- [ ] T020c [US4] Commit `test: moderación de reseñas (rojo)`
+- [ ] T020d [US4] `Mutation.eliminarResena` (plan, Resolvers). Commit `feat: moderación de reseñas (verde)`
+
+---
+
 ## Phase 6: Front
 
 - [ ] T021 `src/public/index.html`: quitar `#resena-autor`; `#resena-texto` **sin `maxlength`** (el navegador cuenta unidades UTF-16 y un emoji ocupa 2, así que cortaría en unos 250) y sin `minlength`: el límite de 500 lo valida el servidor y ante el error el formulario conserva el texto (FR-009); select `#resena-puntaje`
@@ -84,8 +93,8 @@ description: "Tareas de 011-resenas"
 
 ## Phase 7: Polish
 
-- [ ] T024 Eliminar `src/routes/comentarios.routes.ts` y su montaje; actualizar `scripts/check-security.ts:212` para que apunte a `src/graphql/resolvers/Mutation.ts` (`crearResena`)
-- [ ] T025 [P] Ejemplos de `resenas` y `crearResena` en el README
+- [ ] T024 Eliminar `src/routes/comentarios.routes.ts` y su montaje, y migrar los tests heredados de la tabla de research R7 (justificarlo en el PR); actualizar `scripts/check-security.ts:212` para que apunte a `src/graphql/resolvers/Mutation.ts` (`crearResena`)
+- [ ] T025 [P] Ejemplos de `resenas`, `crearResena` y `eliminarResena` en el README
 - [ ] T026 `npm test`, `npm run test:seguridad`, `npm run check:security` en verde. Commit `refactor: limpia las reseñas REST`
 - [ ] T027 PR a `tp-final`; la revisa otro integrante
 
