@@ -92,6 +92,12 @@ se edita con el IDE y el contenedor toma los cambios al reiniciar:
 docker compose restart app
 ```
 
+> **Después de cambiar código del servidor o tests, reiniciá antes de correr nada
+> en el contenedor** (`docker compose restart app`). Sin el reinicio, el contenedor
+> puede seguir viendo la copia anterior de los archivos y los tests fallan con
+> errores que no corresponden al código actual (por ejemplo, `X is not defined`
+> aunque `npm run typecheck` pase).
+
 ### Correr los tests
 
 Hay **dos baterías**, y conviene entender la diferencia:
@@ -131,15 +137,32 @@ El objetivo es que termine en `✔` sin que se rompan los tests.
 
 ## 2. Usuarios de prueba
 
-| Usuario | Contraseña | Rol | Qué sirve para |
-|---|---|---|---|
-| `admin` | `admin` | admin | Credencial **por defecto** (falla de configuración) |
-| `valentina` | `origen2024` | admin | La dueña del negocio |
-| `barista` | `cafe123` | barista | Usuario legítimo no administrador |
-| `mozo` | `mozo123` | mozo | Personal de sala |
-| `cliente` | `cliente` | cliente | Para probar la **escalada de privilegios** |
+| Usuario | Rol | Qué sirve para |
+|---|---|---|
+| `admin` | admin | Administración del panel |
+| `valentina` | admin | La dueña del negocio |
+| `barista` | barista | Usuario legítimo no administrador |
+| `mozo` | mozo | Personal de sala |
+| `cliente` | cliente | Para probar que un rol sin permisos no entra al panel |
 
-Las contraseñas están en **texto plano** en la base (falla intencional).
+**Las contraseñas ya no son fijas.** El código no contiene ninguna clave
+(`src/inicializar.ts`):
+
+- La primera vez que arranca la app, cada cuenta que todavía no existe en la base
+  se crea con una **clave aleatoria**. La clave se guarda con bcrypt y se muestra
+  **una sola vez** en el log de la aplicación:
+
+  ```bash
+  docker compose logs app | grep 'clave generada'
+  ```
+
+- Para elegir la clave de una cuenta, definí `CLAVE_INICIAL_<USUARIO>` (por ejemplo
+  `CLAVE_INICIAL_ADMIN`) antes del primer arranque. Tiene que cumplir la política
+  de contraseñas; si no la cumple, la cuenta no se crea y el log dice por qué.
+- Con `NODE_ENV=production` no se generan claves: sin `CLAVE_INICIAL_<USUARIO>`
+  la cuenta no se crea.
+- Si una cuenta ya existe, no se toca. Para volver a generar las claves (y
+  perder los datos) usá `docker compose down -v` y levantá de nuevo.
 
 ---
 
@@ -187,15 +210,39 @@ cafeteria-origen/
 | GET | `/api/pedidos?mesa=` | Pedidos de todas las mesas |
 | GET | `/api/pedidos/:id` | Pedido con sus items |
 | PATCH | `/api/pedidos/:id/estado` | Cambiar estado |
-| GET | `/api/reportes/facturacion` | Total facturado |
-| GET | `/api/reportes/cantidad-vendida` | Unidades por tipo |
-| GET | `/api/reportes/mas-vendido` | Producto más vendido |
-| GET | `/api/reportes/ticket-promedio` | Ticket promedio |
-| GET | `/api/reportes/ventas-por-variedad?variedad=` | Ventas por origen |
 | GET | `/api/comentarios` · POST `/api/comentarios` | Reseñas |
 | POST | `/api/auth/login` · `/api/auth/logout` · GET `/api/auth/yo` | Sesión |
-| — | `/api/admin/*` | Panel (usuarios, productos, conexión, subida de archivos) |
+| — | `/api/admin/*` | Panel (productos, subida de archivos, cambiar mi contraseña) |
 | GET | `/api/_diagnostico` | Diagnóstico del servidor |
+
+### GraphQL · administración (040)
+
+El panel de administración usa `POST /graphql`. Las cinco operaciones exigen
+sesión con rol **admin** en el servidor: sin sesión responden `UNAUTHENTICATED`
+y con otro rol `FORBIDDEN`.
+
+| Operación | Qué hace |
+|---|---|
+| `query usuarios` | Lista de usuarios (`id`, `usuario`, `nombre`, `rol`), nunca la contraseña |
+| `mutation cambiarRol(usuarioId, rol)` | Cambia el rol de **otro** usuario y cierra sus sesiones; el propio rol no se puede cambiar |
+| `query resumenVentas` | Facturación, pedidos, ticket promedio, más vendido y unidades por tipo |
+| `query reportePorOrigen(desde, hasta)` | Ventas por origen con detalle por producto; fechas opcionales `AAAA-MM-DD` |
+| `mutation probarConexion(host)` | Dice si hay conexión (`true`/`false`) con un servidor de la lista permitida |
+
+**Agregados al esquema de referencia:** `Usuario.nombre`, `ReporteOrigen.productos`
+y los tipos `VentaProductoOrigen`, `ProductoMasVendido`, `UnidadesPorTipo` y
+`ResumenVentas`, con su consulta `Query.resumenVentas`. La fuente de verdad es
+[`src/graphql/schema.graphql`](src/graphql/schema.graphql).
+
+**Cambio intencional:** la prueba de conexión ya no muestra la salida de `ping`.
+Solo responde sí o no, y únicamente para `127.0.0.1`, `localhost` y `db`.
+
+**Rutas REST quitadas** (ahora responden 404): `GET /api/admin/usuarios`,
+`PUT /api/admin/usuarios/:id`, `POST /api/admin/probar-conexion` y
+`/api/reportes/*` (`facturacion`, `cantidad-vendida`, `mas-vendido`,
+`ticket-promedio`, `ventas-por-variedad`). Ya no se puede editar la contraseña
+ni el nombre de usuario de otra cuenta: cada uno cambia la suya con
+`POST /api/admin/cambiar-contrasena`.
 
 ### Reglas de negocio
 
@@ -236,7 +283,7 @@ La tabla es un resumen; el **inventario detallado con archivo y línea** está e
 | 17 | **Enumeración de usuarios** en el login | `routes/auth.routes.ts` | AUTH-12 |
 | 18 | **Autorización ausente**: cualquier usuario entra al panel | `routes/admin.routes.ts` | AUTH-14 |
 | 19 | **Escalada de privilegios**: cualquiera se cambia el rol a admin | `routes/admin.routes.ts` | AUTH-15 |
-| 20 | **Inyección de comandos** en "probar conexión" | `routes/admin.routes.ts` | CMD-01/02/03 |
+| 20 | **Inyección de comandos** en "probar conexión" | `graphql/resolvers/Mutation.ts`, `services/conexion.service.ts` | CMD-01/02/03 |
 | 21 | **Exposición de secretos** por `/api/_diagnostico` | `routes/debug.routes.ts` | CFG-03/04 |
 | 22 | **Stack traces al cliente** | `middleware/errores.ts` | VAL-06 |
 | 23 | **Sin cabeceras de seguridad** (helmet, CSP) | `app.ts` | XSS-03 / CFG-01 |
