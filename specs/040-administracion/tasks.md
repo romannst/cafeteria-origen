@@ -230,7 +230,7 @@ Es P1, pero va al final porque usa las cinco operaciones.
 - [ ] T061 [US7] En `src/public/js/admin.js`, migrar `consultarVentas` (manda `desde`/`hasta` o `null` en `variables`, muestra una fila por origen y debajo su detalle por producto, y el mensaje del error si las fechas son inválidas; **CA-28**) y `probarConexion` (`OP_PROBAR_CONEXION`, muestra "Hay conexión" o "Sin conexión" con `textContent`; **CA-29**)
 - [ ] T062 [US7] Recorrer a mano los escenarios 1–6 de [quickstart.md](quickstart.md) con `docker compose up -d --build` y guardar capturas o notas en `evidencia/administracion/panel.md`
 - [ ] T063 [US7] T056 en verde. Commit `feat: 040 panel de administración (verde)`
-- [ ] T064 [US7] Si hace falta: quitar de `src/public/js/admin.js` el código que quedó sin uso por la migración, sin tocar pedidos, productos, imágenes, contraseña ni diagnóstico. Commit `refactor: 040 panel de administración`
+- [ ] T064 [US7] Si hace falta: quitar de `src/public/js/admin.js` el código que quedó sin uso por la migración, sin tocar pedidos, productos, imágenes, contraseña ni diagnóstico. Commit `refactor: 040 panel de administración`. **Resultado: no hace falta.** Se revisó `admin.js` completo: todas las funciones están conectadas a un evento o las llama otra, y los helpers REST (`api`, `postJSON`, `putJSON`, `patchJSON`) los siguen usando pedidos, productos, imágenes, contraseña y diagnóstico; sin commit `refactor:`
 
 ### Quitar las rutas REST de administración (la consigna solo deja imágenes y `/api/salud`)
 

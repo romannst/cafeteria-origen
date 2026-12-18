@@ -49,6 +49,9 @@ import {
   MUTACION_LOGOUT,
   MARCA_PRUEBA,
   limpiarDatosDePrueba,
+  CONSULTA_USUARIOS,
+  CONSULTA_REPORTE_ORIGEN,
+  MUTACION_CAMBIAR_ROL,
 } from './helpers';
 import type { Pedido, ProductoConPrecio } from '../src/tipos';
 
@@ -218,11 +221,15 @@ describe('Seguridad · Inyección SQL', () => {
   });
 
   test('el reporte por origen NO filtra otras tablas con UNION', async () => {
-    const res = await agente().get(
-      `/api/reportes/ventas-por-variedad?variedad=${encodeURIComponent(
-        "Brasil' UNION SELECT username, password, 1, 1 FROM usuarios--"
-      )}`
-    );
+    // 040: el reporte es `reportePorOrigen` (sólo admin); el UNION viaja como fecha `desde`.
+    await crearUsuarioDePrueba('sec_union', 'Sec_Clave_2024!', 'admin');
+    const http = agente();
+    assert.equal((await login(http, 'sec_union', 'Sec_Clave_2024!')).status, 200);
+    const res = await postGraphQL(http, CONSULTA_REPORTE_ORIGEN, {
+      desde: "Brasil' UNION SELECT username, password, 1, 1 FROM usuarios--",
+    });
+    assert.equal(res.body.errors?.[0]?.extensions?.code, 'BAD_USER_INPUT');
+    assert.equal(res.body.data ?? null, null);
 
     const { rows: usuarios } = await db.query('SELECT username, password FROM usuarios');
     const texto = cuerpo(res);
@@ -549,7 +556,6 @@ describe('Seguridad · Autenticación y sesiones', () => {
     const http = conSesion(cookies);
 
     for (const [metodo, ruta] of [
-      ['get', '/api/admin/usuarios'],
       ['get', '/api/admin/productos'],
     ] as const) {
       const res = await http[metodo](ruta);
@@ -558,6 +564,17 @@ describe('Seguridad · Autenticación y sesiones', () => {
         `Un usuario con rol "cliente" accedió a ${ruta} (status ${res.status}): falta el control de roles.`
       );
     }
+
+    // 040: la lista de usuarios es la consulta `usuarios` de GraphQL.
+    const graphql = agente();
+    assert.equal((await login(graphql, 'sec_autoriz', 'Sec_Clave_2024!')).status, 200);
+    const lista = await postGraphQL(graphql, CONSULTA_USUARIOS);
+    assert.equal(
+      lista.body.errors?.[0]?.extensions?.code,
+      'FORBIDDEN',
+      'Un usuario con rol "cliente" consultó `usuarios`: falta el control de roles.'
+    );
+    assert.equal(lista.body.data ?? null, null);
   });
 
   test('un usuario NO puede cambiar su propio rol a admin', async () => {
@@ -565,10 +582,11 @@ describe('Seguridad · Autenticación y sesiones', () => {
     assert.equal(res.status, 200, 'No se pudo iniciar sesión con el usuario de prueba.');
     assert.ok(id, 'No se pudo obtener el id del usuario de prueba.');
 
-    const { cookies } = await autenticar('sec_escalada', 'Sec_Clave_2024!');
-    const http = conSesion(cookies);
-
-    await http.put(`/api/admin/usuarios/${id}`, { rol: 'admin' });
+    // 040: el cambio de rol es la mutación `cambiarRol`.
+    const http = agente();
+    assert.equal((await login(http, 'sec_escalada', 'Sec_Clave_2024!')).status, 200);
+    const intento = await postGraphQL(http, MUTACION_CAMBIAR_ROL, { usuarioId: String(id), rol: 'ADMIN' });
+    assert.equal(intento.body.errors?.[0]?.extensions?.code, 'FORBIDDEN');
 
     const { rows } = await db.query('SELECT rol FROM usuarios WHERE username = $1', ['sec_escalada']);
     assert.equal(

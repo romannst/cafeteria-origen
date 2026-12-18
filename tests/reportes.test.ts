@@ -1,24 +1,53 @@
 import { test, before, after, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { agente, prepararBase, postConToken, productoPorNombre } from './helpers';
+import {
+  Agente,
+  agente,
+  borrarUsuarioDePrueba,
+  crearUsuarioDePrueba,
+  login,
+  postGraphQL,
+  prepararBase,
+  postConToken,
+  productoPorNombre,
+  CONSULTA_REPORTE_ORIGEN,
+  CONSULTA_RESUMEN,
+} from './helpers';
 import * as db from '../src/db';
 import * as reportes from '../src/services/reportes.service';
 
+// 040: los reportes son operaciones de GraphQL sólo para admin (antes, /api/reportes/*).
+const ADMIN_REPORTES = 'sec_rep_admin';
+const CLAVE_REPORTES = 'Sec_Clave_2024!';
+
+async function consultarComoAdmin(admin: Agente, query: string, variables?: Record<string, unknown>) {
+  const res = await postGraphQL(admin, query, variables);
+  assert.equal(res.body.errors, undefined, JSON.stringify(res.body.errors));
+  return res.body.data;
+}
+
 describe('Reportes', () => {
+  const admin = agente();
+
   before(async () => {
     await prepararBase();
+    await crearUsuarioDePrueba(ADMIN_REPORTES, CLAVE_REPORTES, 'admin');
+    assert.equal((await login(admin, ADMIN_REPORTES, CLAVE_REPORTES)).status, 200);
   });
 
-  test('GET /api/reportes/facturacion devuelve el total facturado', async () => {
-    const res = await agente().get('/api/reportes/facturacion');
-    assert.equal(res.status, 200);
-    assert.equal(typeof Number(res.body.facturado), 'number');
-    assert.equal(typeof Number(res.body.pedidos), 'number');
+  after(async () => {
+    await borrarUsuarioDePrueba(ADMIN_REPORTES);
+  });
+
+  test('resumenVentas devuelve el total facturado (antes GET /api/reportes/facturacion)', async () => {
+    const { resumenVentas } = await consultarComoAdmin(admin, CONSULTA_RESUMEN);
+    assert.equal(typeof resumenVentas.facturacion, 'number');
+    assert.equal(typeof resumenVentas.pedidos, 'number');
   });
 
   test('la facturación crece al crear un pedido', async () => {
     const brasil = await productoPorNombre('Espresso Pocillo Brasil'); // $5020
-    const antes = await agente().get('/api/reportes/facturacion');
+    const antes = (await consultarComoAdmin(admin, CONSULTA_RESUMEN)).resumenVentas;
 
     const pedido = await postConToken(agente(), '/api/pedidos', {
       mesa: '9',
@@ -33,9 +62,9 @@ describe('Reportes', () => {
       `el total del pedido está mal calculado (${pedido.body.total})`
     );
 
-    const despues = await agente().get('/api/reportes/facturacion');
-    const antesTotal = Number(antes.body.facturado);
-    const despuesTotal = Number(despues.body.facturado);
+    const despues = (await consultarComoAdmin(admin, CONSULTA_RESUMEN)).resumenVentas;
+    const antesTotal = Number(antes.facturacion);
+    const despuesTotal = Number(despues.facturacion);
 
     // Si la base tiene algún pedido corrupto (total `NaN`, typicalo de haber
     // explotado la validación a mano antes de corregirla), cualquier `SUM`
@@ -50,25 +79,30 @@ describe('Reportes', () => {
     );
   });
 
-  test('GET /api/reportes/cantidad-vendida agrupa por tipo', async () => {
-    const res = await agente().get('/api/reportes/cantidad-vendida');
-    assert.equal(res.status, 200);
-    assert.equal(typeof res.body.cantidadVendida, 'object');
+  test('resumenVentas agrupa por tipo (antes GET /api/reportes/cantidad-vendida)', async () => {
+    const { resumenVentas } = await consultarComoAdmin(admin, CONSULTA_RESUMEN);
+    assert.deepEqual(
+      resumenVentas.unidadesPorTipo.map((u: { tipo: string }) => u.tipo),
+      ['EXPRESO', 'FILTRADO', 'PASTELERIA']
+    );
+    for (const u of resumenVentas.unidadesPorTipo) assert.ok(u.unidades >= 0);
   });
 
-  test('GET /api/reportes/mas-vendido devuelve el producto más vendido', async () => {
-    const res = await agente().get('/api/reportes/mas-vendido');
-    assert.equal(res.status, 200);
-    if (res.body.producto) {
-      assert.ok(res.body.producto.nombre);
-      assert.ok(Number(res.body.producto.unidades) >= 0);
+  test('resumenVentas devuelve el producto más vendido (antes GET /api/reportes/mas-vendido)', async () => {
+    const { masVendido } = (await consultarComoAdmin(admin, CONSULTA_RESUMEN)).resumenVentas;
+    if (masVendido) {
+      assert.ok(masVendido.nombre);
+      assert.ok(masVendido.unidades >= 0);
     }
   });
 
-  test('GET /api/reportes/ventas-por-variedad filtra por origen', async () => {
-    const res = await agente().get('/api/reportes/ventas-por-variedad?variedad=Brasil');
-    assert.equal(res.status, 200);
-    assert.ok(Array.isArray(res.body.ventas));
+  test('reportePorOrigen agrupa por origen (antes GET /api/reportes/ventas-por-variedad)', async () => {
+    const { reportePorOrigen } = await consultarComoAdmin(admin, CONSULTA_REPORTE_ORIGEN);
+    assert.ok(Array.isArray(reportePorOrigen));
+    for (const fila of reportePorOrigen) {
+      assert.equal(typeof fila.origen, 'string');
+      assert.ok(Array.isArray(fila.productos));
+    }
   });
 });
 
