@@ -8,7 +8,7 @@ Contrato: [contracts/imagenes.http.md](contracts/imagenes.http.md).
 npm run typecheck
 npm test                 # tests/integration/imagenes-subida-http.test.ts (CA-1 a CA-4),
                          # tests/integration/imagenes-ruta-vieja.test.ts (CA-19, CA-20)
-                         # y tests/unit/front/admin-subida.test.ts (CA-21 a CA-24)
+                         # y tests/unit/front/{graphql,admin}-subida.test.ts (CA-21 a CA-24)
 npx vitest run tests/seguridad   # tests/seguridad/imagenes-{validacion,permisos,servido}.test.ts
                                  # (CA-5 a CA-12, CA-13 a CA-18, CA-25)
 npm run check:security   # VAL-04 y VAL-05 en ✔, sin ✘ críticos

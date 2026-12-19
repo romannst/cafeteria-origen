@@ -1,13 +1,19 @@
 # Research: 042 · Subida de imágenes del panel
 
 Base de código: rama `feat/castellini-040-administracion` (PR #15, `02a6ab6`). Las líneas
-citadas son de esa rama, no de `master`.
+citadas son de esa rama, no de `master`. `graphql.js` se cita de
+`origin/feat/strizzi-graphql-cliente` (PR #14, `297e2e6`).
 
 ## R1. De qué rama sale el código
 
-- **Decisión**: la rama `feat/castellini-042-imagenes` se crea desde
-  `feat/castellini-040-administracion`. Si el PR #15 ya se integró a `tp-final`, se crea desde
-  `tp-final` (el resultado es el mismo).
+- **Decisión**: el código de la 042 va **después del PR #14**
+  (`feat/strizzi-graphql-cliente`, contrato del cliente con `operationName`, `RED` y
+  `CLIENTE`), porque `subirImagen` se agrega a su `graphql.js` (R9). Al 2026-12-19 el PR #14
+  no está en `tp-final` ni en la rama de la 040. La rama `feat/castellini-042-imagenes` se
+  crea cuando el PR #14 ya está en `tp-final`:
+  - si el PR #15 también se integró, desde `tp-final`;
+  - si no, desde `feat/castellini-040-administracion` con `origin/tp-final` mergeado, para
+    traer el PR #14.
 - **Razón**: la 040 ya cambió los mismos archivos que toca la 042: `src/routes/admin.routes.ts`
   (borró `usuarios` y `probar-conexion`), `src/public/js/admin.js` (el panel pasó a
   `window.consultar`), `src/app.ts` (sacó `reportes`), `tests/seguridad.test.ts` y
@@ -114,20 +120,53 @@ CA-21, que dependen de la conducta pendiente. Así se informa en el PR.
 
 ## R9. Panel
 
-- **Decisión**: en `admin.js:352` solo cambia la URL: `postJSON('/admin/subir-archivo', …)` →
-  `postJSON('/admin/imagenes', …)`. `api()` ya pide el token CSRF, `feedback()` usa
-  `textContent` y el aviso "Elegí un archivo primero." ya existe.
-- **Constitución**: dice que `graphql.js` es el único archivo que hace `fetch`. `admin.js`
-  ya lo hace en `api()` para las rutas REST que siguen vivas en la rama de la 040. La 042 no
-  agrega `fetch`; queda como violación preexistente, justificada en plan.md (Complexity
-  Tracking).
-- **Test**: no hay DOM en Vitest (`environment: 'node'`, sin jsdom). Se sigue el patrón de
-  `tests/unit/front/admin-panel.test.ts`, que lee `admin.js` como texto, en un archivo propio
-  `tests/unit/front/admin-subida.test.ts`: `subirArchivo` usa
-  `postJSON('/admin/imagenes'`, no queda ninguna mención de `subir-archivo`, los mensajes
-  pasan por `feedback` y no hay `innerHTML` (CA-21 a CA-24).
-- **Alternativa**: agregar jsdom para probar el formulario (rechazada: dependencia nueva para
-  un cambio de una línea).
+- **Decisión**: la subida sale de `api()`/`postJSON` de `admin.js` y pasa a una función nueva
+  `window.subirImagen(nombre, contenidoBase64)` en `src/public/js/graphql.js`. `subirArchivo`
+  (`admin.js:338`) sigue leyendo el archivo con `FileReader` y mostrando los mensajes con
+  `feedback()`, pero envía con `subirImagen`. El contrato está en
+  [contracts/cliente-subida.md](contracts/cliente-subida.md).
+- **Razón**: la constitución dice que `graphql.js` es el único archivo del front que hace
+  `fetch`. La 042 toca la subida, así que la saca de `admin.js` en vez de dejarla como
+  violación. Las otras rutas REST del panel no son de esta spec y siguen en `api()` (plan.md,
+  Complexity Tracking).
+- **Contrato del PR #14** (`specs/010-catalogo-filtros/contracts/cliente-graphql.md` y
+  `graphql.js` en `origin/feat/strizzi-graphql-cliente`). `subirImagen` lo respeta así:
+  - `window.consultar` no cambia de firma ni de conducta: `subirImagen` es una función
+    aparte en el mismo IIFE, expuesta como `global.subirImagen`;
+  - nunca toca el DOM: devuelve una promesa y la pantalla muestra con `textContent`;
+  - rechaza con el mismo error que `consultar` (`errorLocal`: `name` `'ErrorGraphQL'`,
+    `message`, `codigo`, `errores: []`), así el panel trata igual los dos;
+  - `codigo` `RED` si falla la conexión o la respuesta no es JSON, con el mismo mensaje
+    "No se pudo conectar con el servidor.";
+  - `credentials: 'same-origin'` y `Content-Type: application/json`, como `consultar`;
+  - sin `exec(`: CMD-01 de `check:security` lo busca en `src/`, como avisa el comentario de
+    `consultar`.
+- **Qué agrega**, porque la ruta es REST y no GraphQL:
+  - pide `GET /api/csrf-token` y manda el token en `X-CSRF-Token` (lo que hoy hace `api()`);
+  - si el estado no es 2xx, `message` es el `error` del cuerpo y `codigo` sale del estado:
+    400 y 413 → `BAD_USER_INPUT`, 401 → `UNAUTHENTICATED`, 403 → `FORBIDDEN`,
+    404 → `NOT_FOUND`, 429 → `TOO_MANY_REQUESTS`, otro → `INTERNAL_SERVER_ERROR`;
+  - no valida nombre, tipo ni tamaño: eso lo decide el servidor (US2), para no duplicar
+    reglas.
+- **Documentación del contrato**: el de la 010 dice que `graphql.js` expone
+  `window.consultar`. En el PR de código se le suma una línea que remite a
+  `contracts/cliente-subida.md`, coordinada con quien lleva el PR #14 (T024).
+- **Test**: no hay DOM en Vitest (`environment: 'node'`, sin jsdom). Son dos archivos:
+  - `tests/unit/front/graphql-subida.test.ts` carga `graphql.js` en un contexto `vm` sin
+    `document` y con `fetch` falso, como `tests/unit/graphql-cliente.test.ts` del PR #14.
+    Cubre CA-21 (token, POST a `/api/admin/imagenes`, cuerpo y resultado con `url`), CA-22
+    (`message` y `codigo` del rechazo, y `RED`) y CA-24 (no toca el DOM).
+  - `tests/unit/front/admin-subida.test.ts` lee `admin.js` como texto, como
+    `tests/unit/front/admin-panel.test.ts`. Cubre CA-21 (`subirArchivo` llama `subirImagen(`;
+    no quedan `subir-archivo` ni `/admin/imagenes` en `admin.js`), CA-22 (el `catch` muestra
+    `err.message` con `feedback(…, false)`), CA-23 y CA-24.
+- **Alternativas**:
+  - dejar la subida en `postJSON` (rechazada en la review del PR #18: mantenía una violación
+    que esta spec puede sacar);
+  - mover `api()` entero a `graphql.js` (rechazada: lo convierte en un cliente REST genérico,
+    fuera de su contrato, y arrastra rutas que no son de esta spec);
+  - agregar jsdom para probar el formulario (rechazada: dependencia nueva, y el contexto `vm`
+    ya prueba `graphql.js`).
 
 ## R10. Documentación
 

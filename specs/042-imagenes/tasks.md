@@ -8,7 +8,7 @@ description: "Tareas de 042 · Subida de imágenes del panel"
 **Input**: Design documents from `/specs/042-imagenes/`
 
 **Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/imagenes.http.md,
-quickstart.md
+contracts/cliente-subida.md, quickstart.md
 
 **Tests**: pedidos (TDD, constitución II). Cada test empieza con su CA, por ejemplo
 `CA-19: con sesión admin, POST /api/admin/subir-archivo responde 404`. Un archivo de test
@@ -22,8 +22,9 @@ tienen que estar en rojo antes de ese cambio.
 generar este archivo. Formato de la constitución: `test: 042 … (rojo)` → `feat: 042 …
 (verde)`; `chore:` y `docs:` aparte. Trailer `Co-Authored-By` en los commits del agente.
 
-**Base**: el código sale de `feat/castellini-040-administracion` (PR #15). Las líneas
-citadas son de esa rama (research R1).
+**Base**: el código sale de `feat/castellini-040-administracion` (PR #15) y va **después
+del PR #14** (`feat/strizzi-graphql-cliente`): ninguna tarea de código empieza hasta que el
+PR #14 esté en `tp-final` (research R1). Las líneas citadas son de esas ramas.
 
 ## Format: `[ID] [P?] [Story] Description`
 
@@ -36,13 +37,16 @@ citadas son de esa rama (research R1).
 
 **Purpose**: rama y línea de base
 
-- [ ] T001 Con el PR de la spec 042 aprobado, crear la rama `feat/castellini-042-imagenes`
-  desde `origin/feat/castellini-040-administracion` (o desde `tp-final` si el PR #15 ya se
-  integró), correr `npm ci` y confirmar que coinciden con el plan:
+- [ ] T001 Con el PR de la spec 042 aprobado **y el PR #14 integrado a `tp-final`**, crear
+  la rama `feat/castellini-042-imagenes`: desde `tp-final` si el PR #15 también se integró; si
+  no, desde `origin/feat/castellini-040-administracion` con `git merge origin/tp-final` para
+  traer el PR #14. Correr `npm ci` y confirmar que coinciden con el plan:
   `src/routes/admin.routes.ts:143` (`router.post('/subir-archivo'`), `src/app.ts:37`
-  (`express.json({ limit: '3mb' })` en `/api/admin/subir-archivo`) y
-  `src/public/js/admin.js:352` (`postJSON('/admin/subir-archivo'`). Si cambiaron, actualizar
-  las líneas en plan.md antes de seguir.
+  (`express.json({ limit: '3mb' })` en `/api/admin/subir-archivo`),
+  `src/public/js/admin.js:352` (`postJSON('/admin/subir-archivo'`) y que
+  `src/public/js/graphql.js` es el del PR #14 (`operationName`, `RED`, `CLIENTE`) y existe
+  `tests/unit/graphql-cliente.test.ts`. Si cambiaron, actualizar las líneas en plan.md antes
+  de seguir.
 - [ ] T002 Guardar la línea de base en `evidencia/imagenes/linea-base.txt`: `npm run
   typecheck`, `npm test`, `npm run check:security` y, dentro de Docker,
   `docker compose exec app npm run test:seguridad` (antes, `docker compose restart app`).
@@ -203,29 +207,58 @@ guarda nada.
 
 ## Phase 6: US5 (P1): el panel sigue subiendo imágenes
 
-**Goal**: el formulario del panel usa la ruta nueva.
+**Goal**: el panel sube por `window.subirImagen` de `graphql.js`, que usa la ruta nueva; la
+subida sale de `api()`/`postJSON` de `admin.js` (research R9,
+`contracts/cliente-subida.md`).
 
 **Independent Test**: desde el panel, un PNG válido muestra su dirección y uno inválido
 muestra el error (quickstart.md, "A mano, en el panel").
 
-- [ ] T016 [P] [US5] Crear `tests/unit/front/admin-subida.test.ts`. Lee
-  `src/public/js/admin.js` como texto, como `tests/unit/front/admin-panel.test.ts` (sin DOM;
-  research R9). Casos:
-  - **CA-21**: el cuerpo de `subirArchivo` llama `postJSON('/admin/imagenes'`, en el archivo
-    no aparece `subir-archivo`, y `postJSON` usa `api()`, que agrega `X-CSRF-Token`;
-  - **CA-22**: si `!resp.ok`, llama `feedback(caja, … resp.data.error …, false)`;
-  - **CA-23**: sin archivo, llama `feedback` con "Elegí un archivo primero." y sale antes de
-    `new FileReader()`;
-  - **CA-24**: `feedback` asigna `textContent` y `admin.js` no usa `innerHTML`.
-- [ ] T017 [US5] Correr `npx vitest run tests/unit/front/admin-subida.test.ts` y confirmar que
-  falla solo CA-21. Guardar en `evidencia/imagenes/rojo-panel.txt`. Commit:
-  `test: 042 el panel sube por /api/admin/imagenes (rojo)`.
-- [ ] T018 [US5] En `src/public/js/admin.js:352`, cambiar `postJSON('/admin/subir-archivo'`
-  por `postJSON('/admin/imagenes'`. Nada más.
-- [ ] T019 [US5] Correr `npm test` en verde y los pasos 1 a 5 de quickstart.md "A mano, en el
+- [ ] T016 [P] [US5] Crear los dos tests del panel (sin DOM; research R9):
+  - `tests/unit/front/graphql-subida.test.ts`: carga `src/public/js/graphql.js` en un
+    contexto `vm` sin `document` y con `fetch` falso, como `tests/unit/graphql-cliente.test.ts`
+    del PR #14, y exige `window.subirImagen`. Casos:
+    - **CA-21**: pide `GET /api/csrf-token`; después hace `POST /api/admin/imagenes` con
+      `X-CSRF-Token`, `Content-Type: application/json`, `credentials: 'same-origin'` y el
+      cuerpo `{ nombre, contenidoBase64 }`; resuelve con el cuerpo del 200 (`url`);
+    - **CA-22**: un 400 con `{ error }` rechaza con ese `message` y `codigo`
+      `BAD_USER_INPUT`; un 403 rechaza con `FORBIDDEN`; una falla de `fetch` rechaza con
+      `RED`; un 400 sin `error` rechaza con "error desconocido" (tabla de estados en
+      `contracts/cliente-subida.md`);
+    - **CA-24**: lo cumple el contexto sin `document`: si `subirImagen` tocara el DOM, el
+      test fallaría.
+  - `tests/unit/front/admin-subida.test.ts`: lee `src/public/js/admin.js` como texto, como
+    `tests/unit/front/admin-panel.test.ts`. Casos:
+    - **CA-21**: el cuerpo de `subirArchivo` llama `subirImagen(`; en `admin.js` no aparecen
+      `subir-archivo` ni `/admin/imagenes`;
+    - **CA-22**: el `catch` de `subirImagen` llama `feedback(caja, 'No se pudo subir: ' +
+      err.message, false)`;
+    - **CA-23**: sin archivo, llama `feedback` con "Elegí un archivo primero." y sale antes de
+      `new FileReader()`;
+    - **CA-24**: `feedback` asigna `textContent` y `admin.js` no usa `innerHTML`.
+- [ ] T017 [US5] Correr `npx vitest run tests/unit/front/graphql-subida.test.ts
+  tests/unit/front/admin-subida.test.ts tests/unit/graphql-cliente.test.ts` y confirmar:
+  - fallan CA-21 y CA-22 de los dos archivos nuevos, porque `subirImagen` no existe;
+  - CA-23 y CA-24 de `admin-subida.test.ts` pasan (conservación);
+  - los tests del PR #14 siguen en verde.
+
+  Guardar en `evidencia/imagenes/rojo-panel.txt`. Commit:
+  `test: 042 el panel sube con subirImagen (rojo)`.
+- [ ] T018 [US5] Implementar el panel:
+  - en `src/public/js/graphql.js`, agregar `subirImagen` según `contracts/cliente-subida.md`,
+    en el mismo IIFE, con `global.subirImagen = subirImagen`. Reusar `errorLocal` y
+    `errorDeRed`, no tocar `consultar` ni `nivelSuperior`, no usar `exec(` (CMD-01) y sumar
+    `subirImagen` al comentario de cabecera;
+  - en `src/public/js/admin.js:352`, cambiar `postJSON('/admin/subir-archivo', …).then(…)`
+    por `subirImagen(archivo.name, base64).then(…).catch(…)`, con los mismos mensajes
+    ("Archivo subido a …", "No se pudo subir: …"). No tocar `api()`, `postJSON` ni
+    `putJSON`: los siguen usando las rutas REST que no son de esta spec (plan.md, Complexity
+    Tracking).
+- [ ] T019 [US5] Correr `npm test` en verde (incluido `tests/unit/graphql-cliente.test.ts`),
+  `npm run check:security` sin ✘ críticos y los pasos 1 a 5 de quickstart.md "A mano, en el
   panel" (con `docker compose restart app`). Guardar las capturas en
   `evidencia/imagenes/capturas/`. Commit:
-  `feat: 042 el panel sube por /api/admin/imagenes (verde)`.
+  `feat: 042 el panel sube con subirImagen (verde)`.
 
 ---
 
@@ -259,6 +292,10 @@ muestra el error (quickstart.md, "A mano, en el panel").
     pasó a `POST /api/admin/imagenes` en la 042, sin reescribir la evidencia del TP4.
   - `informe/SEGURIDAD-GRAPHQL.md`: en "Menos superficie: rutas REST quitadas", sumar
     `POST /api/admin/subir-archivo` y los tests que verifican su 404.
+  - `specs/010-catalogo-filtros/contracts/cliente-graphql.md`: una línea que diga que
+    `graphql.js` expone también `window.subirImagen` y remita a
+    `specs/042-imagenes/contracts/cliente-subida.md`. Coordinarla con quien lleva el PR #14
+    (research R9).
 
   Commit: `docs: 042 subida en /api/admin/imagenes`.
 - [ ] T025 Verificación final, con las salidas en `evidencia/imagenes/` (`verificacion-*.txt`):
@@ -266,7 +303,9 @@ muestra el error (quickstart.md, "A mano, en el panel").
   - dentro de Docker, `npm run test:seguridad` y `npm run test:todo`.
 
   Revisar además `grep -rn "subir-archivo" src tests`: solo puede aparecer en los tests que
-  verifican el 404 o que la ruta ya no se usa (T006, T007, T016).
+  verifican el 404 o que la ruta ya no se usa (T006, T007, T016). Y
+  `grep -n "fetch(" src/public/js/admin.js`: solo dentro de `api()`, que usan las rutas de
+  Complexity Tracking.
 - [ ] T026 Marcar las tareas hechas en este archivo y abrir el PR a `tp-final`. En la
   descripción van:
   - el commit en rojo y el verde de cada fase con conducta nueva (T008/T011, T017/T019);
@@ -278,7 +317,8 @@ muestra el error (quickstart.md, "A mano, en el panel").
 
 ## Dependencies & Execution Order
 
-- **Setup (T001–T002)** → **Foundational (T003–T004)** → historias.
+- **PR #14 en `tp-final`** → **Setup (T001–T002)** → **Foundational (T003–T004)** →
+  historias. Ninguna tarea de código empieza antes del PR #14.
 - **Fase 3 (US1+US4)** va primero: es el MVP, y US2, US3 y US6 prueban la ruta nueva, que
   no existe hasta T009.
 - **US2, US3 y US6** (fases 4, 5 y 7) dependen solo de la fase 3 y son independientes entre
@@ -303,7 +343,7 @@ verde → commit.
 ```text
 T005 tests/integration/imagenes-subida-http.test.ts   ┐
 T006 tests/integration/imagenes-ruta-vieja.test.ts    ├─ en paralelo
-T016 tests/unit/front/admin-subida.test.ts (US5)      ┘
+T016 tests/unit/front/{graphql,admin}-subida.test.ts (US5) ┘
 → T007 → T008 (rojo) → T009 + T010 → T011 (verde)
 ```
 
