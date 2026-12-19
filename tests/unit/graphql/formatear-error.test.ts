@@ -72,6 +72,26 @@ describe('formatearError', () => {
     expect(resultado.message).toBe('La introspección del esquema no está habilitada.');
   });
 
+  it('CA-1 (spec 041): el rechazo de un lote de operaciones se explica en castellano', () => {
+    const mensaje = 'Operation batching disabled.';
+    const resultado = formatearError(
+      { message: mensaje, extensions: { code: 'BAD_REQUEST' } },
+      new GraphQLError(mensaje, { extensions: { code: 'BAD_REQUEST' } })
+    );
+    expect(resultado.extensions).toEqual({ code: 'BAD_USER_INPUT' });
+    expect(resultado.message).toBe('No se aceptan varias operaciones en una misma petición.');
+  });
+
+  it('CA-1 (spec 041): otro BAD_REQUEST conserva su mensaje', () => {
+    const mensaje = 'POST body missing, invalid Content-Type, or JSON object has no keys.';
+    const resultado = formatearError(
+      { message: mensaje, extensions: { code: 'BAD_REQUEST' } },
+      new GraphQLError(mensaje, { extensions: { code: 'BAD_REQUEST' } })
+    );
+    expect(resultado.extensions).toEqual({ code: 'BAD_USER_INPUT' });
+    expect(resultado.message).toBe(mensaje);
+  });
+
   it('CA-8: el código propio de una regla de validación gana sobre el que pone Apollo', () => {
     const propio = new GraphQLError('Demasiados alias.', { extensions: { code: 'TOO_MANY_REQUESTS' } });
     const envuelto = new GraphQLError('Demasiados alias.', {

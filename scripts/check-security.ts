@@ -584,7 +584,7 @@ const CONTROLES: Control[] = [
     critico: false,
   },
   // -------------------------------------------------------------------------
-  // 9. GRAPHQL (fallas 25 a 27 del TP final: plataforma y sesión)
+  // 9. GRAPHQL (fallas 25 a 27 y 29 del TP final: plataforma y sesión)
   // -------------------------------------------------------------------------
   {
     id: 'GQL-01',
@@ -654,6 +654,16 @@ const CONTROLES: Control[] = [
     tipo: 'presente',
     archivos: ['src/graphql/servidor.ts'],
     patron: /validationRules\s*:[^,]*reglasDeSeguridad\s*\(/,
+    critico: true,
+  },
+  {
+    id: 'GQL-08',
+    categoria: 'GraphQL',
+    titulo: 'Apollo Server rechaza varias operaciones en una misma petición (falla 29)',
+    detalle: 'Escribir allowBatchedHttpRequests: false en new ApolloServer(...), aunque sea el valor por defecto.',
+    tipo: 'presente',
+    archivos: ['src/graphql/servidor.ts'],
+    patron: /allowBatchedHttpRequests\s*:\s*false/,
     critico: true,
   },
 ];
