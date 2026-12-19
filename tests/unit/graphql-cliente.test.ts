@@ -104,6 +104,34 @@ describe('graphql.js: petición', () => {
     expect(err.errores).toEqual([]);
     expect(llamadas).toHaveLength(0);
   });
+
+  // Review de la PR #14: documentos válidos que no empiezan por la operación.
+  it.each([
+    ['un comentario antes', '# Lista del menú\nquery Productos { productos { id } }'],
+    ['un fragmento antes', 'fragment Campos on Producto { id nombre }\nquery Productos { productos { ...Campos } }'],
+    ['una coma inicial', ', query Productos { productos { id } }'],
+    ['un string con llaves y la palabra query', 'query Productos { productos(filtro: { texto: "} query Falso {" }) { id } }'],
+  ])('toma el nombre de la operación aunque haya %s', async (_caso, documento) => {
+    const { consultar, llamadas } = cargar(() => json({ data: { productos: [] } }));
+
+    await consultar(documento);
+
+    expect(llamadas).toHaveLength(1);
+    expect(JSON.parse(String(llamadas[0].init.body)).operationName).toBe('Productos');
+  });
+
+  it.each([
+    ['un campo llamado query dentro de las llaves', '{ query Productos }'],
+    ['la palabra query en un comentario', '# query Falso\n{ productos { id } }'],
+    ['la palabra query en un string', '{ productos(filtro: { texto: "query Falso" }) { id } }'],
+  ])('rechaza con CLIENTE una operación sin nombre aunque haya %s', async (_caso, documento) => {
+    const { consultar, llamadas } = cargar(() => json({ data: {} }));
+
+    const err = await rechazo(consultar(documento));
+
+    expect(err.codigo).toBe('CLIENTE');
+    expect(llamadas).toHaveLength(0);
+  });
 });
 
 describe('graphql.js: respuesta', () => {
@@ -180,5 +208,17 @@ describe('graphql.js: fallas de red', () => {
 
     const err = await rechazo(consultar(PRODUCTOS));
     expect(err.codigo).toBe('RED');
+    expect(err.message).toBe('No se pudo conectar con el servidor.');
+  });
+
+  // Review de la PR #14: un error de Express (413 por el límite de express.json) trae su mensaje.
+  it('usa el error que manda el servidor como mensaje de RED', async () => {
+    const { consultar } = cargar(() => json({ error: 'La solicitud es demasiado grande.' }, 413));
+
+    const err = await rechazo(consultar(PRODUCTOS));
+
+    expect(err.codigo).toBe('RED');
+    expect(err.message).toBe('La solicitud es demasiado grande.');
+    expect(err.errores).toEqual([]);
   });
 });
