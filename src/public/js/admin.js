@@ -349,7 +349,7 @@
 
     lector.onload = function () {
       var base64 = String(lector.result).split(',')[1] || '';
-      postJSON('/admin/subir-archivo', {
+      postJSON('/admin/imagenes', {
         nombre: archivo.name,
         contenidoBase64: base64,
       }).then(function (resp) {

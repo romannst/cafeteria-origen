@@ -1,0 +1,258 @@
+# 042 · T008 · rojo de la fase 3 (US1+US4) y del panel (T017), 2026-12-19T13:02:29-03:00
+# Sin cambios en src/. Fallan por conducta: 404/413/400/200 donde se espera otra cosa.
+
+$ npm run typecheck
+> tsc --noEmit
+
+exit=0
+
+$ npm test
+> cafeteria-origen@1.0.0 test
+> vitest run --passWithNoTests tests/unit tests/resolvers tests/integration
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.mts:8:36). Use `import.meta.dirname` instead
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+ RUN  v5.1.2 /home/nicolas/Escritorio/TP_5/cafeteria-origen
+ ❯ tests/unit/front/admin-subida.test.ts (6 tests | 1 failed) 38ms
+   ❯ Formulario "Subir imagen" (6)
+     × CA-21: subirArchivo llama postJSON('/admin/imagenes', …) y admin.js ya no menciona subir-archivo 21ms
+ ❯ tests/integration/imagenes-subida-http.test.ts (5 tests | 5 failed) 244ms
+   ❯ POST /api/admin/imagenes con sesión admin y token válido (5)
+     × CA-1: un PNG válido responde 200 con mensaje, url y bytes igual al largo del PNG 95ms
+     × CA-2: el nombre en disco es un UUID .png generado por el servidor, sin nada del nombre enviado 26ms
+     × CA-3: dos subidas iguales dan dos url distintas y dos archivos 65ms
+     × CA-3: con el mismo UUID, la segunda subida responde 500 genérico y no reemplaza el primer archivo 33ms
+     × CA-4: cualquier visitante, sin sesión, recibe la imagen con nosniff y CSP sandbox 21ms
+stderr | tests/integration/imagenes-ruta-vieja.test.ts > Tope del cuerpo > CA-20: un PNG válido de 1,5 MB se acepta en /api/admin/imagenes
+[error] 413 POST /api/admin/imagenes PayloadTooLargeError
+ ❯ tests/integration/imagenes-ruta-vieja.test.ts (3 tests | 3 failed) 628ms
+   ❯ Ruta vieja (1)
+     × CA-19: con sesión admin, POST /api/admin/subir-archivo con un PNG válido responde 404 y no guarda nada 97ms
+   ❯ Tope del cuerpo (2)
+     × CA-20: un PNG válido de 1,5 MB se acepta en /api/admin/imagenes 433ms
+     × CA-20: un cuerpo de más de 1 MB a /api/admin/subir-archivo y a /api/pedidos responde 413 88ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 9 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/integration/imagenes-ruta-vieja.test.ts > Ruta vieja > CA-19: con sesión admin, POST /api/admin/subir-archivo con un PNG válido responde 404 y no guarda nada
+AssertionError: expected 200 to be 404 // Object.is equality
+- Expected
++ Received
+- 404
++ 200
+ ❯ tests/integration/imagenes-ruta-vieja.test.ts:39:24
+     37|     );
+     38|
+     39|     expect(res.status).toBe(404);
+       |                        ^
+     40|     expect(res.body).toEqual({ error: 'Ruta no encontrada.' });
+     41|     expect(archivosEn(UPLOADS)).toEqual(antes);
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/9]⎯
+ FAIL  tests/integration/imagenes-ruta-vieja.test.ts > Tope del cuerpo > CA-20: un PNG válido de 1,5 MB se acepta en /api/admin/imagenes
+AssertionError: expected 413 to be 200 // Object.is equality
+- Expected
++ Received
+- 200
++ 413
+ ❯ tests/integration/imagenes-ruta-vieja.test.ts:50:24
+     48|     const res = await subir(await agenteCon('admin'), { nombre: 'grand…
+     49|
+     50|     expect(res.status).toBe(200);
+       |                        ^
+     51|     expect(res.body.bytes).toBe(png.length);
+     52|   });
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/9]⎯
+ FAIL  tests/integration/imagenes-ruta-vieja.test.ts > Tope del cuerpo > CA-20: un cuerpo de más de 1 MB a /api/admin/subir-archivo y a /api/pedidos responde 413
+AssertionError: /api/admin/subir-archivo: expected 400 to be 413 // Object.is equality
+- Expected
++ Received
+- 413
++ 400
+ ❯ tests/integration/imagenes-ruta-vieja.test.ts:61:32
+     59|     for (const ruta of [RUTA_VIEJA, '/api/pedidos']) {
+     60|       const res = await subir(admin, cuerpo, { ruta });
+     61|       expect(res.status, ruta).toBe(413);
+       |                                ^
+     62|       expect(res.body, ruta).toEqual({ error: 'La solicitud es demasia…
+     63|     }
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/9]⎯
+ FAIL  tests/integration/imagenes-subida-http.test.ts > POST /api/admin/imagenes con sesión admin y token válido > CA-1: un PNG válido responde 200 con mensaje, url y bytes igual al largo del PNG
+AssertionError: expected 404 to be 200 // Object.is equality
+- Expected
++ Received
+- 200
++ 404
+ ❯ tests/integration/imagenes-subida-http.test.ts:43:24
+     41|     const res = await subir(await agenteCon('admin'), { nombre: 'foto.…
+     42|
+     43|     expect(res.status).toBe(200);
+       |                        ^
+     44|     expect(res.body).toEqual({ mensaje: 'Archivo subido.', url: expect…
+     45|   });
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/9]⎯
+ FAIL  tests/integration/imagenes-subida-http.test.ts > POST /api/admin/imagenes con sesión admin y token válido > CA-2: el nombre en disco es un UUID .png generado por el servidor, sin nada del nombre enviado
+AssertionError: expected 404 to be 200 // Object.is equality
+- Expected
++ Received
+- 200
++ 404
+ ❯ tests/integration/imagenes-subida-http.test.ts:54:24
+     52|     });
+     53|
+     54|     expect(res.status).toBe(200);
+       |                        ^
+     55|     const nombre = path.posix.basename(res.body.url);
+     56|     expect(res.body.url).toBe(`/uploads/${nombre}`);
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/9]⎯
+ FAIL  tests/integration/imagenes-subida-http.test.ts > POST /api/admin/imagenes con sesión admin y token válido > CA-3: dos subidas iguales dan dos url distintas y dos archivos
+AssertionError: expected 404 to be 200 // Object.is equality
+- Expected
++ Received
+- 200
++ 404
+ ❯ tests/integration/imagenes-subida-http.test.ts:70:28
+     68|     const segunda = await subir(admin, cuerpo);
+     69|
+     70|     expect(primera.status).toBe(200);
+       |                            ^
+     71|     expect(segunda.status).toBe(200);
+     72|     expect(primera.body.url).not.toBe(segunda.body.url);
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/9]⎯
+ FAIL  tests/integration/imagenes-subida-http.test.ts > POST /api/admin/imagenes con sesión admin y token válido > CA-3: con el mismo UUID, la segunda subida responde 500 genérico y no reemplaza el primer archivo
+AssertionError: expected 404 to be 200 // Object.is equality
+- Expected
++ Received
+- 200
++ 404
+ ❯ tests/integration/imagenes-subida-http.test.ts:84:28
+     82|
+     83|     const primera = await subir(admin, { nombre: 'foto.png', contenido…
+     84|     expect(primera.status).toBe(200);
+       |                            ^
+     85|     expect(primera.body.url).toBe(`/uploads/${uuid.fijo}.png`);
+     86|
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/9]⎯
+ FAIL  tests/integration/imagenes-subida-http.test.ts > POST /api/admin/imagenes con sesión admin y token válido > CA-4: cualquier visitante, sin sesión, recibe la imagen con nosniff y CSP sandbox
+AssertionError: expected 404 to be 200 // Object.is equality
+- Expected
++ Received
+- 200
++ 404
+ ❯ tests/integration/imagenes-subida-http.test.ts:97:27
+     95|     const png = pngDePrueba();
+     96|     const subida = await subir(await agenteCon('admin'), { nombre: 'fo…
+     97|     expect(subida.status).toBe(200);
+       |                           ^
+     98|
+     99|     const res = await (await agenteCon(null)).get(subida.body.url).buf…
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/9]⎯
+ FAIL  tests/unit/front/admin-subida.test.ts > Formulario "Subir imagen" > CA-21: subirArchivo llama postJSON('/admin/imagenes', …) y admin.js ya no menciona subir-archivo
+AssertionError: expected '{\n    evento.preventDefault();\n    …' to match /postJSON\(\s*'\/admin\/imagenes…/admin\
+- Expected:
+/postJSON\(\s*'\/admin\/imagenes'\s*,/
++ Received:
+"{
+    evento.preventDefault();
+    var caja = $('#upload-feedback');
+    var input = $('#archivo-subida');
+    if (!input.files || !input.files[0]) {
+      feedback(caja, 'Elegí un archivo primero.', false);
+      return;
+    }
+    var archivo = input.files[0];
+    var lector = new FileReader();
+    lector.onload = function () {
+      var base64 = String(lector.result).split(',')[1] || '';
+      postJSON('/admin/subir-archivo', {
+        nombre: archivo.name,
+        contenidoBase64: base64,
+      }).then(function (resp) {
+        if (!resp.ok) {
+          feedback(caja, 'No se pudo subir: ' + (resp.data.error || 'error desconocido'), false);
+          return;
+        }
+        feedback(caja, 'Archivo subido a ' + resp.data.url, true);
+      });
+    };
+    lector.readAsDataURL(archivo);
+  }"
+ ❯ tests/unit/front/admin-subida.test.ts:29:38
+     27| describe('Formulario "Subir imagen"', () => {
+     28|   it('CA-21: subirArchivo llama postJSON(\'/admin/imagenes\', …) y adm…
+     29|     expect(cuerpoDe('subirArchivo')).toMatch(/postJSON\(\s*'\/admin\/i…
+       |                                      ^
+     30|     expect(ADMIN_JS).not.toMatch(/subir-archivo/);
+     31|   });
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/9]⎯
+ Test Files  3 failed | 15 passed (18)
+      Tests  9 failed | 208 passed (217)
+   Start at  13:01:41
+   Duration  6.68s (import 53%, tests 28%, transform 17%, worker 1%)
+    Isolate  18 workers spawned · ~187ms startup each (spawn + environment, per file)
+             at least ~936ms faster with isolate: false — reuses workers across files instead of one per file
+
+$ docker compose restart app
+$ docker compose exec app node --import tsx --test --test-concurrency=1 tests/subidas-regresion.test.ts tests/seguridad.test.ts
+# Subtest: Seguridad · Inyección SQL
+    ok 1 - la búsqueda del catálogo NO se puede ampliar con SQL
+    ok 2 - el filtro por origen NO se puede ampliar con SQL
+    ok 3 - el filtro por mesa NO se puede ampliar con SQL
+    ok 4 - el reporte por origen NO filtra otras tablas con UNION
+    ok 5 - la aplicación NO se conecta con un superusuario de la base
+ok 1 - Seguridad · Inyección SQL
+# Subtest: Seguridad · Cross-Site Scripting
+    ok 1 - el servidor NO devuelve HTML sin escapar en los errores
+    ok 2 - el login NO devuelve HTML sin escapar en el mensaje de error
+    ok 3 - el cliente NO inserta datos con innerHTML
+ok 2 - Seguridad · Cross-Site Scripting
+# Subtest: Seguridad · CSRF
+    ok 1 - existe un token anti-CSRF y las peticiones sin token se rechazan
+ok 3 - Seguridad · CSRF
+# Subtest: Seguridad · Validación de entrada
+    ok 1 - no se aceptan cantidades negativas
+    ok 2 - no se aceptan cantidades no numéricas
+    ok 3 - no se aceptan reseñas sin límite de longitud
+    ok 4 - no se aceptan archivos ejecutables ni se escribe fuera de uploads
+ok 4 - Seguridad · Validación de entrada
+# Subtest: Seguridad · Autenticación y sesiones
+    ok 1 - las contraseñas NO se guardan en texto plano
+    ok 2 - la cookie de sesión lleva HttpOnly, Secure y SameSite
+    ok 3 - el identificador de sesión es aleatorio y no predecible
+    ok 4 - el logout invalida la sesión en el servidor
+    ok 5 - un usuario sin rol admin NO puede entrar al panel
+    ok 6 - un usuario NO puede cambiar su propio rol a admin
+ok 5 - Seguridad · Autenticación y sesiones
+# Subtest: Seguridad · Inyección de comandos
+    ok 1 - probarConexion NO ejecuta el comando inyectado (CA-21, CA-22)
+    ok 2 - probarConexion NO ejecuta un segundo comando encadenado (CA-21, CA-22)
+    ok 3 - la ruta REST POST /api/admin/probar-conexion ya no existe (404)
+ok 6 - Seguridad · Inyección de comandos
+# Subtest: Seguridad · Configuración y exposición de información
+    ok 1 - el endpoint de diagnóstico NO expone secretos
+    ok 2 - la API NO devuelve stack traces al cliente
+    ok 3 - el sitio envía cabeceras de seguridad
+ok 7 - Seguridad · Configuración y exposición de información
+# Subtest: Subidas con sesión y token válidos
+    not ok 1 - rechaza HTML y rutas manipuladas antes de escribir
+      expected: 400
+      actual: 404
+    not ok 2 - separa el token anónimo del autenticado y valida IDs del panel
+      expected: 400
+      actual: 404
+    not ok 3 - acepta PNG válido con nombre aleatorio y sirve la imagen
+      expected: 200
+      actual: 404
+    not ok 4 - CA-19: con sesión admin, POST /api/admin/subir-archivo responde 404
+      expected: 404
+      actual: 200
+    not ok 5 - rechaza contenido disfrazado, base64 inválido y PNG corrupto
+      expected: 400
+      actual: 404
+    ok 6 - fuerza la descarga de HTML que ya estuviera en uploads
+not ok 8 - Subidas con sesión y token válidos
+# tests 31
+# suites 8
+# pass 26
+# fail 5
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 19502.270566

@@ -1,0 +1,47 @@
+ RUN  v5.1.2 /home/nicolas/Escritorio/TP_5/cafeteria-origen
+ ❯ tests/unit/front/admin-subida.test.ts (6 tests | 1 failed) 28ms
+   ❯ Formulario "Subir imagen" (6)
+     × CA-21: subirArchivo llama postJSON('/admin/imagenes', …) y admin.js ya no menciona subir-archivo 15ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/unit/front/admin-subida.test.ts > Formulario "Subir imagen" > CA-21: subirArchivo llama postJSON('/admin/imagenes', …) y admin.js ya no menciona subir-archivo
+AssertionError: expected '{\n    evento.preventDefault();\n    …' to match /postJSON\(\s*'\/admin\/imagenes…/admin\
+- Expected:
+/postJSON\(\s*'\/admin\/imagenes'\s*,/
++ Received:
+"{
+    evento.preventDefault();
+    var caja = $('#upload-feedback');
+    var input = $('#archivo-subida');
+    if (!input.files || !input.files[0]) {
+      feedback(caja, 'Elegí un archivo primero.', false);
+      return;
+    }
+    var archivo = input.files[0];
+    var lector = new FileReader();
+    lector.onload = function () {
+      var base64 = String(lector.result).split(',')[1] || '';
+      postJSON('/admin/subir-archivo', {
+        nombre: archivo.name,
+        contenidoBase64: base64,
+      }).then(function (resp) {
+        if (!resp.ok) {
+          feedback(caja, 'No se pudo subir: ' + (resp.data.error || 'error desconocido'), false);
+          return;
+        }
+        feedback(caja, 'Archivo subido a ' + resp.data.url, true);
+      });
+    };
+    lector.readAsDataURL(archivo);
+  }"
+ ❯ tests/unit/front/admin-subida.test.ts:29:38
+     27| describe('Formulario "Subir imagen"', () => {
+     28|   it('CA-21: subirArchivo llama postJSON(\'/admin/imagenes\', …) y adm…
+     29|     expect(cuerpoDe('subirArchivo')).toMatch(/postJSON\(\s*'\/admin\/i…
+       |                                      ^
+     30|     expect(ADMIN_JS).not.toMatch(/subir-archivo/);
+     31|   });
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+ Test Files  1 failed (1)
+      Tests  1 failed | 5 passed (6)
+   Start at  13:02:52
+   Duration  325ms (import 37%, tests 36%, transform 15%, worker 11%, environment 1%)
