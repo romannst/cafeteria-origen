@@ -164,7 +164,7 @@ PR #14 esté en `tp-final` (research R1). Las líneas citadas son de esas ramas.
     entrelazado, bytes después de `IEND` y bloque `tEXt`. Los bordes 4096×1 y 1×4096 se
     aceptan.
   - **CA-12**: ningún `error` contiene el nombre ni el contenido enviados.
-- [ ] T013 [US2] Comprobar que el test detecta una regresión. Cambiar temporalmente
+- [x] T013 [US2] Comprobar que el test detecta una regresión. Cambiar temporalmente
   `imagenPng` en `src/validacion-archivo.ts` para que devuelva los datos sin llamar a
   `pngValido`, correr el archivo y ver fallar CA-9 y CA-11. Revertir con
   `git checkout -- src/validacion-archivo.ts` y anotar el resultado en
@@ -194,7 +194,7 @@ guarda nada.
     400.
 
   En todos los casos, sin archivos nuevos.
-- [ ] T015 [US3] Comprobar que el test detecta una regresión, revirtiendo cada cambio antes
+- [x] T015 [US3] Comprobar que el test detecta una regresión, revirtiendo cada cambio antes
   del siguiente:
   - sacar `router.use(requiereRol(...ROLES_ADMIN))` de `src/routes/admin.routes.ts` → falla
     CA-14;
@@ -272,7 +272,7 @@ muestra el error (quickstart.md, "A mano, en el panel").
   `<uuid>.html` en la carpeta temporal y pedir `GET /uploads/<uuid>.html` sin sesión. Debe
   responder 200 con `Content-Disposition: attachment`, `Content-Security-Policy: sandbox` y
   `X-Content-Type-Options: nosniff`.
-- [ ] T021 [US6] Comprobar que el test detecta una regresión. Sacar temporalmente el
+- [x] T021 [US6] Comprobar que el test detecta una regresión. Sacar temporalmente el
   `Content-Disposition` de `setHeaders` en `src/app.ts` → CA-25 falla. Revertir, anotar en
   `evidencia/imagenes/conservacion.md` y hacer el commit
   `test: 042 servido de /uploads (conservación)`.
