@@ -16,3 +16,7 @@ export const nuevoPedidoInputSchema = z.object({
     .min(1, "El pedido debe tener al menos 1 ítem")
     .max(20, "El pedido no puede tener más de 20 ítems"),
 });
+
+export type ItemPedidoInput = z.infer<typeof itemPedidoInputSchema>;
+export type NuevoPedidoInput = z.infer<typeof nuevoPedidoInputSchema>;
+
