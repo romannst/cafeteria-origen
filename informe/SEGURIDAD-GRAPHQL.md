@@ -67,5 +67,46 @@ mutation { a0: login(usuario:"admin", contrasena:"x0") { id }  a1: login(usuario
 - Un valor demasiado bajo rompería consultas legítimas del front. Elegimos 6 porque el esquema de referencia más profundo (pedidos → ítems → producto → variedad) usa 4 niveles de datos.
 - Cuando coinciden varias reglas en un mismo error, Apollo devuelve también los errores de validación del esquema; el cliente debe tomar `errors[0]`.
 
+## Falla 29 · Batching sin límite (Nicolás Castellini)
+
+**Qué es.** La consigna (tabla de la página 8) la describe así: «29 · Batching sin límite · Cómo se explota: un arreglo de 500 operaciones en un solo POST · Defensa: batching deshabilitado, o un máximo de 5 operaciones por petición». Si el servidor acepta un array JSON como cuerpo, ejecuta cada elemento como una operación aparte: 500 `login` viajan en un solo POST y cualquier límite que se cuente por petición HTTP queda inútil. Es la misma idea que la falla 26, pero con una lista de operaciones en vez de alias.
+
+**Cómo se explota.**
+```bash
+curl -s -i localhost:3000/graphql -H 'Content-Type: application/json' \
+  -d '[{"query":"{ __typename }"},{"query":"{ __typename }"}]'
+```
+En el ataque real, el array trae 500 copias de la mutación `login` con contraseñas distintas.
+
+**Cómo se observó (antes de la corrección).** Apollo Server 4 ya trae `allowBatchedHttpRequests` en `false` por defecto, así que el array se rechazaba sin ejecutar nada, pero el código no lo declaraba y el mensaje llegaba en inglés. Lo comprobamos con arrays de 0, 1, 3 y 500 operaciones y con uno que mezcla consulta y mutación, en producción y en desarrollo, siempre con la misma respuesta:
+```
+HTTP 400 {"errors":[{"message":"Operation batching disabled.","extensions":{"code":"BAD_USER_INPUT"}}]}
+```
+La protección dependía de un valor por defecto: una actualización de la biblioteca o un `true` escrito sin querer la habrían abierto, y nada lo habría detectado.
+
+**Qué hicimos.** De las dos defensas que admite la consigna, elegimos **batching deshabilitado** y no el máximo de 5 operaciones por petición (justificación completa en `specs/041-falla-29-batching/spec.md`, Assumptions): el front manda siempre una operación por petición, el rechazo total ya lo trae Apollo y un máximo de 5 pediría código propio y seguiría dejando empaquetar 5 `login` (25 con los alias de la falla 26) por envío.
+1. `src/graphql/servidor.ts` declara `allowBatchedHttpRequests: false` aunque coincida con el valor por defecto.
+2. `formatearError` (`src/graphql/seguridad.ts`) traduce el mensaje de Apollo a "No se aceptan varias operaciones en una misma petición." y conserva `BAD_USER_INPUT`, igual que hicimos con la introspección de la falla 25.
+
+**Evidencia (ejecutada sobre el código final, array de 500 `login`).**
+```
+HTTP 400 {"errors":[{"message":"No se aceptan varias operaciones en una misma petición.","extensions":{"code":"BAD_USER_INPUT"}}]}
+```
+No se verificó ninguna contraseña y no se consumió ningún intento del límite de la falla 26.
+
+**Cómo lo probamos.** `tests/seguridad/falla-29-batching.test.ts`:
+- CA-1 a CA-4 y CA-10: rechazo de arrays de 3, 1, 0 y 500 operaciones y de uno mixto, en producción y en desarrollo, sin llamar a `autenticar`.
+- CA-5 y CA-6: el login suelto sigue funcionando, y un lote rechazado no gasta intentos.
+- CA-7: ejecuta `npm run check:security` y exige `✔ GQL-08`.
+
+Además, un caso unitario en `tests/unit/graphql/formatear-error.test.ts` y el control crítico `GQL-08` de `npm run check:security`, que falla si `allowBatchedHttpRequests: false` no está escrito en `servidor.ts`.
+
+**Costo y límites.**
+- Si en algún momento un cliente legítimo necesitara batching (por ejemplo, para ahorrar viajes en una red lenta), habría que pasar a la segunda defensa de la consigna: un máximo de operaciones por petición, contado antes de ejecutar y combinado con el límite de alias, porque los dos multiplican.
+- `GQL-08` sólo mira el texto del archivo: no distingue una línea de código de un comentario que diga lo mismo. Por eso el comentario de `servidor.ts` está redactado para que no coincida, y por eso la conducta la verifican los tests HTTP y no el control.
+- El rechazo ocurre antes de leer las operaciones, así que no protege contra un único POST con una operación cara (eso lo cubren las fallas 26, 27 y 28).
+
+**Reflexión para un proyecto real.** El valor por defecto de una biblioteca no es una decisión de seguridad hasta que alguien lo escribe y lo controla. En un proyecto real dejaría explícitas en la configuración todas las opciones con impacto en seguridad, aunque coincidan con el valor por defecto, y sumaría un test de conducta, no sólo uno que mire el texto, para que una actualización de la dependencia no las cambie sin que nadie lo note.
+
 ## Semántica HTTP común a las tres
 Los rechazos de validación y límites devuelven **HTTP 400** y los errores de resolvers devuelven **HTTP 200**. Está documentado para que el front y los tests no asuman un solo patrón.
