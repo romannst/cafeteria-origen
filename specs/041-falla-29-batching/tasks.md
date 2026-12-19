@@ -25,7 +25,7 @@
 
 **Purpose**: dejar registrado el punto de partida.
 
-- [ ] T001 Correr `npm run typecheck && npm test && npm run check:security` y anotar en la descripción del PR que todo está en verde y que `scripts/check-security.ts` todavía no tiene `GQL-08` (punto de partida; sin cambios de archivos). → Observado en la etapa de spec (`check:security` 44/44, sin `GQL-08`); falta anotarlo en la descripción del PR
+- [x] T001 Correr `npm run typecheck && npm test && npm run check:security` y anotar en la descripción del PR que todo está en verde y que `scripts/check-security.ts` todavía no tiene `GQL-08` (punto de partida; sin cambios de archivos). → Observado en la etapa de spec (`check:security` 44/44, sin `GQL-08`). PR del código: #17; la spec está en el PR #16
 
 ---
 
@@ -109,7 +109,7 @@
 ## Phase 6: Polish & Cross-Cutting Concerns
 
 - [x] T021 Refactor sólo si hace falta (por ejemplo, agrupar los mensajes fijos de `formatearError` en `src/graphql/seguridad.ts`), con los tests en verde. Commit `refactor: 041 …` o se omite. → Se omite, no hay nada que refactorizar: el cambio en `src/` son 12 líneas, y con dos mensajes fijos (introspección y batching) agruparlos no simplifica nada. Conviene revisarlo cuando la spec 013 (falla 31) sume sus mensajes a la misma rama de `formatearError`
-- [ ] T022 Checklist de PR de AGENTS.md: `npm run typecheck && npm test && npm run test:seguridad && npm run check:security`. La parte heredada de `test:seguridad` usa PostgreSQL: correrla con `docker compose exec app npm run test:seguridad` (reiniciar `app` antes si se editaron tests). → Corrido el 2026-12-19 antes de `7697b29`, todo en verde: `typecheck` sin errores, `npx vitest run` 133/133 y `test:legacy` 28/28 en Docker, `test:seguridad` Vitest 28/28 + heredados 29/29 en Docker, `check:security` 45/45. Repetirlo justo antes de abrir el PR
+- [x] T022 Checklist de PR de AGENTS.md: `npm run typecheck && npm test && npm run test:seguridad && npm run check:security`. La parte heredada de `test:seguridad` usa PostgreSQL: correrla con `docker compose exec app npm run test:seguridad` (reiniciar `app` antes si se editaron tests). → Corrido el 2026-12-19 antes de `7697b29`, todo en verde: `typecheck` sin errores, `npx vitest run` 133/133 y `test:legacy` 28/28 en Docker, `test:seguridad` Vitest 28/28 + heredados 29/29 en Docker, `check:security` 45/45. Después de esa corrida sólo cambiaron el informe y este archivo. PR del código: #17; la spec está en el PR #16
 - [x] T023 Reemplazar la marca `[NEEDS CLARIFICATION]` del Input de `specs/041-falla-29-batching/spec.md` por la cita textual de la falla 29; justificar la defensa elegida en Assumptions y cubrir el ataque de la consigna con CA-10 (T024), sin renumerar. Hecho en la etapa de spec, antes del primer commit
 
 ---
