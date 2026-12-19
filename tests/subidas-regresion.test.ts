@@ -5,7 +5,7 @@ import path from 'path';
 import { deflateSync } from 'zlib';
 import { randomUUID } from 'crypto';
 import config from '../src/config';
-import { agente, borrarUsuarioDePrueba, crearUsuarioDePrueba, postConToken, prepararBase, tokenCsrf, putConToken, deleteConToken, login as iniciarSesion, logout as cerrarSesion } from './helpers';
+import { agente, borrarUsuarioDePrueba, crearUsuarioDePrueba, postConToken, prepararBase, tokenCsrf, putConToken, deleteConToken, login as iniciarSesion, logout as cerrarSesion, postGraphQL, MUTACION_CAMBIAR_ROL } from './helpers';
 
 const USUARIO = 'sec_upload_roman';
 const creados: string[] = [];
@@ -89,7 +89,9 @@ describe('Subidas con sesión y token válidos', () => {
     for (const id of ['abc', '0', '-1', '1.5', '2147483648']) {
       assert.equal((await putConToken(http, `/api/admin/productos/${id}`, {})).status, 400);
       assert.equal((await deleteConToken(http, `/api/admin/productos/${id}`)).status, 400);
-      assert.equal((await putConToken(http, `/api/admin/usuarios/${id}`, {})).status, 400);
+      // 040 (CA-7): el ID de usuario se valida en la mutación `cambiarRol`.
+      const cambio = await postGraphQL(http, MUTACION_CAMBIAR_ROL, { usuarioId: id, rol: 'MOZO' });
+      assert.equal(cambio.body.errors?.[0]?.extensions?.code, 'BAD_USER_INPUT', `usuarioId ${id}`);
     }
     assert.equal((await cerrarSesion(http)).status, 200);
     assert.equal((await http.post('/api/pedidos')

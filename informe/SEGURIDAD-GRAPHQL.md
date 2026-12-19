@@ -69,3 +69,66 @@ mutation { a0: login(usuario:"admin", contrasena:"x0") { id }  a1: login(usuario
 
 ## Semántica HTTP común a las tres
 Los rechazos de validación y límites devuelven **HTTP 400** y los errores de resolvers devuelven **HTTP 200**. Está documentado para que el front y los tests no asuman un solo patrón.
+
+---
+
+# Administración (Nicolás Castellini)
+
+Spec `specs/040-administracion`. Cubre las cinco operaciones del panel (`usuarios`, `cambiarRol`, `resumenVentas`, `reportePorOrigen`, `probarConexion`) y la eliminación de las rutas REST que reemplazan.
+
+## Permisos por rol en cada resolver
+
+**Qué es.** El panel es solo para administradores, pero ocultarlo en el front no protege nada: cualquiera puede mandar la operación a `/graphql` a mano.
+
+**Qué hicimos.** Cada uno de los cinco resolvers empieza con `exigirRol(ctx, 'admin')`, antes de validar la entrada y antes de llamar al servicio. Sin sesión, la respuesta es `UNAUTHENTICATED`; con otro rol, `FORBIDDEN`. Como el rol se controla primero, un mozo que manda un id inexistente o una fecha inválida recibe `FORBIDDEN` y no `NOT_FOUND` ni `BAD_USER_INPUT`, así que no puede usar los errores para averiguar qué existe.
+
+**Cómo lo probamos.** `tests/seguridad/administracion-permisos.test.ts` recorre las cinco operaciones: anónimo → `UNAUTHENTICATED` (CA-23); cliente, mozo y barista → `FORBIDDEN` sin `data` y sin llamar a ningún servicio (CA-24); mozo con entradas inválidas → `FORBIDDEN` (CA-25).
+
+## Cambio de rol: el propio no, y la sesión vieja se cierra
+
+**Qué hicimos.**
+- `cambiarRol` rechaza con `FORBIDDEN` el cambio del propio rol. Así un admin no se puede quitar el permiso por error ni dejar el sistema sin administradores.
+- Al cambiar el rol de otro usuario, se cierran todas sus sesiones (`destruirSesionesDeUsuario`). La próxima operación de ese usuario ya usa el rol nuevo; no queda una sesión abierta con el rol anterior.
+- `usuarioId` se valida con Zod (entero positivo, sin ceros a la izquierda, hasta el máximo de un `INTEGER` de PostgreSQL) antes de llegar a la base.
+- El tipo `Usuario` no tiene campo de contraseña: pedir `password` es un error de validación del esquema, y la respuesta nunca contiene un hash.
+
+**Cómo lo probamos.** `tests/resolvers/administracion.test.ts`: CA-5 (rol propio), CA-4 (cierre de sesiones), CA-7 (ids `abc`, `0`, `-1`, `1.5`, `2147483648` → `BAD_USER_INPUT`), CA-2 (sin `password` ni `$2a$`). Con la base real, `tests/seguridad.test.ts` ('un usuario NO puede cambiar su propio rol a admin') y `tests/permisos-regresion.test.ts` ('el admin no recibe hashes, valida los cambios y no cambia su propio rol', que verifica además que la sesión vieja del usuario modificado responde 401).
+
+## `probarConexion`: sin shell y con lista blanca
+
+**Qué es.** La versión original armaba un comando de texto con el host del usuario y lo ejecutaba con una shell. Con `db; ls` se ejecutaba un segundo comando (falla 20, CMD-01/02/03).
+
+**Qué hicimos.** Dos capas:
+1. **Lista blanca exacta**: solo `127.0.0.1`, `localhost` y `db`, comparados tal cual (sin `trim` ni mayúsculas). Cualquier otro valor es `BAD_USER_INPUT` con un mensaje que no repite lo que se mandó, y el servicio ni se llama.
+2. **Sin shell**: `spawn('ping', ['-c', '1', host], { shell: false, stdio: 'ignore' })` en `src/services/conexion.service.ts`. El comando es siempre el mismo y el host va como argumento separado, así que aunque se colara un `;` no habría shell que lo interpretara. El servicio vuelve a comprobar la lista blanca por si alguien lo llama sin pasar por el resolver.
+
+**Cambio intencional.** La operación devuelve solo `true` o `false`. La salida de `ping` ya no se muestra (`stdio: 'ignore'`): no se lee, así que tampoco se puede filtrar información por ahí.
+
+**Cómo lo probamos.** `tests/unit/servicios/conexion.test.ts` (CA-22: siempre el mismo comando, `shell: false`, `stdio: 'ignore'`; CA-21: host fuera de la lista → `false` sin llamar a `spawn`; CA-20: error, código distinto de 0 o tiempo límite → `false`), `tests/resolvers/administracion.test.ts` (CA-21: `db; ls` → `BAD_USER_INPUT` sin repetir el valor) y, con la base, `tests/seguridad.test.ts` ('probarConexion NO ejecuta el comando inyectado (CA-21, CA-22)' y 'probarConexion NO ejecuta un segundo comando encadenado (CA-21, CA-22)'). En `check:security`, CMD-02 y CMD-03 revisan la mutación.
+
+## Reporte por origen: SQL parametrizado (SQLI-01, fase 8)
+
+**Qué es.** El reporte de ventas por origen era el ejemplo de UNION del práctico (falla 4): concatenaba el origen en el SQL.
+
+**Qué hicimos.** `reportePorOrigen` solo recibe fechas (`desde`, `hasta`), validadas con Zod en el resolver (formato `AAAA-MM-DD`, fecha real, `desde` ≤ `hasta`). En el SQL viajan como parámetros `$1` y `$2`, y la lista de orígenes como `$3`.
+
+El `${ZONA_CAFETERIA}` (la zona horaria de la cafetería) lo introdujimos nosotros en la fase 6, al parametrizar el reporte (commit `3fb4821`, verde de ventas por origen). No lo vimos en ese momento porque al cerrar esa fase no corrimos `check:security`. Apareció recién en la fase 8, unas horas después, cuando `check:security` marcó **SQLI-01** en este reporte. Era una **constante del código y no un valor del usuario**, así que no había inyección explotable, pero el control estático no puede distinguirlo y la regla es que ningún SQL tenga `${...}`. Se corrigió escribiendo la zona como literal en el texto SQL (commit `881ffd1`), y SQLI-01 volvió a ✔.
+
+**Cómo lo probamos.** `tests/unit/graphql/validacion-admin.test.ts` (CA-13: fecha inválida → `BAD_USER_INPUT` sin repetir el valor; CA-14: `desde` posterior a `hasta`) y `tests/seguridad.test.ts` ('el reporte por origen NO filtra otras tablas con UNION': el UNION mandado como `desde` es `BAD_USER_INPUT` y la respuesta no contiene ningún hash de la tabla `usuarios`). `check:security` termina con 44/44 controles críticos.
+
+## Menos superficie: rutas REST quitadas (opción B)
+
+**Qué hicimos.** La consigna deja como REST solo imágenes y `/api/salud`. Cuando el panel pasó a GraphQL, se borraron `GET /api/admin/usuarios`, `PUT /api/admin/usuarios/:id`, `POST /api/admin/probar-conexion` y las cinco rutas de `/api/reportes/*`, junto con `ventasPorVariedad` y `src/validacion-usuario.ts`.
+
+`PUT /api/admin/usuarios/:id` aceptaba un objeto de cambios y permitía que un admin fijara la **contraseña o el nombre de usuario de otra cuenta**. El equipo decidió quitar esa capacidad sin reemplazo (research R8, opción B): el panel solo mandaba el rol y el esquema de referencia solo tiene `cambiarRol`. Con eso desaparecen dos riesgos:
+- **Asignación masiva**: no queda ninguna operación que reciba un objeto de cambios arbitrario. Los argumentos de `cambiarRol(usuarioId, rol)` son fijos y `rol` es un enum.
+- **Toma de cuentas por un admin**: nadie puede fijar la contraseña de otro. Cada usuario cambia la suya con `POST /api/admin/cambiar-contrasena`, que exige la actual y cierra sus otras sesiones.
+
+**Cómo lo probamos.** `tests/permisos-regresion.test.ts` ('las rutas REST de administración ya no existen (404)') entra como admin, con token CSRF, y comprueba 404 en las siete rutas de usuarios y reportes; `tests/seguridad.test.ts` ('la ruta REST POST /api/admin/probar-conexion ya no existe (404)') hace lo mismo con `POST /api/admin/probar-conexion`.
+
+**Tests heredados.** Los casos del TP4 que usaban esas rutas se pasaron a GraphQL uno por uno, y los que probaban la capacidad quitada se eliminaron con su justificación. Las dos tablas (migrados y eliminados) están en [`evidencia/administracion/migracion-rest.md`](../evidencia/administracion/migracion-rest.md).
+
+**Costo y límites.**
+- Un admin ya no puede resetear la contraseña de alguien que la olvidó. Hoy eso requiere acceso a la base, y sería una funcionalidad nueva con su propia spec (por ejemplo, un reseteo que obligue a cambiarla en el próximo login).
+- El cierre de sesiones al cambiar de rol se hace sobre las sesiones en memoria del proceso. Con más de una instancia habría que guardar las sesiones en un almacenamiento compartido.
+- `probarConexion` sigue lanzando un proceso por pedido. Lo acota el tiempo límite y que solo puede usarla un admin, pero no tiene un límite propio de frecuencia.

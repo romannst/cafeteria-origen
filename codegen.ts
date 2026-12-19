@@ -18,8 +18,12 @@ const config: CodegenConfig = {
         contextType: '../contexto#Contexto',
         enumsAsTypes: true,
         useTypeImports: true,
+        enumValues: {
+          TipoProducto: { EXPRESO: 'espresso', FILTRADO: 'filtrado', PASTELERIA: 'pasteleria' },
+        },
         mappers: {
           Usuario: '../../tipos#UsuarioSesion',
+          ProductoMasVendido: '../../services/reportes.service#ProductoMasVendidoResumen',
         },
       },
     },

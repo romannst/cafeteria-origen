@@ -1,0 +1,15 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.mts:8:36). Use `import.meta.dirname` instead
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v5.1.2 cafeteria-origen
+
+
+ Test Files  19 passed (19)
+      Tests  244 passed (244)
+   Start at  19:58:05
+   Duration  5.21s (import 57%, tests 28%, transform 15%, worker 1%)
+
+    Isolate  19 workers spawned · ~135ms startup each (spawn + environment, per file)
+             at least ~722ms faster with isolate: false — reuses workers across files instead of one per file
+
