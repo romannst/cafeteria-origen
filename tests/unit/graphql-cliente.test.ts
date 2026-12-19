@@ -221,4 +221,17 @@ describe('graphql.js: fallas de red', () => {
     expect(err.message).toBe('La solicitud es demasiado grande.');
     expect(err.errores).toEqual([]);
   });
+
+  // Review de la PR #14: dos ramas del código que no tenían test.
+  it.each([
+    ['el cuerpo es null', null],
+    ['data es null y no hay errors', { data: null }],
+  ])('rechaza con codigo RED si %s', async (_caso, cuerpo) => {
+    const { consultar } = cargar(() => json(cuerpo));
+
+    const err = await rechazo(consultar(PRODUCTOS));
+
+    expect(err.codigo).toBe('RED');
+    expect(err.message).toBe('No se pudo conectar con el servidor.');
+  });
 });
