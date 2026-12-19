@@ -57,16 +57,16 @@ describe('Subidas con sesión y token válidos', () => {
     const login = await iniciarSesion(http, USUARIO, 'Clave_temporal_regresion!');
     assert.equal(login.status, 200);
     for (const nombre of ['prueba.html', '../../fuera.png']) {
-      const res = await postConToken(http, '/api/admin/subir-archivo', {
+      const res = await postConToken(http, '/api/admin/imagenes', {
         nombre, contenidoBase64: Buffer.from('<script>prueba</script>').toString('base64'),
       });
       assert.equal(res.status, 400);
     }
-    const traversal = await postConToken(http, '/api/admin/subir-archivo', {
+    const traversal = await postConToken(http, '/api/admin/imagenes', {
       nombre: '../../foto.png', contenidoBase64: pngMinimo(),
     });
     assert.equal(traversal.status, 400);
-    const excedido = await postConToken(http, '/api/admin/subir-archivo', {
+    const excedido = await postConToken(http, '/api/admin/imagenes', {
       nombre: 'grande.png',
       contenidoBase64: Buffer.alloc(2 * 1024 * 1024 + 1).toString('base64'),
     });
@@ -82,9 +82,9 @@ describe('Subidas con sesión y token válidos', () => {
     const autenticado = await tokenCsrf(http);
     assert.notEqual(autenticado, anonimo);
     const invalido = { nombre: 'prueba.html', contenidoBase64: 'YQ==' };
-    assert.equal((await http.post('/api/admin/subir-archivo')
+    assert.equal((await http.post('/api/admin/imagenes')
       .set('X-CSRF-Token', anonimo!).send(invalido)).status, 403);
-    assert.equal((await http.post('/api/admin/subir-archivo')
+    assert.equal((await http.post('/api/admin/imagenes')
       .set('X-CSRF-Token', autenticado!).send(invalido)).status, 400);
     for (const id of ['abc', '0', '-1', '1.5', '2147483648']) {
       assert.equal((await putConToken(http, `/api/admin/productos/${id}`, {})).status, 400);
@@ -102,7 +102,7 @@ describe('Subidas con sesión y token válidos', () => {
     const http = agente();
     const login = await iniciarSesion(http, USUARIO, 'Clave_temporal_regresion!');
     assert.equal(login.status, 200);
-    const res = await postConToken(http, '/api/admin/subir-archivo', {
+    const res = await postConToken(http, '/api/admin/imagenes', {
       nombre: 'foto.png', contenidoBase64: pngMinimo(),
     });
     assert.equal(res.status, 200);
@@ -112,6 +112,21 @@ describe('Subidas con sesión y token válidos', () => {
     const imagen = await http.get(res.body.url);
     assert.equal(imagen.status, 200);
     assert.equal(imagen.headers['x-content-type-options'], 'nosniff');
+  });
+
+  it('CA-19: con sesión admin, POST /api/admin/subir-archivo responde 404', async () => {
+    const http = agente();
+    assert.equal((await iniciarSesion(http, USUARIO, 'Clave_temporal_regresion!')).status, 200);
+    fs.mkdirSync(config.uploadsDir, { recursive: true });
+    const antes = fs.readdirSync(config.uploadsDir).sort();
+    const res = await postConToken(http, '/api/admin/subir-archivo', {
+      nombre: 'foto.png', contenidoBase64: pngMinimo(),
+    });
+    const nuevos = fs.readdirSync(config.uploadsDir).filter((nombre) => !antes.includes(nombre));
+    creados.push(...nuevos);
+    assert.equal(res.status, 404);
+    assert.deepEqual(res.body, { error: 'Ruta no encontrada.' });
+    assert.deepEqual(nuevos, []);
   });
 
   it('rechaza contenido disfrazado, base64 inválido y PNG corrupto', async () => {
@@ -124,12 +139,12 @@ describe('Subidas con sesión y token válidos', () => {
       '%%%=', corrupto.toString('base64'),
       Buffer.from('89504e470d0a1a0a', 'hex').toString('base64'),
     ]) {
-      assert.equal((await postConToken(http, '/api/admin/subir-archivo', {
+      assert.equal((await postConToken(http, '/api/admin/imagenes', {
         nombre: 'foto.png', contenidoBase64,
       })).status, 400);
     }
     for (const nombre of ['..\\fuera.png', '/tmp/foto.png', 'x'.repeat(121) + '.png']) {
-      assert.equal((await postConToken(http, '/api/admin/subir-archivo', {
+      assert.equal((await postConToken(http, '/api/admin/imagenes', {
         nombre, contenidoBase64: pngMinimo(),
       })).status, 400);
     }
