@@ -11,10 +11,11 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 
 import request from 'supertest';
-import type { Express } from 'express';
+import express, { type Express } from 'express';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { reiniciarLimitesDeLogin } from '../../src/graphql/rate-limit-login';
+import { crearManejadorGraphQL } from '../../src/graphql/servidor';
 import * as usuarios from '../../src/services/usuarios.service';
 import { LOGIN, codigoDe, crearAppDePrueba, usuarioDePrueba } from '../helpers-graphql';
 
@@ -83,8 +84,12 @@ describe('Falla 29 · rechazo de lotes', () => {
   });
 
   it('CA-10: un arreglo de 500 login en un solo POST se rechaza sin verificar ninguna contraseña', async () => {
-    // Con LOGIN tal cual pesa ~98 KB, bajo los 100 KB de express.json(): no agrandar.
-    esperarRechazo(await lote(app, logins(500)));
+    // crearAppDePrueba usa el límite por defecto de 100 KB y el lote pesa ~98 KB:
+    // acá va el límite real de src/app.ts (1 MB). Si cambia allá, cambia acá.
+    const appConLimiteReal = express();
+    appConLimiteReal.use(express.json({ limit: '1mb' }));
+    appConLimiteReal.use('/graphql', crearManejadorGraphQL());
+    esperarRechazo(await lote(appConLimiteReal, logins(500)));
     expect(usuarios.autenticar).not.toHaveBeenCalled();
   });
 });
