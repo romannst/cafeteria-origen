@@ -25,7 +25,7 @@
 
 **Purpose**: dejar registrado el punto de partida.
 
-- [ ] T001 Correr `npm run typecheck && npm test && npm run check:security` y anotar en la descripción del PR que todo está en verde y que `scripts/check-security.ts` todavía no tiene `GQL-08` (punto de partida; sin cambios de archivos)
+- [ ] T001 Confirmar que la spec 013 (`fix/strizzi-falla-31`) ya está en `tp-final` y rebasar esta rama sobre `tp-final` (T006 usa `mostrarDetalles`; research.md R4). Después, correr `npm run typecheck && npm test && npm run check:security` y anotar en la descripción del PR que todo está en verde y que `scripts/check-security.ts` todavía no tiene `GQL-08` (punto de partida; sin cambios de archivos)
 
 ---
 
@@ -50,8 +50,8 @@
 - [ ] T003 [US1] `CA-1: un lote de 3 login se rechaza sin verificar ninguna contraseña` en `tests/seguridad/falla-29-batching.test.ts`: 400, `errors` de largo 1, `codigoDe(res.body) === 'BAD_USER_INPUT'`, mensaje literal, `res.body.data` indefinido, `usuarios.autenticar` no llamado (contrato en `contracts/respuesta-batching.md`)
 - [ ] T004 [US1] `CA-2: un lote que mezcla consulta y mutación se rechaza entero` en `tests/seguridad/falla-29-batching.test.ts`: `[{ query: '{ __typename }' }, LOGIN]`, mismo rechazo, `autenticar` no llamado
 - [ ] T005 [US1] `CA-3` con `it.each` sobre una lista de 1 login y una lista vacía en `tests/seguridad/falla-29-batching.test.ts`: mismo rechazo
-- [ ] T006 [US1] `CA-4` con `it.each([true, false])` sobre `crearAppDePrueba({ produccion })` en `tests/seguridad/falla-29-batching.test.ts`: mismo estado, código y mensaje en los dos modos
-- [ ] T024 [US1] `CA-10: un arreglo de 500 login en un solo POST se rechaza sin verificar ninguna contraseña` en `tests/seguridad/falla-29-batching.test.ts`: 500 copias de `LOGIN` con variables `{ usuario: 'admin', contrasena: 'mala' + i }`, mismo rechazo de CA-1, `autenticar` no llamado. No agrandar la operación: el cuerpo ya está cerca del límite de `express.json()` (plan.md, Tests, CA-10). Se agregó después con el número siguiente, por eso va acá y no al final
+- [ ] T006 [US1] `CA-4` con `it.each` sobre las cuatro combinaciones de `produccion` y `mostrarDetalles` (`[true, true]`, `[true, false]`, `[false, true]`, `[false, false]`) con `crearAppDePrueba({ produccion, mostrarDetalles })` en `tests/seguridad/falla-29-batching.test.ts`: mismo estado, código y mensaje en las cuatro; con `mostrarDetalles: false` el mensaje no es `La consulta no es válida.` (research.md R4). Necesita la spec 013 integrada (`mostrarDetalles` en `OpcionesServidor`)
+- [ ] T024 [US1] `CA-10: un arreglo de 500 login en un solo POST se rechaza sin verificar ninguna contraseña` en `tests/seguridad/falla-29-batching.test.ts`: 500 copias de `LOGIN` con variables `{ usuario: 'admin', contrasena: 'mala' + i }`, mismo rechazo de CA-1, `autenticar` no llamado. No usa `crearAppDePrueba` (límite por defecto de 100 KB, el cuerpo pesa ~98 KB): arma una app propia con `express.json({ limit: '1mb' })`, el límite real de `src/app.ts`, y `crearManejadorGraphQL()` (plan.md, Tests, CA-10). Sin test para el 413 de más de 1 MB (plan.md, caso borde). Se agregó después con el número siguiente, por eso va acá y no al final
 - [ ] T007 [P] [US1] En `tests/unit/graphql/formatear-error.test.ts`: `CA-1: traduce "Operation batching disabled." a BAD_USER_INPUT con el mensaje en castellano` (error con código `BAD_REQUEST`) y un caso de control: otro `BAD_REQUEST` conserva su mensaje
 - [ ] T008 [US1] Correr `npx vitest run tests/seguridad/falla-29-batching.test.ts tests/unit/graphql/formatear-error.test.ts` y comprobar que T003–T007 y T024 fallan **sólo** por el mensaje (`Operation batching disabled.` ≠ texto esperado) y que `npm run typecheck` pasa. Commit `test(rojo): 041 rechazo de lotes en castellano`
 
@@ -90,7 +90,7 @@
 
 - [ ] T014 [US3] En `scripts/check-security.ts`: agregar `GQL-08` después de `GQL-07`, exactamente como en plan.md ("Diseño › check-security.ts"), y cambiar el comentario de la sección a "fallas 25 a 27 y 29"
 - [ ] T015 [US3] `CA-7: check:security tiene GQL-08 y lo da por cumplido` en `tests/seguridad/falla-29-batching.test.ts`: ejecutar `node --import tsx scripts/check-security.ts` con `child_process` (capturando la salida aunque el código de salida sea 1) y esperar `/✔ GQL-08/` (research.md R3)
-- [ ] T016 [US3] `CA-8` en el comentario de cabecera de `tests/seguridad/falla-29-batching.test.ts`: aclarar que el archivo forma parte de `npm run test:seguridad` (glob `tests/seguridad`) y que CA-1 a CA-4 fallan si se reactiva el batching o se pierde el mensaje; verificar que `npx vitest run tests/seguridad` lo incluye
+- [ ] T016 [US3] `CA-8` (**sin test automático**: spec.md, "Criterios sin test automático") en el comentario de cabecera de `tests/seguridad/falla-29-batching.test.ts`: aclarar que el archivo forma parte de `npm run test:seguridad` (glob `tests/seguridad`) y que CA-1 a CA-4 y CA-10 fallan si se reactiva el batching o se pierde el mensaje; verificar a mano que `npx vitest run tests/seguridad` lo incluye y anotarlo en el PR para la revisión
 - [ ] T017 [US3] Correr `npm run check:security` (debe mostrar `✘ GQL-08` y salir con código 1) y el test de T015 (rojo). Commit `test(rojo): 041 control GQL-08`
 
 ### Implementación (verde)

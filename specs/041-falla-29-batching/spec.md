@@ -42,9 +42,12 @@ que la respuesta sea el rechazo fijo y que no se haya verificado ninguna contras
 3. **CA-3** — **Dado** el servidor en funcionamiento, **Cuando** alguien manda una lista con
    una sola operación, o una lista vacía, **Entonces** recibe el mismo rechazo de CA-1: lo que
    decide es que el cuerpo sea una lista, no cuántas operaciones trae.
-4. **CA-4** — **Dado** el servidor en modo producción y también en modo desarrollo, **Cuando**
-   alguien manda la lista de CA-1, **Entonces** en los dos modos recibe el mismo rechazo, con
-   el mismo código y el mismo mensaje.
+4. **CA-4** — **Dado** el servidor en modo producción y también en modo desarrollo, y en cada
+   modo tanto mostrando como ocultando los detalles de los mensajes de error (la protección de
+   la falla 31, spec 013, que se decide aparte del modo), **Cuando** alguien manda la lista de
+   CA-1, **Entonces** en las cuatro combinaciones recibe el mismo rechazo, con el mismo código
+   y el mismo mensaje: ocultar los detalles no lo reemplaza por el mensaje genérico de la
+   falla 31.
 5. **CA-10** — **Dado** el servidor en funcionamiento, **Cuando** alguien manda un arreglo de
    500 operaciones de login en un solo POST (el ataque que describe la consigna), **Entonces**
    recibe el mismo rechazo de CA-1 y no se verifica ninguna contraseña.
@@ -113,6 +116,10 @@ control nuevo; se lee la sección de la falla 29 del documento de seguridad.
   operaciones.
 - El rechazo no depende de si quien envía tiene sesión ni de su rol.
 - El mensaje del rechazo no repite nada de lo que mandó el cliente.
+- Una lista cuyo cuerpo pesa más de 1 MB (el límite de tamaño de la aplicación) no llega al
+  servidor GraphQL: la corta antes el servidor web con HTTP 413, y no recibe el rechazo de
+  CA-1. Tampoco ejecuta nada. El ataque de CA-10 (500 login) pesa unos 98 KB, así que sí
+  llega y recibe el rechazo de CA-1.
 
 ## Requirements *(mandatory)*
 
@@ -121,11 +128,14 @@ control nuevo; se lee la sección de la falla 29 del documento de seguridad.
 - **FR-001**: El sistema MUST rechazar toda petición cuyo cuerpo sea una lista de
   operaciones, cualquiera sea su largo (incluidas una sola o ninguna), sin ejecutar ninguna de
   ellas.
-- **FR-002**: El rechazo MUST responder como petición inválida (HTTP 400), con un único error
-  de código `BAD_USER_INPUT` y el mensaje fijo en castellano "No se aceptan varias operaciones
-  en una misma petición.", sin `data`.
+- **FR-002**: Para las listas cuyo cuerpo no supera el límite de 1 MB de la aplicación, el
+  rechazo MUST responder como petición inválida (HTTP 400), con un único error de código
+  `BAD_USER_INPUT` y el mensaje fijo en castellano "No se aceptan varias operaciones en una
+  misma petición.", sin `data`. Las de más de 1 MB reciben el HTTP 413 del límite de tamaño
+  (ver Edge Cases), que esta falla no cambia.
 - **FR-003**: El rechazo MUST ser igual en todos los modos de ejecución (producción,
-  desarrollo y prueba).
+  desarrollo y prueba), muestre u oculte el servidor los detalles de los mensajes de error
+  (falla 31).
 - **FR-004**: Un lote rechazado MUST NOT verificar contraseñas ni consumir intentos del límite
   de login de la falla 26.
 - **FR-005**: Las peticiones con una sola operación (no una lista) MUST seguir funcionando
@@ -140,8 +150,14 @@ control nuevo; se lee la sección de la falla 29 del documento de seguridad.
 - **FR-008**: La batería de seguridad MUST incluir al menos un test que verifique FR-001 a
   FR-004 y que falle si la protección se quita.
 - **FR-009**: El documento de seguridad de GraphQL MUST incluir la falla 29 con el formato:
-  qué es, cómo se observó, cómo se corrigió y qué test la cubre. Es el único requisito sin
-  test automático (CA-9): se verifica en la revisión del PR.
+  qué es, cómo se observó, cómo se corrigió y qué test la cubre. No tiene test automático
+  (CA-9): se verifica en la revisión del PR.
+
+**Criterios sin test automático**: CA-8 y CA-9. CA-8 habla de la batería misma (que incluya
+un test de la falla 29 y que ese test falle si se quita la protección): no hay un test que lo
+compruebe; se verifica en la revisión del PR, viendo que `npm run test:seguridad` lista el
+archivo de la falla 29 y que los tests de CA-1 a CA-4 y CA-10 exigen el 400 y el mensaje fijo.
+CA-9 es documentación y se verifica igual.
 
 ## Success Criteria *(mandatory)*
 
@@ -149,8 +165,9 @@ control nuevo; se lee la sección de la falla 29 del documento de seguridad.
 
 - **SC-001**: 0 de las listas de operaciones de la batería (con 0, 1, 3, 5 y 500 operaciones, en
   producción y en desarrollo) llegan a ejecutar alguna operación.
-- **SC-002**: 100 % de los rechazos de lotes devuelven el mismo código y el mismo mensaje en
-  castellano.
+- **SC-002**: 100 % de los rechazos de lotes de hasta 1 MB devuelven el mismo código y el
+  mismo mensaje en castellano. Los de más de 1 MB quedan fuera: reciben el HTTP 413 del
+  límite de tamaño.
 - **SC-003**: Después de un lote rechazado de 5 intentos, el dueño de la cuenta puede iniciar
   sesión al primer intento con su contraseña correcta.
 - **SC-004**: La verificación de seguridad termina sin ✘ críticos con la configuración

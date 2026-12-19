@@ -24,7 +24,7 @@
 
 ## Feature Readiness
 
-- [x] All functional requirements have clear acceptance criteria (FR-001→CA-1..3/CA-10, FR-002→CA-1, FR-003→CA-4, FR-004→CA-1/CA-6, FR-005→CA-5, FR-006/007→CA-7, FR-008→CA-8, FR-009→CA-9)
+- [x] All functional requirements have clear acceptance criteria (FR-001→CA-1..3/CA-10, FR-002→CA-1, FR-003→CA-4, FR-004→CA-1/CA-6, FR-005→CA-5, FR-006/007→CA-7, FR-008→CA-8, FR-009→CA-9; CA-8 y CA-9 sin test automático, se verifican en la revisión del PR)
 - [x] User scenarios cover primary flows
 - [x] Feature meets measurable outcomes defined in Success Criteria
 - [ ] No implementation details leak into specification — misma excepción que arriba

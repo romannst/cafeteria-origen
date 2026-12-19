@@ -44,12 +44,41 @@ dirección inválida a propósito.
 - **Rojo y verde**: sin `GQL-08` no hay línea (rojo); con el control y sin la opción en
   `servidor.ts` sale `✘ GQL-08` (sigue rojo); con las dos cosas sale `✔ GQL-08`.
 
-## R4. Choque posible con la spec 013 (falla 31)
+## R4. Integración con la spec 013 (falla 31)
 
-- La 013 reemplaza en producción los mensajes de `graphql-js` por mensajes fijos y toca la
-  misma rama de `formatearError`. Si se integra antes, `MENSAJE_BATCHING` se agrega junto a
-  sus mensajes fijos; el mensaje de batching viene de Apollo, no de `graphql-js`, así que no
-  debería quedar tapado. El test de CA-4 (producción y desarrollo) lo detecta si pasa.
+Leído en `origin/fix/strizzi-falla-31` (commit `314594e`, todavía no integrada a `tp-final`).
+
+- **Mecanismo real**: la 013 no toca `formatearError` (`seguridad.ts` queda igual). Agrega
+  `src/graphql/sugerencias.ts` con `mensajeSeguro(resultado, formateado, error)` y, en
+  `servidor.ts`, la opción `mostrarDetalles` de `OpcionesServidor`. El `formatError` de
+  Apollo pasa a ser `formatearError` primero y, sólo si `mostrarDetalles` es `false`,
+  `mensajeSeguro` sobre ese resultado.
+- **`mostrarDetalles` no depende de `produccion`**: por defecto vale
+  `!ocultarDetalles(process.env.NODE_ENV)`, es decir, `true` sólo con
+  `NODE_ENV === 'development'`; los tests la fuerzan aparte. Hay cuatro combinaciones
+  posibles de `produccion` y `mostrarDetalles`, y probar sólo `produccion` no recorre la rama
+  de `mensajeSeguro`.
+- **Qué hace `mensajeSeguro` con el rechazo de batching**: conserva `resultado` si el error
+  es "propio" (`esErrorPropio`). El de batching lo es por dos motivos independientes:
+  1. `formateado.extensions.code` es `BAD_REQUEST` (el que puso Apollo, antes de que
+     `formatearError` lo pase a `BAD_USER_INPUT`), y `BAD_REQUEST` no está en
+     `CODIGOS_DE_GRAPHQL_JS` (`GRAPHQL_PARSE_FAILED`, `GRAPHQL_VALIDATION_FAILED`,
+     `BAD_USER_INPUT`). El comentario de ese conjunto ya dice que los `BAD_REQUEST` de Apollo
+     "tienen mensajes fijos y se conservan".
+  2. Con la traducción de esta falla, `resultado.message` (`MENSAJE_BATCHING`) es distinto de
+     `formateado.message` (`Operation batching disabled.`), y eso también lo marca propio.
+  Por lo tanto, con `mostrarDetalles` en `true` o en `false`, el cliente recibe
+  `MENSAJE_BATCHING`, nunca `MENSAJE_CONSULTA_INVALIDA`.
+- **Dónde puede chocar**: no en `formatearError`, sino en `servidor.ts`: las dos ramas editan
+  el mismo `new ApolloServer({...})` (la 013 agrega `hideSchemaDetailsFromClientErrors` y
+  cambia `formatError`; esta, `allowBatchedHttpRequests`). Al resolver el conflicto se
+  conservan las tres cosas. También chocan los comentarios de cabecera de `servidor.ts`.
+- **Riesgo que queda**: si alguien agrega `BAD_REQUEST` a `CODIGOS_DE_GRAPHQL_JS`, el motivo 1
+  desaparece pero sigue el 2. Si además se quitara la traducción, con `mostrarDetalles: false`
+  el rechazo saldría como `La consulta no es válida.`. CA-4 lo detecta porque recorre
+  `mostrarDetalles` en `true` y en `false` (T006).
+- **Orden**: el test de CA-4 usa `mostrarDetalles`, que sólo existe con la 013. Esta falla se
+  implementa sobre `tp-final` con la 013 ya integrada (rebase antes de T003).
 
 ## R5. Texto de la consigna
 
