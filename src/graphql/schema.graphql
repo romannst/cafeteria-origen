@@ -86,7 +86,7 @@ type Query {
   productos(filtro: FiltroProductos): [Producto!]!
   producto(id: ID!): Producto
   pedido(id: ID!): Pedido
-  pedidos(mesaId: Int, estado: EstadoPedido): [Pedido!]!          # BARISTA, MOZO, ADMIN
+  pedidos(mesaId: Int, estado: EstadoPedido, limite: Int, pagina: Int): [Pedido!]!  # BARISTA, MOZO, ADMIN
   resenas: [Resena!]!
   reportePorOrigen(desde: String, hasta: String): [ReporteOrigen!]! # ADMIN
   usuarios: [Usuario!]!                                            # ADMIN
