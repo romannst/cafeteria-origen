@@ -1,0 +1,792 @@
+
+> cafeteria-origen@1.0.0 test:todo
+> vitest run && node --import tsx --test --test-concurrency=1 "tests/*.test.ts"
+
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.mts:8:36). Use `import.meta.dirname` instead
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/app[39m
+
+ [32m✓[39m tests/unit/servicios/reportes-normalizacion.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 39[2mms[22m[39m
+ [32m✓[39m tests/unit/front/graphql-subida.test.ts [2m([22m[2m21 tests[22m[2m)[22m[32m 142[2mms[22m[39m
+ [32m✓[39m tests/unit/graphql-cliente.test.ts [2m([22m[2m21 tests[22m[2m)[22m[32m 89[2mms[22m[39m
+ [32m✓[39m tests/unit/front/admin-subida.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 54[2mms[22m[39m
+ [32m✓[39m tests/unit/front/admin-panel.test.ts [2m([22m[2m19 tests[22m[2m)[22m[32m 59[2mms[22m[39m
+(node:233) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 SIGINT listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:233) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 SIGTERM listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+ [32m✓[39m tests/resolvers/administracion.test.ts [2m([22m[2m24 tests[22m[2m)[22m[33m 520[2mms[22m[39m
+ [32m✓[39m tests/seguridad/falla-26-alias-login.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 666[2mms[22m[39m
+ [32m✓[39m tests/seguridad/imagenes-permisos.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 485[2mms[22m[39m
+ [32m✓[39m tests/seguridad/imagenes-validacion.test.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 1455[2mms[22m[39m
+   [32m✓[39m Contenido [2m(4)[22m
+     [33m[2m✓[22m[39m CA-10: un PNG de 2 MB + 1 byte se rechaza; uno de exactamente 2 MB se acepta[33m 898[2mms[22m[39m
+(node:312) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 SIGINT listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:312) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 SIGTERM listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+ [32m✓[39m tests/seguridad/administracion-permisos.test.ts [2m([22m[2m23 tests[22m[2m)[22m[33m 435[2mms[22m[39m
+ [32m✓[39m tests/seguridad/falla-25-introspeccion.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 386[2mms[22m[39m
+(node:331) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 SIGINT listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:331) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 SIGTERM listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+ [32m✓[39m tests/resolvers/sesion.test.ts [2m([22m[2m17 tests[22m[2m)[22m[33m 374[2mms[22m[39m
+ [32m✓[39m tests/integration/imagenes-subida-http.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 419[2mms[22m[39m
+   [32m✓[39m POST /api/admin/imagenes con sesión admin y token válido [2m(5)[22m
+     [33m[2m✓[22m[39m CA-1: un PNG válido responde 200 con mensaje, url y bytes igual al largo del PNG[33m 311[2mms[22m[39m
+ [32m✓[39m tests/integration/graphql-http.test.ts [2m([22m[2m12 tests[22m[2m)[22m[33m 375[2mms[22m[39m
+ [32m✓[39m tests/integration/sesion-http.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 398[2mms[22m[39m
+ [32m✓[39m tests/unit/graphql/formatear-error.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 35[2mms[22m[39m
+ [32m✓[39m tests/unit/graphql/limite-profundidad.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 40[2mms[22m[39m
+ [32m✓[39m tests/unit/graphql/validacion-admin.test.ts [2m([22m[2m35 tests[22m[2m)[22m[32m 33[2mms[22m[39m
+ [32m✓[39m tests/unit/graphql/rate-limit-login.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 42[2mms[22m[39m
+ [32m✓[39m tests/unit/servicios/conexion.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 40[2mms[22m[39m
+ [32m✓[39m tests/seguridad/falla-27-profundidad.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 299[2mms[22m[39m
+ [32m✓[39m tests/integration/administracion-http.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 325[2mms[22m[39m
+   [32m✓[39m cambiarRol por HTTP [2m(1)[22m
+     [33m[2m✓[22m[39m CA-4: después de que el admin le cambia el rol, la siguiente operación de mozo es UNAUTHENTICATED[33m 323[2mms[22m[39m
+[90mstderr[2m | tests/integration/imagenes-ruta-vieja.test.ts[2m > [22m[2mTope del cuerpo[2m > [22m[2mCA-20: un cuerpo de más de 1 MB a /api/admin/subir-archivo y a /api/pedidos responde 413
+[22m[39m[error] [33m413[39m POST /api/admin/subir-archivo PayloadTooLargeError
+
+[90mstderr[2m | tests/integration/imagenes-ruta-vieja.test.ts[2m > [22m[2mTope del cuerpo[2m > [22m[2mCA-20: un cuerpo de más de 1 MB a /api/admin/subir-archivo y a /api/pedidos responde 413
+[22m[39m[error] [33m413[39m POST /api/pedidos PayloadTooLargeError
+
+ [32m✓[39m tests/integration/imagenes-ruta-vieja.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 973[2mms[22m[39m
+   [32m✓[39m Ruta vieja [2m(1)[22m
+     [33m[2m✓[22m[39m CA-19: con sesión admin, POST /api/admin/subir-archivo con un PNG válido responde 404 y no guarda nada[33m 349[2mms[22m[39m
+   [32m✓[39m Tope del cuerpo [2m(2)[22m
+     [33m[2m✓[22m[39m CA-20: un PNG válido de 1,5 MB se acepta en /api/admin/imagenes[33m 512[2mms[22m[39m
+ [32m✓[39m tests/unit/graphql/validacion-sesion.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m tests/unit/graphql/limite-alias.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 53[2mms[22m[39m
+ [32m✓[39m tests/seguridad/imagenes-servido.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 290[2mms[22m[39m
+ [32m✓[39m tests/unit/graphql/autorizacion.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m27 passed[39m[22m[90m (27)[39m
+[2m      Tests [22m [1m[32m319 passed[39m[22m[90m (319)[39m
+[2m   Start at [22m 19:44:48
+[2m   Duration [22m 10.63s[2m (import 55%, tests 36%, transform 8%, worker 1%)[22m
+
+[2m    Isolate [22m [33m27 workers spawned[39m[2m · ~187ms startup each (spawn + environment, per file)[22m
+[2m            [22m [2mat least ~1.50s faster with [22m[33misolate: false[39m[2m — reuses workers across files instead of one per file[22m
+
+TAP version 13
+# Subtest: Autenticación
+    # Subtest: el login con credenciales válidas devuelve la sesión
+    ok 1 - el login con credenciales válidas devuelve la sesión
+      ---
+      duration_ms: 957.925998
+      type: 'test'
+      ...
+    # Subtest: la consulta yo devuelve el usuario de la sesión
+    ok 2 - la consulta yo devuelve el usuario de la sesión
+      ---
+      duration_ms: 883.023494
+      type: 'test'
+      ...
+    # Subtest: un password incorrecto es rechazado
+    ok 3 - un password incorrecto es rechazado
+      ---
+      duration_ms: 875.552951
+      type: 'test'
+      ...
+    # Subtest: un usuario inexistente es rechazado
+    ok 4 - un usuario inexistente es rechazado
+      ---
+      duration_ms: 291.293286
+      type: 'test'
+      ...
+    # Subtest: sin sesión, la consulta yo no devuelve usuario
+    ok 5 - sin sesión, la consulta yo no devuelve usuario
+      ---
+      duration_ms: 7.705891
+      type: 'test'
+      ...
+    # Subtest: el logout responde 200
+    ok 6 - el logout responde 200
+      ---
+      duration_ms: 877.432772
+      type: 'test'
+      ...
+    1..6
+ok 1 - Autenticación
+  ---
+  duration_ms: 4286.027647
+  type: 'suite'
+  ...
+# Subtest: CSRF: visitantes y operaciones del panel
+    # Subtest: rechaza escrituras sin token y con token de otro visitante
+    ok 1 - rechaza escrituras sin token y con token de otro visitante
+      ---
+      duration_ms: 386.311908
+      type: 'test'
+      ...
+    # Subtest: rechaza el cambio de contraseña sin token antes de llegar a la ruta
+    ok 2 - rechaza el cambio de contraseña sin token antes de llegar a la ruta
+      ---
+      duration_ms: 5.424459
+      type: 'test'
+      ...
+    # Subtest: el formulario de login del panel envía la operación Login a /graphql con variables
+    ok 3 - el formulario de login del panel envía la operación Login a /graphql con variables
+      ---
+      duration_ms: 5.090589
+      type: 'test'
+      ...
+    1..3
+ok 2 - CSRF: visitantes y operaciones del panel
+  ---
+  duration_ms: 398.113033
+  type: 'suite'
+  ...
+# Subtest: Pedidos
+    # Subtest: POST /api/pedidos calcula el total del pedido
+    ok 1 - POST /api/pedidos calcula el total del pedido
+      ---
+      duration_ms: 94.002828
+      type: 'test'
+      ...
+    # Subtest: el total es la suma de calcularPrecio() por cantidad
+    ok 2 - el total es la suma de calcularPrecio() por cantidad
+      ---
+      duration_ms: 29.043028
+      type: 'test'
+      ...
+    # Subtest: GET /api/pedidos lista los pedidos de todas las mesas
+    ok 3 - GET /api/pedidos lista los pedidos de todas las mesas
+      ---
+      duration_ms: 9.190812
+      type: 'test'
+      ...
+    # Subtest: GET /api/pedidos/:id devuelve el pedido con sus items
+    ok 4 - GET /api/pedidos/:id devuelve el pedido con sus items
+      ---
+      duration_ms: 34.871785
+      type: 'test'
+      ...
+    # Subtest: el estado de un pedido se puede actualizar
+    ok 5 - el estado de un pedido se puede actualizar
+      ---
+      duration_ms: 38.449503
+      type: 'test'
+      ...
+    1..5
+ok 3 - Pedidos
+  ---
+  duration_ms: 586.384363
+  type: 'suite'
+  ...
+# Subtest: Permisos
+    # Subtest: sólo un admin usa el panel
+    ok 1 - sólo un admin usa el panel
+      ---
+      duration_ms: 2733.306528
+      type: 'test'
+      ...
+    # Subtest: el admin no recibe hashes, valida los cambios y no cambia su propio rol
+    ok 2 - el admin no recibe hashes, valida los cambios y no cambia su propio rol
+      ---
+      duration_ms: 1789.239962
+      type: 'test'
+      ...
+    # Subtest: cambiar la contraseña exige la actual y cierra las otras sesiones
+    ok 3 - cambiar la contraseña exige la actual y cierra las otras sesiones
+      ---
+      duration_ms: 2641.45168
+      type: 'test'
+      ...
+    # Subtest: borrar reseñas exige rol admin
+    ok 4 - borrar reseñas exige rol admin
+      ---
+      duration_ms: 1809.082871
+      type: 'test'
+      ...
+    # Subtest: con acceso estricto impide ver y modificar pedidos ajenos (IDOR)
+    ok 5 - con acceso estricto impide ver y modificar pedidos ajenos (IDOR)
+      ---
+      duration_ms: 3662.407075
+      type: 'test'
+      ...
+    # Subtest: las rutas REST de administración ya no existen (404)
+    ok 6 - las rutas REST de administración ya no existen (404)
+      ---
+      duration_ms: 896.753098
+      type: 'test'
+      ...
+    1..6
+ok 4 - Permisos
+  ---
+  duration_ms: 13926.212288
+  type: 'suite'
+  ...
+# Subtest: Catálogo de productos
+    # Subtest: GET /api/productos devuelve el catálogo completo
+    ok 1 - GET /api/productos devuelve el catálogo completo
+      ---
+      duration_ms: 26.899858
+      type: 'test'
+      ...
+    # Subtest: el catálogo incluye café de los tres orígenes y pastelería
+    ok 2 - el catálogo incluye café de los tres orígenes y pastelería
+      ---
+      duration_ms: 7.661862
+      type: 'test'
+      ...
+    # Subtest: GET /api/productos?tipo=espresso devuelve los 9 espressos
+    ok 3 - GET /api/productos?tipo=espresso devuelve los 9 espressos
+      ---
+      duration_ms: 8.339578
+      type: 'test'
+      ...
+    # Subtest: GET /api/productos?tipo=pasteleria devuelve 2 productos
+    ok 4 - GET /api/productos?tipo=pasteleria devuelve 2 productos
+      ---
+      duration_ms: 8.785262
+      type: 'test'
+      ...
+    # Subtest: GET /api/productos?variedad=Colombia filtra por origen
+    ok 5 - GET /api/productos?variedad=Colombia filtra por origen
+      ---
+      duration_ms: 7.478467
+      type: 'test'
+      ...
+    # Subtest: el precio final se calcula como costo del café + precio base
+    ok 6 - el precio final se calcula como costo del café + precio base
+      ---
+      duration_ms: 6.875516
+      type: 'test'
+      ...
+    # Subtest: los precios del parcial se respetan en todo el catálogo
+    ok 7 - los precios del parcial se respetan en todo el catálogo
+      ---
+      duration_ms: 7.907169
+      type: 'test'
+      ...
+    # Subtest: GET /api/productos/:id devuelve un producto
+    ok 8 - GET /api/productos/:id devuelve un producto
+      ---
+      duration_ms: 14.528743
+      type: 'test'
+      ...
+    # Subtest: GET /api/productos/:id inexistente devuelve 404
+    ok 9 - GET /api/productos/:id inexistente devuelve 404
+      ---
+      duration_ms: 9.71092
+      type: 'test'
+      ...
+    1..9
+ok 5 - Catálogo de productos
+  ---
+  duration_ms: 491.056608
+  type: 'suite'
+  ...
+# Subtest: Reportes
+    # Subtest: resumenVentas devuelve el total facturado (antes GET /api/reportes/facturacion)
+    ok 1 - resumenVentas devuelve el total facturado (antes GET /api/reportes/facturacion)
+      ---
+      duration_ms: 32.740345
+      type: 'test'
+      ...
+    # Subtest: la facturación crece al crear un pedido
+    ok 2 - la facturación crece al crear un pedido
+      ---
+      duration_ms: 52.71739
+      type: 'test'
+      ...
+    # Subtest: resumenVentas agrupa por tipo (antes GET /api/reportes/cantidad-vendida)
+    ok 3 - resumenVentas agrupa por tipo (antes GET /api/reportes/cantidad-vendida)
+      ---
+      duration_ms: 11.722812
+      type: 'test'
+      ...
+    # Subtest: resumenVentas devuelve el producto más vendido (antes GET /api/reportes/mas-vendido)
+    ok 4 - resumenVentas devuelve el producto más vendido (antes GET /api/reportes/mas-vendido)
+      ---
+      duration_ms: 9.353829
+      type: 'test'
+      ...
+    # Subtest: reportePorOrigen agrupa por origen (antes GET /api/reportes/ventas-por-variedad)
+    ok 5 - reportePorOrigen agrupa por origen (antes GET /api/reportes/ventas-por-variedad)
+      ---
+      duration_ms: 19.958991
+      type: 'test'
+      ...
+    1..5
+ok 6 - Reportes
+  ---
+  duration_ms: 1457.114584
+  type: 'suite'
+  ...
+# Subtest: Reportes · ventas por origen (040)
+    # Subtest: CA-10: el rango 2026-12-05..2026-12-10 cuenta solo el pedido del 10 (el día "hasta" completo)
+    ok 1 - CA-10: el rango 2026-12-05..2026-12-10 cuenta solo el pedido del 10 (el día "hasta" completo)
+      ---
+      duration_ms: 7.558963
+      type: 'test'
+      ...
+    # Subtest: CA-11: solo "desde" cuenta a partir de esa fecha
+    ok 2 - CA-11: solo "desde" cuenta a partir de esa fecha
+      ---
+      duration_ms: 2.932491
+      type: 'test'
+      ...
+    # Subtest: CA-11: solo "hasta" cuenta hasta esa fecha
+    ok 3 - CA-11: solo "hasta" cuenta hasta esa fecha
+      ---
+      duration_ms: 2.503067
+      type: 'test'
+      ...
+    # Subtest: CA-11: sin fechas cuenta todos los pedidos
+    ok 4 - CA-11: sin fechas cuenta todos los pedidos
+      ---
+      duration_ms: 2.826247
+      type: 'test'
+      ...
+    # Subtest: CA-15: cambiar el precio del producto después de la venta no cambia lo facturado
+    ok 5 - CA-15: cambiar el precio del producto después de la venta no cambia lo facturado
+      ---
+      duration_ms: 9.182436
+      type: 'test'
+      ...
+    1..5
+ok 7 - Reportes · ventas por origen (040)
+  ---
+  duration_ms: 90.779827
+  type: 'suite'
+  ...
+# Subtest: Reportes · más vendido con empate (040)
+    # Subtest: CA-18: con dos productos empatados, masVendido devuelve el de menor id
+    ok 1 - CA-18: con dos productos empatados, masVendido devuelve el de menor id
+      ---
+      duration_ms: 3.169624
+      type: 'test'
+      ...
+    # Subtest: CA-18: resumenVentas informa como más vendido al de menor id
+    ok 2 - CA-18: resumenVentas informa como más vendido al de menor id
+      ---
+      duration_ms: 4.547788
+      type: 'test'
+      ...
+    1..2
+ok 8 - Reportes · más vendido con empate (040)
+  ---
+  duration_ms: 67.045675
+  type: 'suite'
+  ...
+# Subtest: Sitio web
+    # Subtest: la página principal se sirve
+    ok 1 - la página principal se sirve
+      ---
+      duration_ms: 12.756478
+      type: 'test'
+      ...
+    # Subtest: el panel de administración se sirve
+    ok 2 - el panel de administración se sirve
+      ---
+      duration_ms: 9.031651
+      type: 'test'
+      ...
+    # Subtest: GET /api/salud responde ok
+    ok 3 - GET /api/salud responde ok
+      ---
+      duration_ms: 4.559981
+      type: 'test'
+      ...
+    1..3
+ok 9 - Sitio web
+  ---
+  duration_ms: 26.797551
+  type: 'suite'
+  ...
+# Subtest: Seguridad · Fuerza bruta
+    # Subtest: el login bloquea o limita los intentos repetidos
+    ok 1 - el login bloquea o limita los intentos repetidos
+      ---
+      duration_ms: 2169.762706
+      type: 'test'
+      ...
+    # Subtest: el login correcto sigue funcionando después de un bloqueo
+    ok 2 - el login correcto sigue funcionando después de un bloqueo
+      ---
+      duration_ms: 7.076224
+      type: 'test'
+      ...
+    1..2
+ok 10 - Seguridad · Fuerza bruta
+  ---
+  duration_ms: 2578.892091
+  type: 'suite'
+  ...
+# Subtest: Seguridad · Login
+    # Subtest: los mensajes de login son genéricos (sin enumeración de usuarios)
+    ok 1 - los mensajes de login son genéricos (sin enumeración de usuarios)
+      ---
+      duration_ms: 1248.869165
+      type: 'test'
+      ...
+    # Subtest: el login NO acepta el bypass con payload SQL
+    ok 2 - el login NO acepta el bypass con payload SQL
+      ---
+      duration_ms: 298.564234
+      type: 'test'
+      ...
+    # Subtest: el login NO acepta el payload que comenta la contraseña
+    ok 3 - el login NO acepta el payload que comenta la contraseña
+      ---
+      duration_ms: 290.673104
+      type: 'test'
+      ...
+    1..3
+ok 11 - Seguridad · Login
+  ---
+  duration_ms: 2235.063738
+  type: 'suite'
+  ...
+# Subtest: Seguridad · Inyección SQL
+    # Subtest: la búsqueda del catálogo NO se puede ampliar con SQL
+    ok 1 - la búsqueda del catálogo NO se puede ampliar con SQL
+      ---
+      duration_ms: 24.895009
+      type: 'test'
+      ...
+    # Subtest: el filtro por origen NO se puede ampliar con SQL
+    ok 2 - el filtro por origen NO se puede ampliar con SQL
+      ---
+      duration_ms: 7.222039
+      type: 'test'
+      ...
+    # Subtest: el filtro por mesa NO se puede ampliar con SQL
+    ok 3 - el filtro por mesa NO se puede ampliar con SQL
+      ---
+      duration_ms: 7.351175
+      type: 'test'
+      ...
+    # Subtest: el reporte por origen NO filtra otras tablas con UNION
+    ok 4 - el reporte por origen NO filtra otras tablas con UNION
+      ---
+      duration_ms: 929.921876
+      type: 'test'
+      ...
+    # Subtest: la aplicación NO se conecta con un superusuario de la base
+    ok 5 - la aplicación NO se conecta con un superusuario de la base
+      ---
+      duration_ms: 3.184641
+      type: 'test'
+      ...
+    1..5
+ok 12 - Seguridad · Inyección SQL
+  ---
+  duration_ms: 1342.15266
+  type: 'suite'
+  ...
+# Subtest: Seguridad · Cross-Site Scripting
+    # Subtest: el servidor NO devuelve HTML sin escapar en los errores
+    ok 1 - el servidor NO devuelve HTML sin escapar en los errores
+      ---
+      duration_ms: 5.486523
+      type: 'test'
+      ...
+    # Subtest: el login NO devuelve HTML sin escapar en el mensaje de error
+    ok 2 - el login NO devuelve HTML sin escapar en el mensaje de error
+      ---
+      duration_ms: 290.839659
+      type: 'test'
+      ...
+    # Subtest: el cliente NO inserta datos con innerHTML
+    ok 3 - el cliente NO inserta datos con innerHTML
+      ---
+      duration_ms: 2.585998
+      type: 'test'
+      ...
+    1..3
+ok 13 - Seguridad · Cross-Site Scripting
+  ---
+  duration_ms: 329.469781
+  type: 'suite'
+  ...
+# Subtest: Seguridad · CSRF
+    # Subtest: existe un token anti-CSRF y las peticiones sin token se rechazan
+    ok 1 - existe un token anti-CSRF y las peticiones sin token se rechazan
+      ---
+      duration_ms: 912.541339
+      type: 'test'
+      ...
+    1..1
+ok 14 - Seguridad · CSRF
+  ---
+  duration_ms: 953.683084
+  type: 'suite'
+  ...
+# Subtest: Seguridad · Validación de entrada
+    # Subtest: no se aceptan cantidades negativas
+    ok 1 - no se aceptan cantidades negativas
+      ---
+      duration_ms: 14.022118
+      type: 'test'
+      ...
+    # Subtest: no se aceptan cantidades no numéricas
+    ok 2 - no se aceptan cantidades no numéricas
+      ---
+      duration_ms: 12.068593
+      type: 'test'
+      ...
+    # Subtest: no se aceptan reseñas sin límite de longitud
+    ok 3 - no se aceptan reseñas sin límite de longitud
+      ---
+      duration_ms: 15.378452
+      type: 'test'
+      ...
+    # Subtest: no se aceptan archivos ejecutables ni se escribe fuera de uploads
+    ok 4 - no se aceptan archivos ejecutables ni se escribe fuera de uploads
+      ---
+      duration_ms: 905.015746
+      type: 'test'
+      ...
+    1..4
+ok 15 - Seguridad · Validación de entrada
+  ---
+  duration_ms: 994.313658
+  type: 'suite'
+  ...
+# Subtest: Seguridad · Autenticación y sesiones
+    # Subtest: las contraseñas NO se guardan en texto plano
+    ok 1 - las contraseñas NO se guardan en texto plano
+      ---
+      duration_ms: 1.816644
+      type: 'test'
+      ...
+    # Subtest: la cookie de sesión lleva HttpOnly, Secure y SameSite
+    ok 2 - la cookie de sesión lleva HttpOnly, Secure y SameSite
+      ---
+      duration_ms: 881.257842
+      type: 'test'
+      ...
+    # Subtest: el identificador de sesión es aleatorio y no predecible
+    ok 3 - el identificador de sesión es aleatorio y no predecible
+      ---
+      duration_ms: 1457.882866
+      type: 'test'
+      ...
+    # Subtest: el logout invalida la sesión en el servidor
+    ok 4 - el logout invalida la sesión en el servidor
+      ---
+      duration_ms: 882.956993
+      type: 'test'
+      ...
+    # Subtest: un usuario sin rol admin NO puede entrar al panel
+    ok 5 - un usuario sin rol admin NO puede entrar al panel
+      ---
+      duration_ms: 1172.750002
+      type: 'test'
+      ...
+    # Subtest: un usuario NO puede cambiar su propio rol a admin
+    ok 6 - un usuario NO puede cambiar su propio rol a admin
+      ---
+      duration_ms: 896.548655
+      type: 'test'
+      ...
+    1..6
+ok 16 - Seguridad · Autenticación y sesiones
+  ---
+  duration_ms: 5336.123036
+  type: 'suite'
+  ...
+# Subtest: Seguridad · Inyección de comandos
+    # Subtest: probarConexion NO ejecuta el comando inyectado (CA-21, CA-22)
+    ok 1 - probarConexion NO ejecuta el comando inyectado (CA-21, CA-22)
+      ---
+      duration_ms: 876.673537
+      type: 'test'
+      ...
+    # Subtest: probarConexion NO ejecuta un segundo comando encadenado (CA-21, CA-22)
+    ok 2 - probarConexion NO ejecuta un segundo comando encadenado (CA-21, CA-22)
+      ---
+      duration_ms: 881.258764
+      type: 'test'
+      ...
+    # Subtest: la ruta REST POST /api/admin/probar-conexion ya no existe (404)
+    ok 3 - la ruta REST POST /api/admin/probar-conexion ya no existe (404)
+      ---
+      duration_ms: 881.086279
+      type: 'test'
+      ...
+    1..3
+ok 17 - Seguridad · Inyección de comandos
+  ---
+  duration_ms: 2683.023051
+  type: 'suite'
+  ...
+# Subtest: Seguridad · Configuración y exposición de información
+    # Subtest: el endpoint de diagnóstico NO expone secretos
+    ok 1 - el endpoint de diagnóstico NO expone secretos
+      ---
+      duration_ms: 3.018007
+      type: 'test'
+      ...
+    # Subtest: la API NO devuelve stack traces al cliente
+    ok 2 - la API NO devuelve stack traces al cliente
+      ---
+      duration_ms: 4.332015
+      type: 'test'
+      ...
+    # Subtest: el sitio envía cabeceras de seguridad
+    ok 3 - el sitio envía cabeceras de seguridad
+      ---
+      duration_ms: 11.630844
+      type: 'test'
+      ...
+    1..3
+ok 18 - Seguridad · Configuración y exposición de información
+  ---
+  duration_ms: 59.510135
+  type: 'suite'
+  ...
+# Subtest: Contraseñas, login y sesiones
+    # Subtest: convierte a bcrypt una contraseña que estaba en texto plano
+    ok 1 - convierte a bcrypt una contraseña que estaba en texto plano
+      ---
+      duration_ms: 935.36598
+      type: 'test'
+      ...
+    # Subtest: rechaza tipos raros, bytes nulos y claves de más de 72 bytes sin error 500
+    ok 2 - rechaza tipos raros, bytes nulos y claves de más de 72 bytes sin error 500
+      ---
+      duration_ms: 1175.057852
+      type: 'test'
+      ...
+    # Subtest: emite una cookie protegida y agrega Secure en producción
+    ok 3 - emite una cookie protegida y agrega Secure en producción
+      ---
+      duration_ms: 1182.897008
+      type: 'test'
+      ...
+    # Subtest: renueva el id al iniciar sesión e ignora ids elegidos por el cliente
+    ok 4 - renueva el id al iniciar sesión e ignora ids elegidos por el cliente
+      ---
+      duration_ms: 1176.993846
+      type: 'test'
+      ...
+    # Subtest: vence por inactividad
+    ok 5 - vence por inactividad
+      ---
+      duration_ms: 880.439228
+      type: 'test'
+      ...
+    # Subtest: vence a las 8 horas aunque haya actividad continua
+    ok 6 - vence a las 8 horas aunque haya actividad continua
+      ---
+      duration_ms: 942.605591
+      type: 'test'
+      ...
+    # Subtest: bloquea una cuenta tras varios fallos, exista o no
+    ok 7 - bloquea una cuenta tras varios fallos, exista o no
+      ---
+      duration_ms: 3498.401835
+      type: 'test'
+      ...
+    1..7
+ok 19 - Contraseñas, login y sesiones
+  ---
+  duration_ms: 10174.813119
+  type: 'suite'
+  ...
+# Subtest: Subidas con sesión y token válidos
+    # Subtest: rechaza HTML y rutas manipuladas antes de escribir
+    ok 1 - rechaza HTML y rutas manipuladas antes de escribir
+      ---
+      duration_ms: 416.638238
+      type: 'test'
+      ...
+    # Subtest: separa el token anónimo del autenticado y valida IDs del panel
+    ok 2 - separa el token anónimo del autenticado y valida IDs del panel
+      ---
+      duration_ms: 405.089824
+      type: 'test'
+      ...
+    # Subtest: acepta PNG válido con nombre aleatorio y sirve la imagen
+    ok 3 - acepta PNG válido con nombre aleatorio y sirve la imagen
+      ---
+      duration_ms: 320.507347
+      type: 'test'
+      ...
+    # Subtest: CA-19: con sesión admin, POST /api/admin/subir-archivo responde 404
+    ok 4 - CA-19: con sesión admin, POST /api/admin/subir-archivo responde 404
+      ---
+      duration_ms: 308.784975
+      type: 'test'
+      ...
+    # Subtest: rechaza contenido disfrazado, base64 inválido y PNG corrupto
+    ok 5 - rechaza contenido disfrazado, base64 inválido y PNG corrupto
+      ---
+      duration_ms: 338.449929
+      type: 'test'
+      ...
+    # Subtest: fuerza la descarga de HTML que ya estuviera en uploads
+    ok 6 - fuerza la descarga de HTML que ya estuviera en uploads
+      ---
+      duration_ms: 11.720999
+      type: 'test'
+      ...
+    1..6
+ok 20 - Subidas con sesión y token válidos
+  ---
+  duration_ms: 2818.228515
+  type: 'suite'
+  ...
+# Subtest: Validación con token CSRF válido
+    # Subtest: rechaza cantidades inválidas sin escribir pedidos
+    ok 1 - rechaza cantidades inválidas sin escribir pedidos
+      ---
+      duration_ms: 69.118798
+      type: 'test'
+      ...
+    # Subtest: rechaza reseñas extensas y acepta una reseña normal
+    ok 2 - rechaza reseñas extensas y acepta una reseña normal
+      ---
+      duration_ms: 22.140141
+      type: 'test'
+      ...
+    # Subtest: acepta un pedido legítimo con token
+    ok 3 - acepta un pedido legítimo con token
+      ---
+      duration_ms: 24.878919
+      type: 'test'
+      ...
+    # Subtest: rechaza IDs de ruta inválidos antes de consultar la base
+    ok 4 - rechaza IDs de ruta inválidos antes de consultar la base
+      ---
+      duration_ms: 95.646767
+      type: 'test'
+      ...
+    # Subtest: rechaza campos fuera de límites sin persistir pedidos
+    ok 5 - rechaza campos fuera de límites sin persistir pedidos
+      ---
+      duration_ms: 86.936934
+      type: 'test'
+      ...
+    # Subtest: valida longitudes, tipos y rango de reseñas
+    ok 6 - valida longitudes, tipos y rango de reseñas
+      ---
+      duration_ms: 78.228702
+      type: 'test'
+      ...
+    # Subtest: rechaza estados inválidos sin alterar el pedido y acepta la lista permitida
+    ok 7 - rechaza estados inválidos sin alterar el pedido y acepta la lista permitida
+      ---
+      duration_ms: 119.470101
+      type: 'test'
+      ...
+    1..7
+ok 21 - Validación con token CSRF válido
+  ---
+  duration_ms: 931.337499
+  type: 'suite'
+  ...
+1..21
+# tests 94
+# suites 21
+# pass 94
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 63155.775984
