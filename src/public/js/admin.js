@@ -29,6 +29,11 @@
     ' origen unidades facturado productos { nombre unidades total } } }';
   var OP_PROBAR_CONEXION = 'mutation ProbarConexion($host: String!) { probarConexion(host: $host) }';
 
+  // 043: sección de productos (contracts/panel-productos.md). Lista de la 010.
+  var OP_PRODUCTOS =
+    'query ProductosPanel {' +
+    ' productos { id nombre tipo descripcion tamanio gramosCafe variedad { nombre } precio } }';
+
   // El enum TipoProducto se muestra con el nombre de siempre del panel.
   var TIPO_A_TEXTO = { EXPRESO: 'espresso', FILTRADO: 'filtrado', PASTELERIA: 'pasteleria' };
   var productosCache = {};
@@ -269,8 +274,8 @@
 
   /* ------------------------------------------------------------- productos */
   function cargarProductos() {
-    api('/productos').then(function (resp) {
-      var productos = resp.data.productos || [];
+    window.consultar(OP_PRODUCTOS).then(function (datos) {
+      var productos = datos.productos || [];
       productosCache = {};
 
       var columnas = [
@@ -282,8 +287,13 @@
         productosCache[p.id] = p;
         var boton = crearEl('button', 'link-danger', 'Borrar');
         boton.dataset.borrar = p.id;
-        return [p.id, p.nombre, p.tipo, p.variedad || '—', money(p.precio), boton];
+        return [
+          p.id, p.nombre, TIPO_A_TEXTO[p.tipo] || p.tipo,
+          p.variedad ? p.variedad.nombre : '—', money(p.precio), boton,
+        ];
       }));
+    }, function (error) {
+      feedback($('#producto-feedback'), 'No se pudo cargar el catálogo: ' + error.message, false);
     });
   }
 

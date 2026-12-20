@@ -22,7 +22,7 @@ description: "Tareas de 043-panel-productos"
 
 ## Phase 2: Foundational
 
-- [ ] T003 Mover el `document` falso, `ElementoFalso` y `vaciarPromesas` de `tests/unit/front/admin-subida.test.ts` a `tests/unit/front/dom-falso.ts`, con `cargarPanel` aceptando un `consultar` falso que registre `(operacion, variables)` y responda según la operación (research R5). Los tests de la 042 siguen en verde sin cambiar sus asserts. Commit `refactor: DOM falso compartido para los tests del panel`
+- [X] T003 Mover el `document` falso, `ElementoFalso` y `vaciarPromesas` de `tests/unit/front/admin-subida.test.ts` a `tests/unit/front/dom-falso.ts`, con `cargarPanel` aceptando un `consultar` falso que registre `(operacion, variables)` y responda según la operación (research R5). Los tests de la 042 siguen en verde sin cambiar sus asserts. Commit `refactor: DOM falso compartido para los tests del panel`
 
 ---
 
@@ -30,13 +30,13 @@ description: "Tareas de 043-panel-productos"
 
 ### Tests (rojo)
 
-- [ ] T004 [P] [US1] `tests/unit/front/admin-panel.test.ts`: sumar `OP_PRODUCTOS` (`query ProductosPanel` sobre `productos`) a `OPERACIONES`, con el CA-1, y verificar que pide `id nombre tipo variedad { nombre } precio` ([contracts/panel-productos.md](contracts/panel-productos.md), "Operaciones")
-- [ ] T005 [P] [US1] `tests/unit/front/admin-productos.test.ts`: CA-1 (abrir Productos llama a `consultar(OP_PRODUCTOS)` y arma una fila por producto con número, nombre, tipo en texto del panel, origen y precio con `money`), CA-2 (pastelería → origen "—"), CA-3 (nombre `<script>…` queda en `textContent` y no se asigna `innerHTML`), CA-4 (`consultar` rechaza → `#producto-feedback` dice "No se pudo cargar el catálogo: " + mensaje)
-- [ ] T006 [US1] Commit `test: lista de productos del panel (rojo)`
+- [X] T004 [P] [US1] `tests/unit/front/admin-panel.test.ts`: sumar `OP_PRODUCTOS` (`query ProductosPanel` sobre `productos`) a `OPERACIONES`, con el CA-1, y verificar que pide `id nombre tipo variedad { nombre } precio` ([contracts/panel-productos.md](contracts/panel-productos.md), "Operaciones")
+- [X] T005 [P] [US1] `tests/unit/front/admin-productos.test.ts`: CA-1 (abrir Productos llama a `consultar(OP_PRODUCTOS)` y arma una fila por producto con número, nombre, tipo en texto del panel, origen y precio con `money`), CA-2 (pastelería → origen "—"), CA-3 (nombre `<script>…` queda en `textContent` y no se asigna `innerHTML`), CA-4 (`consultar` rechaza → `#producto-feedback` dice "No se pudo cargar el catálogo: " + mensaje)
+- [X] T006 [US1] Commit `test: lista de productos del panel (rojo)`
 
 ### Implementación (verde)
 
-- [ ] T007 [US1] `src/public/js/admin.js`: `OP_PRODUCTOS` y `cargarProductos()` con `consultar`, `TIPO_A_TEXTO` en la columna de tipo, `variedad.nombre` en la de origen y el mensaje de error de CA-4. Commit `feat: lista de productos del panel (verde)`
+- [X] T007 [US1] `src/public/js/admin.js`: `OP_PRODUCTOS` y `cargarProductos()` con `consultar`, `TIPO_A_TEXTO` en la columna de tipo, `variedad.nombre` en la de origen y el mensaje de error de CA-4. Commit `feat: lista de productos del panel (verde)`
 
 ---
 
