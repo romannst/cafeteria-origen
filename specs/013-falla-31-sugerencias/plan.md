@@ -8,7 +8,7 @@
 
 Fuera de desarrollo, los errores de GraphQL dejan de traer "Did you mean …?" y dejan de
 repetir lo que mandó el cliente. Se usa la opción `hideSchemaDetailsFromClientErrors` de
-Apollo y, además, un paso antes de `formatearError` que reemplaza por mensajes fijos en
+Apollo y, además, un paso después de `formatearError` que reemplaza por mensajes fijos en
 castellano los que arma `graphql-js` al leer, validar o convertir variables (research R2). Los
 mensajes propios (`errorGraphQL`, Zod, reglas de límite) se conservan. El modo se decide con
 una función pura, segura por defecto (R3). Se entrega con la batería de tests de seguridad y la reflexión en
@@ -53,7 +53,7 @@ ese nombre.
 
 | Principio | Cumple | Cómo |
 |---|---|---|
-| I. Tipado estricto | ✅ | `mensajeSeguro(formateado: GraphQLFormattedError, error: unknown): GraphQLFormattedError` |
+| I. Tipado estricto | ✅ | `mensajeSeguro(resultado, formateado: GraphQLFormattedError, error: unknown): GraphQLFormattedError` |
 | II. Spec → test rojo → verde | ✅ | 12 CA; todos con test `CA-n:` salvo CA-8 (el informe), que se verifica en la revisión del PR: es la excepción documentada a "un test por CA" |
 | III. Otra puerta al mismo dominio | ✅ | No toca el dominio |
 | IV. Seguridad sin regresiones | ✅ | Corrige la falla 31 y suma su test a `test:seguridad` (CA-9) |
@@ -75,19 +75,30 @@ export function ocultarDetalles(entorno: string | undefined): boolean {
 
 /**
  * Reemplaza los mensajes que arma graphql-js (lectura, validación y coerción de
- * variables) por uno fijo. Un error propio lleva un `extensions.code` de la
- * consigna puesto por nosotros en el error original (errorGraphQL, Zod, reglas
- * de límite de la PR #11) o un `path` (salió de un resolver): ese se conserva.
+ * variables) por uno fijo. Recibe lo que ya devolvió `formatearError`
+ * (`resultado`) y el error tal como lo armó Apollo (`formateado`). Se conserva:
+ *  - un error con `path` (salió de un resolver: errorGraphQL, Zod);
+ *  - un error con un `extensions.code` de la consigna puesto por nosotros en el
+ *    error original (reglas de límite de la PR #11);
+ *  - un mensaje que `formatearError` ya tradujo (el de la introspección de la
+ *    falla 25, el genérico de INTERNAL_SERVER_ERROR).
  */
-export function mensajeSeguro(formateado: GraphQLFormattedError, error: unknown): GraphQLFormattedError {
-  if (esErrorPropio(formateado, error)) return formateado;
+export function mensajeSeguro(
+  resultado: GraphQLFormattedError,
+  formateado: GraphQLFormattedError,
+  error: unknown,
+): GraphQLFormattedError {
+  if (esErrorPropio(resultado, formateado, error)) return resultado;
   const enVariable = /^Variable "\$/.test(formateado.message);
-  return { ...formateado, message: enVariable ? MENSAJE_DATO_INVALIDO : MENSAJE_CONSULTA_INVALIDA };
+  return { ...resultado, message: enVariable ? MENSAJE_DATO_INVALIDO : MENSAJE_CONSULTA_INVALIDA };
 }
 ```
 
-`esErrorPropio` mira el error original (el mismo `errorOriginal` de `seguridad.ts`): es propio
-si tiene `path` o si su `extensions.code` original es uno de la consigna. Los errores de
+`esErrorPropio` mira el error original: es propio si tiene `path`, si su `extensions.code`
+original es uno de la consigna, o si `formatearError` ya cambió el mensaje. Además, solo se
+reemplazan los errores con código `GRAPHQL_PARSE_FAILED`, `GRAPHQL_VALIDATION_FAILED` o
+`BAD_USER_INPUT` (el que puso Apollo): el aviso de CSRF y los demás `BAD_REQUEST` se conservan
+(research R2). Los errores de
 `graphql-js` no traen código propio: Apollo les pone `GRAPHQL_PARSE_FAILED`,
 `GRAPHQL_VALIDATION_FAILED` o `BAD_USER_INPUT` después (research R2).
 
@@ -108,10 +119,17 @@ const mostrar = opciones.mostrarDetalles ?? !ocultarDetalles(process.env.NODE_EN
 new ApolloServer<Contexto>({
   ...,
   hideSchemaDetailsFromClientErrors: !mostrar,
-  formatError: (formateado, error) =>
-    formatearError(mostrar ? formateado : mensajeSeguro(formateado, error), error),
+  formatError: (formateado, error) => {
+    const resultado = formatearError(formateado, error);
+    return mostrar ? resultado : mensajeSeguro(resultado, formateado, error);
+  },
 });
 ```
+
+El paso va **después** de `formatearError` y no antes: `formatearError` reconoce el rechazo de
+la introspección (falla 25) por su texto en inglés y lo traduce a "La introspección del
+esquema no está habilitada."; si el mensaje se reemplazara antes, ese texto se perdería y se
+rompería el test de la falla 25. Se encontró al diseñar los tests de esta spec.
 
 No se reutiliza `produccion` porque su valor por defecto es el opuesto: `produccion` es
 `false` salvo con `NODE_ENV=production`, y la falla 31 tiene que estar corregida salvo con

@@ -16,7 +16,7 @@
   1. La opción `hideSchemaDetailsFromClientErrors: true` de `new ApolloServer(...)`, que quita
      las sugerencias de los errores de validación. Está desde `@apollo/server` 4.12; la PR #11
      fijó `^4.13.0` (verificado en `node_modules/@apollo/server`).
-  2. Un paso antes de `formatearError`, `mensajeSeguro(formateado, error)`, que fuera de
+  2. Un paso después de `formatearError`, `mensajeSeguro(resultado, formateado, error)`, que fuera de
      desarrollo **reemplaza entero** el mensaje de todo error que arme `graphql-js` (lectura,
      validación y coerción de variables) por uno fijo en castellano:
      "Algún dato enviado no tiene el formato esperado." si el error es de una variable, y "La
@@ -27,7 +27,10 @@
   un `extensions.code` de la consigna (las reglas de profundidad y de alias de la PR #11 lo
   ponen así, y `formatearError` ya lo respeta). Los de `graphql-js` no traen código propio:
   Apollo les pone `GRAPHQL_PARSE_FAILED`, `GRAPHQL_VALIDATION_FAILED` o `BAD_USER_INPUT`
-  después. La decisión no depende de ese código, así que el filtro y el plan dicen lo mismo.
+  después. Solo se reemplazan los errores con uno de esos tres códigos: los demás rechazos
+  de Apollo (`BAD_REQUEST`: el bloqueo por CSRF, un body inválido) tienen mensajes fijos que no
+  repiten la entrada ni nombran el esquema, y se conservan. Lo mostró el test de CSRF de la
+  PR #11 (`tests/integration/graphql-http.test.ts`), que espera "CSRF" en el mensaje.
 - **Por qué dos capas**: la opción cubre lo que Apollo decidió cubrir, y el paso propio cubre
   la coerción de variables, los mensajes que repiten la entrada y cualquier cambio de versión.
   Si la opción no existe en la versión fijada, el paso propio alcanza solo, y los tests lo
@@ -66,7 +69,7 @@
 
 `src/graphql/seguridad.ts` y `servidor.ts` ya existen. Esta spec aporta:
 
-- `ocultarDetalles()` y `mensajeSeguro(formateado, error)` en `src/graphql/sugerencias.ts`
+- `ocultarDetalles()` y `mensajeSeguro(resultado, formateado, error)` en `src/graphql/sugerencias.ts`
   (archivo propio, sin conflictos).
 - La opción `mostrarDetalles` en `servidor.ts` (la opción de Apollo y la llamada antes de
   `formatearError`), que va en el PR con su revisión.
