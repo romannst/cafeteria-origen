@@ -417,6 +417,8 @@
   function limpiarFormularioProducto() {
     $('#form-producto').reset();
     $('#producto-id').value = '';
+    // CA-12: sin producto en edición no queda el aviso "Editando #…".
+    feedback($('#producto-feedback'), '', true);
   }
 
   /* ---------------------------------------------------------------- upload */
