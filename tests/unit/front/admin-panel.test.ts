@@ -181,3 +181,9 @@ describe('043 · admin.js · operaciones de la sección de productos', () => {
     expect(nombresDeCampos(campo(productos?.selectionSet, 'variedad')?.selectionSet)).toEqual(['nombre']);
   });
 });
+
+describe('043 · admin.js · sin rutas REST de productos', () => {
+  it.each(["'/productos'", "'/admin/productos"])('CA-20: no llama a %s', (ruta) => {
+    expect(ADMIN_JS).not.toContain(ruta);
+  });
+});
