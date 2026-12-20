@@ -1,0 +1,1831 @@
+❯ segui con la 012                                                              
+
+  Called ccd_turn, ran 5 shell commands (ctrl+o to expand)
+
+● Bash(cd "./tp4 seguridad" && git switch -q -c
+      feat/strizzi-abm-productos feat/strizzi-catalogo && git log --oneline -1 |
+      cat && cat docker/initdb/03-pedid…)
+  ⎿  a35b67b test: CA-24 a CA-26 del catálogo, entradas inválidas (ya en ve
+     rde)
+     -- ===================================================================
+     … +52 lines (ctrl+o to expand)
+  ⎿  Updated README.md +1 -33
+  ⎿  Updated codegen.ts -1
+  ⎿  Updated scripts\check-security.ts +1 -1
+  ⎿  Updated specs\011-resenas\research.md +1 -2
+  ⎿  Updated specs\011-resenas\tasks.md +30 -30
+  ⎿  … +22 files changed
+     src\app.ts
+     src\graphql\generated\tipos.ts
+     src\graphql\resolvers\Mutation.ts
+     +19 more
+  ⎿  (a git step in this command can move the working tree, so these may be
+     its changes, not edits) (ctrl+o to expand)
+
+● Arranco la 012 en feat/strizzi-abm-productos, que sale del catálogo. Primero
+  va el esquema y el índice único de nombres.
+
+● Bash(cd "./tp4 seguridad" && python -I - <<'EOF'
+      import pathlib…)
+  ⎿  ✔ Generate outputs
+      M README.md
+      M src/graphql/generated/tipos.ts
+     … +3 lines (ctrl+o to expand)
+  ⎿  Updated README.md +10
+      83  docker compose down -v         # bajar TODO y borrar la base (v
+          olumen)
+      84  ```
+      85 
+      86 +### Bases creadas antes de un script nuevo                     
+      87 +                                                               
+      88 +Los scripts de `docker/initdb/` corren solo cuando el volumen d
+         +e la base es                                                   
+      89 +nuevo. Si tu base ya existía, aplicá a mano los que se agregaro
+         +n después:                                                     
+      90 +                                                               
+      91 +```bash                                                        
+      92 +docker compose exec -T db psql -U postgres -d origen < docker/i
+         +nitdb/03-pedidos-propietario.sql                               
+      93 +docker compose exec -T db psql -U postgres -d origen < docker/i
+         +nitdb/04-productos-nombre-unico.sql                            
+      94 +```                                                            
+      95 +                                                               
+      96  ### Editar código
+      97 
+      98  El código está **montado desde el host** (`./src`, `./tests`, `
+          ./scripts`), así que
+  ⎿  Created docker\initdb\04-productos-nombre-unico.sql +14
+       1 +-- ============================================================
+         +=================                                              
+       2 +-- Nombre de producto único sin distinguir mayúsculas (spec 012
+         +, research R3).                                                
+       3 +-- El UNIQUE de productos.nombre distingue "Muffin" de "muffin"
+         +; este índice                                                  
+       4 +-- no. Un alta repetida falla con el código 23505, que la API t
+         +raduce a                                                       
+       5 +-- BAD_USER_INPUT ("Ya existe un producto con ese nombre.").   
+       6 +--                                                             
+       7 +-- Con un volumen nuevo se ejecuta solo. Sobre una base que ya 
+         +existe hay que                                                 
+       8 +-- correrlo a mano como administrador:                         
+       9 +--                                                             
+      10 +--   docker compose exec -T db psql -U postgres -d origen \    
+      11 +--     < docker/initdb/04-productos-nombre-unico.sql           
+      12 +-- ============================================================
+         +=================                                              
+      13 +                                                               
+      14 +CREATE UNIQUE INDEX IF NOT EXISTS productos_nombre_unico ON pro
+         +ductos (lower(nombre));                                        
+  ⎿  Updated src\graphql\schema.graphql +18
+      51  input ItemPedidoInput { productoId: ID!  cantidad: Int! }
+      52  input NuevoPedidoInput { mesaId: Int  items: [ItemPedidoInput!]
+          ! }
+      53 
+      54 +# ABM de productos (spec 012). No está en el esquema de referen
+         +cia: se documenta en el README.                                
+      55 +# nombre: 1–80, único sin distinguir mayúsculas · descripcion: 
+         +hasta 300 · tamanio: 1–40                                      
+      56 +# gramosCafe: 1–100 · precios: 0–1.000.000. Un café lleva orige
+         +n, tamanio, gramosCafe y                                       
+      57 +# precioPorGramo; una pastelería no lleva ninguno (precioPorGra
+         +mo ausente o 0).                                               
+      58 +input ProductoNuevo {                                          
+      59 +  nombre: String!  tipo: TipoProducto!  descripcion: String  or
+         +igen: String  tamanio: String                                  
+      60 +  gramosCafe: Int  precioBase: Int!  precioPorGramo: Int       
+      61 +}                                                              
+      62 +# Todos opcionales: ausente = se conserva. null en origen/taman
+         +io/gramosCafe = se borra;                                      
+      63 +# null en descripcion = "". null en nombre, tipo, precios o act
+         +ivo = BAD_USER_INPUT.                                          
+      64 +input CambiosProducto {                                        
+      65 +  nombre: String  tipo: TipoProducto  descripcion: String  orig
+         +en: String  tamanio: String                                    
+      66 +  gramosCafe: Int  precioBase: Int  precioPorGramo: Int  activo
+         +: Boolean                                                      
+      67 +}                                                              
+      68 +                                                               
+      69  type Query {
+      70    productos(filtro: FiltroProductos): [Producto!]!
+              # pública; sólo activos
+      71    producto(id: ID!): Producto
+              # pública; null si no existe
+     ...
+      85    crearResena(texto: String!, puntaje: Int!): Resena!
+              # usuario logueado
+      86    cambiarRol(usuarioId: ID!, rol: Rol!): Usuario!
+              # ADMIN
+      87    probarConexion(host: String!): Boolean!
+              # ADMIN
+      88 +  crearProducto(datos: ProductoNuevo!): Producto!              
+         +    # ADMIN                                                    
+      89 +  actualizarProducto(id: ID!, cambios: CambiosProducto!): Produ
+         +cto! # ADMIN; modificación parcial                             
+      90 +  eliminarProducto(id: ID!): Producto!                         
+         +    # ADMIN; baja lógica, idempotente                          
+      91  }
+  ⎿  Created tests\productos-nombre.test.ts +28
+       1 +/**                                                            
+       2 + * Spec 012 · nombre de producto único sin distinguir mayúscula
+         +s (research R3).                                               
+       3 + * Heredado: necesita PostgreSQL con docker/initdb/04-productos
+         +-nombre-unico.sql.                                             
+       4 + */                                                            
+       5 +import assert from 'node:assert/strict';                       
+       6 +import { after, before, describe, test } from 'node:test';     
+       7 +                                                               
+       8 +import * as db from '../src/db';                               
+       9 +import { prepararBase } from './helpers';                      
+      10 +                                                               
+      11 +describe('productos · nombre único sin distinguir mayúsculas', 
+         +() => {                                                        
+      12 +  before(async () => {                                         
+      13 +    await prepararBase();                                      
+      14 +  });                                                          
+      15 +                                                               
+      16 +  after(async () => {                                          
+      17 +    await db.query("DELETE FROM productos WHERE nombre = 'muffi
+         +n de chocolate'");                                             
+      18 +  });                                                          
+      19 +                                                               
+      20 +  test('insertar "muffin de chocolate" falla con 23505', async 
+         +() => {                                                        
+      21 +    await assert.rejects(                                      
+      22 +      db.query(                                                
+      23 +        "INSERT INTO productos (nombre, tipo, precio_base) VALU
+         +ES ('muffin de chocolate', 'pasteleria', 100)"                 
+      24 +      ),                                                       
+      25 +      (err: { code?: string }) => err.code === '23505'         
+      26 +    );                                                         
+      27 +  });                                                          
+      28 +});                                                            
+  ⎿  … +1 file changed
+     src\graphql\generated\tipos.ts
+  Ran 1 shell command (ctrl+o to expand)
+
+● Bash(cd "./tp4 seguridad" && sed -i 's#tests/productos.test.ts
+      tests/pedidos.test.ts#tests/productos.test.ts
+      tests/productos-nombre.test.ts tests/pedidos.…)
+  ⎿  warning: in the working copy of 'package.json', LF will be replaced by
+      CRLF the next time Git touches it
+     warning: in the working copy of 'src/graphql/generated/tipos.ts', LF w
+     … +8 lines (ctrl+o to expand)
+  ⎿  Updated package.json +1 -1
+      11      "codegen": "graphql-codegen --config codegen.ts",
+      12      "test": "vitest run --passWithNoTests tests/unit tests/reso
+          lvers tests/integration",
+      13      "test:watch": "vitest",
+      14 -    "test:legacy": "node --import tsx --test --test-concurrency
+         -=1 tests/productos.test.ts tests/pedidos.test.ts tests/auth.tes
+         -t.ts tests/reportes.test.ts",                                  
+      14 +    "test:legacy": "node --import tsx --test --test-concurrency
+         +=1 tests/productos.test.ts tests/productos-nombre.test.ts tests
+         +/pedidos.test.ts tests/auth.test.ts tests/reportes.test.ts",   
+      15      "test:seguridad": "vitest run tests/seguridad && node --imp
+          ort tsx --test --test-concurrency=1 tests/seguridad.test.ts tes
+          ts/seguridad-login.test.ts tests/seguridad-fuerza-bruta.test.ts
+          ",
+      16      "test:todo": "vitest run && node --import tsx --test --test
+          -concurrency=1 \"tests/*.test.ts\"",
+      17      "check:security": "node --import tsx scripts/check-security
+          .ts"
+  ⎿  Updated specs\012-abm-productos\tasks.md +6 -6
+      15 
+      16  ## Phase 1: Setup
+      17 
+      18 -- [ ] T001 Rama `feat/strizzi-abm-productos` desde `tp-final`, 
+         -con 010 integrada (tipo `Producto`, mapper y enum)             
+      19 -- [ ] T002 Verificar el helper de rol (`exigirRol(ctx, ...roles
+         -)`) y `errorGraphQL(codigo, mensaje)`, integrados en la PR #11 
+      18 +- [X] T001 Rama `feat/strizzi-abm-productos` desde `tp-final`, 
+         +con 010 integrada (tipo `Producto`, mapper y enum)             
+      19 +- [X] T002 Verificar el helper de rol (`exigirRol(ctx, ...roles
+         +)`) y `errorGraphQL(codigo, mensaje)`, integrados en la PR #11 
+      20 
+      21  ---
+      22 
+      23  ## Phase 2: Foundational
+      24 
+      25 -- [ ] T003 Agregar [contracts/abm-productos.graphql](contracts/
+         -abm-productos.graphql) a `src/graphql/schema.graphql`; `npm run
+         - codegen`                                                      
+      26 -- [ ] T004 [P] `tests/helpers-catalogo.ts`: filas falsas de un 
+         -pedido con un producto, para reemplazar `src/db` (para CA-13)  
+      27 -- [ ] T004a `docker/initdb/04-productos-nombre-unico.sql` (índi
+         -ce único por `lower(nombre)`, research R3), nota en el README p
+         -ara aplicarlo en una base existente, y `tests/productos-nombre.
+         -test.ts` (heredado, con base): insertar "muffin de chocolate" f
+         -alla con `23505`                                               
+      28 -- [ ] T005 Commit `spec: esquema del ABM de productos`         
+      25 +- [X] T003 Agregar [contracts/abm-productos.graphql](contracts/
+         +abm-productos.graphql) a `src/graphql/schema.graphql`; `npm run
+         + codegen`                                                      
+      26 +- [X] T004 [P] `tests/helpers-catalogo.ts`: filas falsas de un 
+         +pedido con un producto, para reemplazar `src/db` (para CA-13)  
+      27 +- [X] T004a `docker/initdb/04-productos-nombre-unico.sql` (índi
+         +ce único por `lower(nombre)`, research R3), nota en el README p
+         +ara aplicarlo en una base existente, y `tests/productos-nombre.
+         +test.ts` (heredado, con base): insertar "muffin de chocolate" f
+         +alla con `23505`                                               
+      28 +- [X] T005 Commit `spec: esquema del ABM de productos`         
+      29 
+      30  ---
+      31 
+  ⎿  Updated tests\helpers-catalogo.ts +70
+       52      return { rows, rowCount: rows.length, command: 'SELECT', o
+           id: 0, fields: [] };
+       53    };
+       54  }
+       55 +                                                              
+       56 +/** Fila de `pedido_items` (spec 012, CA-13). */              
+       57 +export interface ItemPedidoFalso {                            
+       58 +  pedido_id: number;                                          
+       59 +  producto_id: number;                                        
+       60 +  cantidad: number;                                           
+       61 +  precio_unitario: number;                                    
+       62 +}                                                             
+       63 +                                                              
+       64 +/**                                                           
+       65 + * Tabla `productos` en memoria con escritura, para el ABM (sp
+          +ec 012). Entiende                                             
+       66 + * las sentencias del servicio: SELECT de todo o por id, INSER
+          +T, UPDATE de todas                                            
+       67 + * las columnas y la baja lógica. Un nombre repetido sin disti
+          +nguir mayúsculas                                              
+       68 + * falla con el código 23505, como el índice `productos_nombre
+          +_unico`.                                                      
+       69 + * `sentencias` guarda el SQL recibido, para ver que nunca hay
+          + un DELETE.                                                   
+       70 + */                                                           
+       71 +export function tablaProductos(iniciales: Producto[] = filasIn
+          +iciales(), items: ItemPedidoFalso[] = []) {                   
+       72 +  const filas = iniciales.map((f) => ({ ...f }));             
+       73 +  const sentencias: string[] = [];                            
+       74 +  let siguiente = Math.max(0, ...filas.map((f) => f.id)) + 1; 
+       75 +                                                              
+       76 +  const resultado = (rows: Producto[]) => ({                  
+       77 +    rows: rows.map((f) => ({ ...f })),                        
+       78 +    rowCount: rows.length,                                    
+       79 +    command: '',                                              
+       80 +    oid: 0,                                                   
+       81 +    fields: [],                                               
+       82 +  });                                                         
+       83 +                                                              
+       84 +  function nombreRepetido(nombre: unknown, salvoId?: number): 
+          +void {                                                        
+       85 +    const buscado = String(nombre).toLowerCase();             
+       86 +    if (filas.some((f) => f.id !== salvoId && f.nombre.toLower
+          +Case() === buscado)) {                                        
+       87 +      throw Object.assign(new Error('duplicate key value viola
+          +tes unique constraint'), { code: '23505' });                  
+       88 +    }                                                         
+       89 +  }                                                           
+       90 +                                                              
+       91 +  async function consulta(sql: string, params: unknown[] = [])
+          + {                                                            
+     … +33 lines (ctrl+o to expand)
+
+  Called ccd_turn 2 times (ctrl+o to expand)
+
+● Bash(cd "./tp4 seguridad" && cat >
+      tests/seguridad/producto.abm.seguridad.test.ts <<'EOF'
+      /**…)
+  ⎿  ⎯⎯⎯⎯⎯⎯ Failed Tests 14 ⎯⎯⎯⎯⎯⎯⎯
+           Tests  14 failed (14)
+  ⎿  Created tests\seguridad\producto.abm.seguridad.test.ts +74
+       1 +/**                                                            
+       2 + * Spec 012 · solo un administrador cambia el catálogo (fallas 
+         +18/19 del TP4).                                                
+       3 + * Matriz: 3 operaciones × {anónimo, cliente, mozo, barista}. E
+         +n todos los casos                                              
+       4 + * el catálogo no cambia y la base no se consulta.             
+       5 + */                                                            
+       6 +import { beforeEach, describe, expect, it, vi } from 'vitest'; 
+       7 +                                                               
+       8 +import * as db from '../../src/db';                            
+       9 +import { crearServidorApollo } from '../../src/graphql/servidor
+         +';                                                             
+      10 +import type { Rol } from '../../src/tipos';                    
+      11 +import { filasIniciales, tablaProductos } from '../helpers-cata
+         +logo';                                                         
+      12 +import { codigoDe, crearContextoDePrueba, ejecutar, usuarioDePr
+         +ueba } from '../helpers-graphql';                              
+      13 +                                                               
+      14 +vi.mock('../../src/db');                                       
+      15 +                                                               
+      16 +const servidor = crearServidorApollo();                        
+      17 +                                                               
+      18 +export const OPERACIONES = {                                   
+      19 +  crearProducto: {                                             
+      20 +    query: 'mutation Crear($datos: ProductoNuevo!) { crearProdu
+         +cto(datos: $datos) { id } }',                                  
+      21 +    variables: { datos: { nombre: 'Alfajor de maicena', tipo: '
+         +PASTELERIA', precioBase: 1800 } },                             
+      22 +  },                                                           
+      23 +  actualizarProducto: {                                        
+      24 +    query: 'mutation Actualizar($id: ID!, $cambios: CambiosProd
+         +ucto!) { actualizarProducto(id: $id, cambios: $cambios) { id } 
+         +}',                                                            
+      25 +    variables: { id: '19', cambios: { precioBase: 1 } },       
+      26 +  },                                                           
+      27 +  eliminarProducto: {                                          
+      28 +    query: 'mutation Eliminar($id: ID!) { eliminarProducto(id: 
+         +$id) { id } }',                                                
+      29 +    variables: { id: '20' },                                   
+      30 +  },                                                           
+      31 +} as const;                                                    
+      32 +                                                               
+      33 +let tabla: ReturnType<typeof tablaProductos>;                  
+      34 +                                                               
+      35 +beforeEach(() => {                                             
+      36 +  vi.mocked(db.query).mockReset();                             
+      37 +  tabla = tablaProductos();                                    
+      38 +  vi.mocked(db.query).mockImplementation(tabla.consulta as type
+         +of db.query);                                                  
+      39 +});                                                            
+      40 +                                                               
+     … +34 lines (ctrl+o to expand)
+
+● Bash(cd "./tp4 seguridad" && sed -i 's/^export const
+      OPERACIONES/const OPERACIONES/'
+      tests/seguridad/producto.abm.seguridad.test.ts && python -I - <<'EOF'…)
+  ⎿  warning: in the working copy of 'tests/seguridad/producto.abm.segurida
+     d.test.ts', LF will be replaced by CRLF the next time Git touches it
+     7351ca4 test: permisos del ABM (rojo)
+           Tests  14 passed (14)
+  ⎿  Updated specs\012-abm-productos\tasks.md +2 -2
+      36 
+      37  ### Tests (rojo)
+      38 
+      39 -- [ ] T006 [P] [US4] `tests/seguridad/producto.abm.seguridad.te
+         -st.ts`: matriz 3 operaciones × {anónimo → `UNAUTHENTICATED` (CA
+         --16); cliente, mozo, barista → `FORBIDDEN` (CA-17)}, y en todos
+         - los casos el catálogo no cambia; CA-18 (mozo actualiza el id 9
+         -999 → `FORBIDDEN`, no `NOT_FOUND`)                             
+      40 -- [ ] T007 [US4] Commit `test: permisos del ABM (rojo)`        
+      39 +- [X] T006 [P] [US4] `tests/seguridad/producto.abm.seguridad.te
+         +st.ts`: matriz 3 operaciones × {anónimo → `UNAUTHENTICATED` (CA
+         +-16); cliente, mozo, barista → `FORBIDDEN` (CA-17)}, y en todos
+         + los casos el catálogo no cambia; CA-18 (mozo actualiza el id 9
+         +999 → `FORBIDDEN`, no `NOT_FOUND`)                             
+      40 +- [X] T007 [US4] Commit `test: permisos del ABM (rojo)`        
+      41 
+      42  ### Implementación (verde)
+      43 
+  ⎿  Updated src\graphql\resolvers\Mutation.ts +19
+      1  import * as usuarios from '../../services/usuarios.service';
+      2  import type { UsuarioSesion } from '../../tipos';
+      3 +import { exigirRol } from '../autorizacion';                    
+      4  import { errorGraphQL } from '../errores';
+      5  import type { MutationResolvers } from '../generated/tipos';
+      6  import { devolverIntentoDeLogin, reservarIntentoDeLogin } from '
+         ../rate-limit-login';
+     ...
+      41      ctx.usuario = null;
+      42      return true;
+      43    },
+      44 +                                                               
+      45 +  // --- ABM de productos (spec 012) --------------------------
+         +----------------                                               
+      46 +  // El rol se controla antes que nada (fallas 18/19): quien no
+         + es admin no                                                   
+      47 +  // llega a la base ni puede averiguar qué productos existen (
+         +CA-18).                                                        
+      48 +  crearProducto: (_padre, _args, ctx) => {                     
+      49 +    exigirRol(ctx, 'admin');                                   
+      50 +    throw new Error('No implementado');                        
+      51 +  },                                                           
+      52 +                                                               
+      53 +  actualizarProducto: (_padre, _args, ctx) => {                
+      54 +    exigirRol(ctx, 'admin');                                   
+      55 +    throw new Error('No implementado');                        
+      56 +  },                                                           
+      57 +                                                               
+      58 +  eliminarProducto: (_padre, _args, ctx) => {                  
+      59 +    exigirRol(ctx, 'admin');                                   
+      60 +    throw new Error('No implementado');                        
+      61 +  },                                                           
+      62  };
+  ⎿  Updated tests\seguridad\producto.abm.seguridad.test.ts +1 -1
+      15 
+      16  const servidor = crearServidorApollo();
+      17 
+      18 -export const OPERACIONES = {                                   
+      18 +const OPERACIONES = {                                          
+      19    crearProducto: {
+      20      query: 'mutation Crear($datos: ProductoNuevo!) { crearProdu
+          cto(datos: $datos) { id } }',
+      21      variables: { datos: { nombre: 'Alfajor de maicena', tipo: '
+          PASTELERIA', precioBase: 1800 } },
+
+● Bash(cd "./tp4 seguridad" && python -I - <<'EOF'
+      import pathlib…)
+  ⎿  warning: in the working copy of 'tests/seguridad/producto.abm.segurida
+     d.test.ts', LF will be replaced by CRLF the next time Git touches it
+     0d445c5 feat: permisos del ABM (verde)
+  ⎿  Updated specs\012-abm-productos\tasks.md +2 -2
+      41 
+      42  ### Implementación (verde)
+      43 
+      44 -- [ ] T008 [US4] `src/graphql/resolvers/Mutation.ts`: las tres 
+         -mutations, con `exigirRol(ctx, 'admin')` como primera línea; el
+         - resto lanza "no implementado" por ahora                       
+      45 -- [ ] T009 [US4] Registrar los resolvers. Commit `feat: permiso
+         -s del ABM (verde)`                                             
+      44 +- [X] T008 [US4] `src/graphql/resolvers/Mutation.ts`: las tres 
+         +mutations, con `exigirRol(ctx, 'admin')` como primera línea; el
+         + resto lanza "no implementado" por ahora                       
+      45 +- [X] T009 [US4] Registrar los resolvers. Commit `feat: permiso
+         +s del ABM (verde)`                                             
+      46 
+      47  ---
+      48 
+
+  Called ccd_turn (ctrl+o to expand)
+
+● Los permisos del ABM ya están en verde. Sigo con el alta: primero el esqueleto
+  de la validación, después los tests en rojo.
+
+● Bash(cd "./tp4 seguridad" && cat >
+      src/graphql/validacion-producto.ts <<'EOF'
+      /**…)
+  ⎿  warning: in the working copy of 'src/graphql/validacion-producto.ts',
+     LF will be replaced by CRLF the next time Git touches it
+     b0900ae chore: esqueleto de la validación de productos
+  ⎿  Created src\graphql\validacion-producto.ts +27
+       1 +/**                                                            
+       2 + * Validación de entrada (Zod) del ABM de productos · spec 012.
+       3 + * Esqueleto: las firmas existen para que los tests compilen y 
+         +fallen por la                                                  
+       4 + * conducta pendiente.                                         
+       5 + */                                                            
+       6 +import type { DatosProductoValidos } from '../services/catalogo
+         +.service';                                                     
+       7 +                                                               
+       8 +export const MENSAJES_PRODUCTO = {                             
+       9 +  nombre: 'El nombre tiene que tener entre 1 y 80 caracteres.',
+      10 +  descripcion: 'La descripción puede tener hasta 300 caracteres
+         +.',                                                            
+      11 +  origen: 'El origen tiene que ser Brasil, Colombia o Etiopía.'
+         +,                                                              
+      12 +  tamanio: 'El tamaño tiene que tener entre 1 y 40 caracteres.'
+         +,                                                              
+      13 +  gramosCafe: 'Los gramos de café tienen que ser un entero entr
+         +e 1 y 100.',                                                   
+      14 +  precioBase: 'El precio base tiene que ser un entero entre 0 y
+         + 1.000.000.',                                                  
+      15 +  precioPorGramo: 'El precio por gramo tiene que ser un entero 
+         +entre 0 y 1.000.000.',                                         
+      16 +  cafe: 'Un café necesita origen, tamaño, gramos y precio por g
+         +ramo.',                                                        
+      17 +  pasteleria: 'Una pastelería no lleva origen, tamaño ni gramos
+         + de café.',                                                    
+      18 +  repetido: 'Ya existe un producto con ese nombre.',           
+      19 +} as const;                                                    
+      20 +                                                               
+      21 +/** Un producto con los nombres de columna de la base, todavía 
+         +sin validar. */                                                
+      22 +export type EntradaProducto = Partial<Record<keyof DatosProduct
+         +oValidos, unknown>>;                                           
+      23 +                                                               
+      24 +export function validarProducto(entrada: EntradaProducto): Dato
+         +sProductoValidos {                                             
+      25 +  void entrada;                                                
+      26 +  throw new Error('No implementado');                          
+      27 +}                                                              
+  ⎿  Updated src\services\catalogo.service.ts +3
+      20  /** Datos que manda el panel de administración al crear o edita
+          r. */
+      21  export type DatosProductoEntrada = Partial<DatosProducto> & { a
+          ctivo?: boolean };
+      22 
+      23 +/** Un producto ya validado (spec 012, `validacion-producto.ts`
+         +). */                                                          
+      24 +export type DatosProductoValidos = DatosProducto & { activo?: b
+         +oolean };                                                      
+      25 +                                                               
+      26  /** Id tal como llega en la URL (texto) o ya convertido. */
+      27  type Id = number | string;
+      28 
+
+● Bash(cd "./tp4 seguridad" && cat >
+      tests/unit/producto.validacion.test.ts <<'EOF'
+      /** Spec 012 · validación de un producto (research R3, data-model.md). *…)
+  ⎿  ⎯⎯⎯⎯⎯⎯ Failed Tests 47 ⎯⎯⎯⎯⎯⎯⎯
+           Tests  47 failed | 16 passed (63)
+  ⎿  Created tests\resolvers\producto.abm.test.ts +137
+        1 +/**                                                           
+        2 + * Spec 012 · ABM de productos. `server.executeOperation`, sin
+          + HTTP y sin base:                                             
+        3 + * `src/db` se reemplaza con la tabla `productos` en memoria. 
+          +El servicio y                                                 
+        4 + * `calcularPrecio()` son los reales.                         
+        5 + */                                                           
+        6 +import { beforeEach, describe, expect, it, vi } from 'vitest';
+        7 +                                                              
+        8 +import * as db from '../../src/db';                           
+        9 +import { crearServidorApollo } from '../../src/graphql/servido
+          +r';                                                           
+       10 +import { MENSAJES_PRODUCTO } from '../../src/graphql/validacio
+          +n-producto';                                                  
+       11 +import { ID, filasIniciales, tablaProductos } from '../helpers
+          +-catalogo';                                                   
+       12 +import { codigoDe, crearContextoDePrueba, ejecutar, type Resul
+          +tado, usuarioDePrueba } from '../helpers-graphql';            
+       13 +                                                              
+       14 +vi.mock('../../src/db');                                      
+       15 +                                                              
+       16 +const servidor = crearServidorApollo();                       
+       17 +const admin = () => crearContextoDePrueba(usuarioDePrueba('adm
+          +in')).contexto;                                               
+       18 +                                                              
+       19 +const CAMPOS = 'id nombre tipo descripcion tamanio gramosCafe 
+          +precio activo variedad { nombre }';                           
+       20 +const CREAR = `mutation Crear($datos: ProductoNuevo!) { crearP
+          +roducto(datos: $datos) { ${CAMPOS} } }`;                      
+       21 +const PRODUCTOS = '{ productos { id nombre precio } }';       
+       22 +                                                              
+       23 +interface ProductoGraphQL {                                   
+       24 +  id: string;                                                 
+       25 +  nombre: string;                                             
+       26 +  tipo: string;                                               
+       27 +  descripcion: string;                                        
+       28 +  tamanio: string | null;                                     
+       29 +  gramosCafe: number | null;                                  
+       30 +  precio: number;                                             
+       31 +  activo: boolean;                                            
+       32 +  variedad: { nombre: string } | null;                        
+       33 +}                                                             
+       34 +                                                              
+       35 +let tabla: ReturnType<typeof tablaProductos>;                 
+       36 +                                                              
+       37 +beforeEach(() => {                                            
+       38 +  vi.mocked(db.query).mockReset();                            
+       39 +  tabla = tablaProductos();                                   
+       40 +  vi.mocked(db.query).mockImplementation(tabla.consulta as typ
+          +eof db.query);                                                
+     … +97 lines (ctrl+o to expand)
+  ⎿  Updated tests\seguridad\producto.abm.seguridad.test.ts +28
+       72      expect(codigoDe(resultado)).toBe('FORBIDDEN');
+       73    });
+       74  });
+       75 +                                                              
+       76 +describe('ABM de productos · inyección y XSS (plan, riesgos)',
+          + () => {                                                      
+       77 +  const admin = () => crearContextoDePrueba(usuarioDePrueba('a
+          +dmin')).contexto;                                             
+       78 +                                                              
+       79 +  it("un nombre '); DROP TABLE productos;-- se guarda literal 
+          +y viaja como parámetro", async () => {                        
+       80 +    const nombre = "'); DROP TABLE productos;--";             
+       81 +                                                              
+       82 +    const resultado = await ejecutar(                         
+       83 +      servidor,                                               
+       84 +      OPERACIONES.crearProducto.query,                        
+       85 +      { datos: { nombre, tipo: 'PASTELERIA', precioBase: 100 }
+          + },                                                           
+       86 +      admin(),                                                
+       87 +    );                                                        
+       88 +                                                              
+       89 +    expect(resultado.errors).toBeUndefined();                 
+       90 +    expect(tabla.filas.at(-1)?.nombre).toBe(nombre);          
+       91 +    expect(tabla.sentencias.some((s) => s.includes('DROP'))).t
+          +oBe(false);                                                   
+       92 +  });                                                         
+       93 +                                                              
+       94 +  it('un nombre con <script> vuelve literal en el menú', async
+          + () => {                                                      
+       95 +    const nombre = '<script>alert(1)</script>';               
+       96 +    await ejecutar(servidor, OPERACIONES.crearProducto.query, 
+          +{ datos: { nombre, tipo: 'PASTELERIA', precioBase: 100 } }, ad
+          +min());                                                       
+       97 +                                                              
+       98 +    const menu = await ejecutar(servidor, '{ productos { nombr
+          +e } }');                                                      
+       99 +                                                              
+      100 +    expect(menu.data?.productos).toContainEqual({ nombre });  
+      101 +  });                                                         
+      102 +});                                                           
+  ⎿  Created tests\unit\producto.validacion.test.ts +94
+       1 +/** Spec 012 · validación de un producto (research R3, data-mod
+         +el.md). */                                                     
+       2 +import { GraphQLError } from 'graphql';                        
+       3 +import { describe, expect, it } from 'vitest';                 
+       4 +                                                               
+       5 +import { type EntradaProducto, MENSAJES_PRODUCTO, validarProduc
+         +to } from '../../src/graphql/validacion-producto';             
+       6 +                                                               
+       7 +const CAFE: EntradaProducto = {                                
+       8 +  nombre: 'Filtrado Jarra Colombia', tipo: 'filtrado', variedad
+         +: 'Colombia', tamano: 'Jarra',                                 
+       9 +  gramos: 40, precio_base: 3200, precio_por_gramo: 180, descrip
+         +cion: 'Para compartir.',                                       
+      10 +};                                                             
+      11 +const PASTELERIA: EntradaProducto = { nombre: 'Alfajor de maice
+         +na', tipo: 'pasteleria', precio_base: 1800 };                  
+      12 +                                                               
+      13 +function rechazo(entrada: EntradaProducto): { codigo: unknown; 
+         +mensaje: string } {                                            
+      14 +  try {                                                        
+      15 +    validarProducto(entrada);                                  
+      16 +  } catch (error) {                                            
+      17 +    if (error instanceof GraphQLError) return { codigo: error.e
+         +xtensions.code, mensaje: error.message };                      
+      18 +    throw error;                                               
+      19 +  }                                                            
+      20 +  throw new Error('Se esperaba un rechazo.');                  
+      21 +}                                                              
+      22 +                                                               
+      23 +const invalido = (mensaje: string) => ({ codigo: 'BAD_USER_INPU
+         +T', mensaje });                                                
+      24 +                                                               
+      25 +describe('validarProducto · casos válidos', () => {            
+      26 +  it('un café completo pasa tal cual', () => {                 
+      27 +    expect(validarProducto(CAFE)).toEqual(CAFE);               
+      28 +  });                                                          
+      29 +                                                               
+      30 +  it('una pastelería queda sin origen, tamaño ni gramos, con pr
+         +ecio por gramo 0 y descripción ""', () => {                    
+      31 +    expect(validarProducto(PASTELERIA)).toEqual({              
+      32 +      nombre: 'Alfajor de maicena', tipo: 'pasteleria', varieda
+         +d: null, tamano: null, gramos: null,                           
+      33 +      precio_base: 1800, precio_por_gramo: 0, descripcion: '', 
+      34 +    });                                                        
+      35 +  });                                                          
+      36 +                                                               
+      37 +  it('el nombre y el tamaño se guardan sin espacios alrededor',
+         + () => {                                                       
+      38 +    const valido = validarProducto({ ...CAFE, nombre: '  Filtra
+         +do Jarra  ', tamano: ' Jarra ' });                             
+      39 +    expect(valido.nombre).toBe('Filtrado Jarra');              
+      40 +    expect(valido.tamano).toBe('Jarra');                       
+     … +54 lines (ctrl+o to expand)
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Bash(cd "./tp4 seguridad" && python -I - <<'EOF'
+      import pathlib…)
+  ⎿  warning: in the working copy of 'tests/seguridad/producto.abm.segurida
+     d.test.ts', LF will be replaced by CRLF the next time Git touches it
+     warning: in the working copy of 'tests/resolvers/producto.abm.test.ts'
+     … +4 lines (ctrl+o to expand)
+  ⎿  Updated specs\012-abm-productos\tasks.md +4 -4
+      50 
+      51  ### Tests (rojo)
+      52 
+      53 -- [ ] T010 [P] [US1] `tests/unit/producto.validacion.test.ts`: 
+         -cada regla y cada mensaje de research R3; coherencia café/paste
+         -lería; nombre con `trim`                                       
+      54 -- [ ] T011 [P] [US1] `tests/resolvers/producto.abm.test.ts`: CA
+         --1 (alfajor, $1.800, activo y en `productos`), CA-2 (filtrado J
+         -arra 40 g → $10.400), CA-3 (nombre repetido, también "muffin de
+         - chocolate" en minúsculas con el `23505` simulado, también con 
+         -espacios alrededor → `BAD_USER_INPUT`, no se crea), CA-4 (sin n
+         -ombre, precio negativo → `BAD_USER_INPUT` con un mensaje que no
+         -mbra el campo y no repite el valor; tipo fuera del enum → `BAD_
+         -USER_INPUT`), CA-5 (café sin origen, sin tamaño, sin gramos o s
+         -in precio por gramo), CA-6 (pastelería con origen, con gramos o
+         - con `precioPorGramo > 0`)                                     
+      55 -- [ ] T012 [P] [US1] `tests/seguridad/producto.abm.seguridad.te
+         -st.ts`: un nombre `'); DROP TABLE productos;--` se guarda liter
+         -al; un nombre con `<script>` vuelve literal en `productos`     
+      56 -- [ ] T013 [US1] Commit `test: alta de productos (rojo)`       
+      53 +- [X] T010 [P] [US1] `tests/unit/producto.validacion.test.ts`: 
+         +cada regla y cada mensaje de research R3; coherencia café/paste
+         +lería; nombre con `trim`                                       
+      54 +- [X] T011 [P] [US1] `tests/resolvers/producto.abm.test.ts`: CA
+         +-1 (alfajor, $1.800, activo y en `productos`), CA-2 (filtrado J
+         +arra 40 g → $10.400), CA-3 (nombre repetido, también "muffin de
+         + chocolate" en minúsculas con el `23505` simulado, también con 
+         +espacios alrededor → `BAD_USER_INPUT`, no se crea), CA-4 (sin n
+         +ombre, precio negativo → `BAD_USER_INPUT` con un mensaje que no
+         +mbra el campo y no repite el valor; tipo fuera del enum → `BAD_
+         +USER_INPUT`), CA-5 (café sin origen, sin tamaño, sin gramos o s
+         +in precio por gramo), CA-6 (pastelería con origen, con gramos o
+         + con `precioPorGramo > 0`)                                     
+      55 +- [X] T012 [P] [US1] `tests/seguridad/producto.abm.seguridad.te
+         +st.ts`: un nombre `'); DROP TABLE productos;--` se guarda liter
+         +al; un nombre con `<script>` vuelve literal en `productos`     
+      56 +- [X] T013 [US1] Commit `test: alta de productos (rojo)`       
+      57 
+      58  ### Implementación (verde)
+      59 
+
+● Bash(cd "./tp4 seguridad" && cat >
+      src/graphql/validacion-producto.ts <<'EOF'
+      /**…)
+  ⎿  20:export const PRECIO_POR_GRAMO: Record<Variedad, number> = {
+     26:export const NOTAS_ORIGEN: Record<Variedad, string> = {
+     111:export const CATALOGO = construirCatalogo();
+  ⎿  Updated src\graphql\validacion-producto.ts +78 -4
+       1  /**
+       2   * Validación de entrada (Zod) del ABM de productos · spec 012.
+       3 - * Esqueleto: las firmas existen para que los tests compilen y 
+         -fallen por la                                                  
+       4 - * conducta pendiente.                                         
+       3 + *                                                             
+       4 + * Trabaja con los nombres de columna de la base (`variedad`, `
+         +tamano`,                                                       
+       5 + * `gramos`, `precio_base`, `precio_por_gramo`): así sirve igua
+         +l para el alta y                                               
+       6 + * para el producto fusionado de una modificación (research R2)
+         +. Los mensajes                                                 
+       7 + * nombran el campo y nunca repiten el valor enviado.          
+       8   */
+       9 +import { z } from 'zod';                                       
+      10 +                                                               
+      11 +import { VARIEDADES } from '../catalogo';                      
+      12 +import type { CambiosProducto, ProductoNuevo } from './generate
+         +d/tipos';                                                      
+      13  import type { DatosProductoValidos } from '../services/catalogo
+          .service';
+      14 +import { errorDesdeZod, errorGraphQL } from './errores';       
+      15 
+      16  export const MENSAJES_PRODUCTO = {
+      17    nombre: 'El nombre tiene que tener entre 1 y 80 caracteres.',
+     ...
+       29  /** Un producto con los nombres de columna de la base, todavía
+            sin validar. */
+       30  export type EntradaProducto = Partial<Record<keyof DatosProduc
+           toValidos, unknown>>;
+       31 
+       32 +const PRECIO_MAXIMO = 1_000_000;                              
+       33 +                                                              
+       34 +const precio = (mensaje: string) =>                           
+       35 +  z.number({ error: mensaje }).int(mensaje).min(0, mensaje).ma
+          +x(PRECIO_MAXIMO, mensaje);                                    
+       36 +                                                              
+       37 +const esquemaProducto = z                                     
+       38 +  .object({                                                   
+       39 +    nombre: z.string({ error: MENSAJES_PRODUCTO.nombre }).trim
+          +().min(1, MENSAJES_PRODUCTO.nombre).max(80, MENSAJES_PRODUCTO.
+          +nombre),                                                      
+       40 +    tipo: z.enum(['espresso', 'filtrado', 'pasteleria']),     
+       41 +    descripcion: z.string({ error: MENSAJES_PRODUCTO.descripci
+          +on }).max(300, MENSAJES_PRODUCTO.descripcion).nullish(),      
+       42 +    variedad: z.enum(VARIEDADES, { error: MENSAJES_PRODUCTO.or
+          +igen }).nullish(),                                            
+       43 +    tamano: z.string({ error: MENSAJES_PRODUCTO.tamanio }).tri
+          +m().min(1, MENSAJES_PRODUCTO.tamanio).max(40, MENSAJES_PRODUCT
+          +O.tamanio).nullish(),                                         
+       44 +    gramos: z.number({ error: MENSAJES_PRODUCTO.gramosCafe }).
+          +int(MENSAJES_PRODUCTO.gramosCafe).min(1, MENSAJES_PRODUCTO.gra
+          +mosCafe).max(100, MENSAJES_PRODUCTO.gramosCafe).nullish(),    
+       45 +    precio_base: precio(MENSAJES_PRODUCTO.precioBase),        
+       46 +    precio_por_gramo: precio(MENSAJES_PRODUCTO.precioPorGramo)
+          +.nullish(),                                                   
+       47 +    activo: z.boolean().optional(),                           
+       48 +  })                                                          
+       49 +  .superRefine((p, ctx) => {                                  
+     … +54 lines (ctrl+o to expand)
+
+● Estoy implementando el alta: la validación con Zod, que el servicio devuelva
+  el precio y la mutation crearProducto.
+
+● Bash(cd "./tp4 seguridad" && python -I - <<'EOF'
+      import pathlib…)
+  ⎿        Tests  63 passed (63)
+  ⎿  Updated src\graphql\resolvers\Mutation.ts +10 -2
+       1 +import * as catalogo from '../../services/catalogo.service';   
+       2  import * as usuarios from '../../services/usuarios.service';
+       3  import type { UsuarioSesion } from '../../tipos';
+       4  import { exigirRol } from '../autorizacion';
+       5  import { errorGraphQL } from '../errores';
+       6  import type { MutationResolvers } from '../generated/tipos';
+       7  import { devolverIntentoDeLogin, reservarIntentoDeLogin } from
+          '../rate-limit-login';
+       8 +import { aEntrada, errorNombreRepetido, esNombreRepetido, valid
+         +arProducto } from '../validacion-producto';                    
+       9  import { validarLogin } from '../validacion-sesion';
+      10 
+      11  /** Una única respuesta para cualquier credencial que no sirva 
+          (falla 17 del TP4). */
+     ...
+      47    // --- ABM de productos (spec 012) --------------------------
+          ----------------
+      48    // El rol se controla antes que nada (fallas 18/19): quien no
+           es admin no
+      49    // llega a la base ni puede averiguar qué productos existen (
+          CA-18).
+      48 -  crearProducto: (_padre, _args, ctx) => {                     
+      50 +  crearProducto: async (_padre, { datos }, ctx) => {           
+      51      exigirRol(ctx, 'admin');
+      50 -    throw new Error('No implementado');                        
+      52 +    const valido = validarProducto(aEntrada(datos));           
+      53 +    try {                                                      
+      54 +      return await catalogo.crear(valido);                     
+      55 +    } catch (error) {                                          
+      56 +      if (esNombreRepetido(error)) throw errorNombreRepetido();
+      57 +      throw error;                                             
+      58 +    }                                                          
+      59    },
+      60 
+      61    actualizarProducto: (_padre, _args, ctx) => {
+  ⎿  Updated src\graphql\validacion-producto.ts +5 -6
+       8   */
+       9  import { z } from 'zod';
+      10 
+      11 -import { VARIEDADES } from '../catalogo';                      
+      12 -import type { CambiosProducto, ProductoNuevo } from './generate
+         -d/tipos';                                                      
+      11 +import { NOTAS_ORIGEN } from '../catalogo';                    
+      12 +import type { Variedad } from '../tipos';                      
+      13 +import type { ProductoNuevo } from './generated/tipos';        
+      14  import type { DatosProductoValidos } from '../services/catalogo
+          .service';
+      15  import { errorDesdeZod, errorGraphQL } from './errores';
+      16 
+     ...
+      31  export type EntradaProducto = Partial<Record<keyof DatosProduct
+          oValidos, unknown>>;
+      32 
+      33  const PRECIO_MAXIMO = 1_000_000;
+      34 +const ORIGENES = Object.keys(NOTAS_ORIGEN) as [Variedad, ...Var
+         +iedad[]];                                                      
+      35 
+      36  const precio = (mensaje: string) =>
+      37    z.number({ error: mensaje }).int(mensaje).min(0, mensaje).max
+          (PRECIO_MAXIMO, mensaje);
+     ...
+      41      nombre: z.string({ error: MENSAJES_PRODUCTO.nombre }).trim(
+          ).min(1, MENSAJES_PRODUCTO.nombre).max(80, MENSAJES_PRODUCTO.no
+          mbre),
+      42      tipo: z.enum(['espresso', 'filtrado', 'pasteleria']),
+      43      descripcion: z.string({ error: MENSAJES_PRODUCTO.descripcio
+          n }).max(300, MENSAJES_PRODUCTO.descripcion).nullish(),
+      42 -    variedad: z.enum(VARIEDADES, { error: MENSAJES_PRODUCTO.ori
+         -gen }).nullish(),                                              
+      44 +    variedad: z.enum(ORIGENES, { error: MENSAJES_PRODUCTO.orige
+         +n }).nullish(),                                                
+      45      tamano: z.string({ error: MENSAJES_PRODUCTO.tamanio }).trim
+          ().min(1, MENSAJES_PRODUCTO.tamanio).max(40, MENSAJES_PRODUCTO.
+          tamanio).nullish(),
+      46      gramos: z.number({ error: MENSAJES_PRODUCTO.gramosCafe }).i
+          nt(MENSAJES_PRODUCTO.gramosCafe).min(1, MENSAJES_PRODUCTO.gramo
+          sCafe).max(100, MENSAJES_PRODUCTO.gramosCafe).nullish(),
+      47      precio_base: precio(MENSAJES_PRODUCTO.precioBase),
+     ...
+      92    };
+      93  }
+      94 
+      93 -// Para que el tipo se use en la modificación (Phase 5).       
+      94 -export type { CambiosProducto };                               
+      95 -                                                               
+      95  /** true si un error de la base es un nombre repetido (índice ú
+          nico). */
+      96  export function esNombreRepetido(error: unknown): boolean {
+      97    return (error as { code?: unknown } | null)?.code === '23505'
+          ;
+  ⎿  Updated src\services\catalogo.service.ts +12 -3
+      80    return { ...rows[0], precio: calcularPrecio(rows[0]) };
+      81  }
+      82 
+      83 -/** Crea un producto nuevo. */                                 
+      84 -export async function crear(datos: DatosProductoEntrada): Promi
+         -se<Producto> {                                                 
+      83 +/** Fila → producto con el precio de `calcularPrecio()` (spec 0
+         +12, research R6). */                                           
+      84 +function conPrecio(fila: Producto): ProductoConPrecio {        
+      85 +  return { ...fila, precio: calcularPrecio(fila) };            
+      86 +}                                                              
+      87 +                                                               
+      88 +/**                                                            
+      89 + * Crea un producto. Por GraphQL llega validado; el panel REST 
+         +todavía lo usa                                                 
+      90 + * con su propio cuerpo hasta que se migre (research R7). Un no
+         +mbre repetido                                                  
+      91 + * falla con 23505.                                            
+      92 + */                                                            
+      93 +export async function crear(datos: DatosProductoValidos | Datos
+         +ProductoEntrada): Promise<ProductoConPrecio> {                 
+      94    const { rows } = await db.query<Producto>(
+      95      `INSERT INTO productos (nombre, tipo, variedad, tamano, gra
+          mos, precio_base, precio_por_gramo, descripcion)
+      96       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+     ...
+      106        datos.descripcion || '',
+      107      ]
+      108    );
+      100 -  return rows[0];                                             
+      109 +  return conPrecio(rows[0]);                                  
+      110  }
+      111 
+      112  /** Actualiza un producto. */
+
+● Bash(cd "./tp4 seguridad" && python -I - <<'EOF'
+      import pathlib,re…)
+  ⎿  warning: in the working copy of 'src/graphql/validacion-producto.ts',
+     LF will be replaced by CRLF the next time Git touches it
+     cbb6b69 feat: alta de productos (verde)
+  ⎿  Updated specs\012-abm-productos\tasks.md +3 -3
+      57 
+      58  ### Implementación (verde)
+      59 
+      60 -- [ ] T014 [US1] `src/graphql/validacion-producto.ts`: `Product
+         -oSchema` con `superRefine` y `validarProducto()`, según [data-m
+         -odel.md](data-model.md): `ProductoNuevo.nombre` (trim, 1–80), `
+         -ProductoNuevo.descripcion` (≤ 300), `ProductoNuevo.tamanio` (tr
+         -im, 1–40), `ProductoNuevo.gramosCafe` (1–100), `ProductoNuevo.p
+         -recioBase` y `ProductoNuevo.precioPorGramo` (0–1.000.000), más 
+         -la tabla "Coherencia por tipo"                                 
+      61 -- [ ] T015 [US1] `catalogo.crear(datos: DatosProductoValidos)` 
+         -devuelve `ProductoConPrecio` (research R6); reemplazar `DatosPr
+         -oductoEntrada`                                                 
+      62 -- [ ] T016 [US1] `Mutation.crearProducto`: `aEntrada` → validar
+         - → `crear`; `23505` → `BAD_USER_INPUT`. Commit `feat: alta de p
+         -roductos (verde)`                                              
+      60 +- [X] T014 [US1] `src/graphql/validacion-producto.ts`: `Product
+         +oSchema` con `superRefine` y `validarProducto()`, según [data-m
+         +odel.md](data-model.md): `ProductoNuevo.nombre` (trim, 1–80), `
+         +ProductoNuevo.descripcion` (≤ 300), `ProductoNuevo.tamanio` (tr
+         +im, 1–40), `ProductoNuevo.gramosCafe` (1–100), `ProductoNuevo.p
+         +recioBase` y `ProductoNuevo.precioPorGramo` (0–1.000.000), más 
+         +la tabla "Coherencia por tipo"                                 
+      61 +- [X] T015 [US1] `catalogo.crear(datos: DatosProductoValidos)` 
+         +devuelve `ProductoConPrecio` (research R6); reemplazar `DatosPr
+         +oductoEntrada`. `DatosProductoEntrada` se conserva mientras el 
+         +panel REST use `crear` (research R7); se borra con esa ruta.   
+      62 +- [X] T016 [US1] `Mutation.crearProducto`: `aEntrada` → validar
+         + → `crear`; `23505` → `BAD_USER_INPUT`. Commit `feat: alta de p
+         +roductos (verde)`                                              
+      63 
+      64  ---
+      65 
+
+  Called ccd_turn, ran 1 shell command (ctrl+o to expand)
+
+● Agrego el esqueleto de aCambios y después los tests de la modificación.
+
+● Bash(cd "./tp4 seguridad" && python -I - <<'EOF'
+      import pathlib…)
+  ⎿  warning: in the working copy of 'src/graphql/validacion-producto.ts',
+     LF will be replaced by CRLF the next time Git touches it
+     e6cb553 chore: esqueleto de aCambios para la modificación de productos
+  ⎿  Updated src\graphql\validacion-producto.ts +16 -1
+      10 
+      11  import { NOTAS_ORIGEN } from '../catalogo';
+      12  import type { Variedad } from '../tipos';
+      13 -import type { ProductoNuevo } from './generated/tipos';        
+      13 +import type { CambiosProducto, ProductoNuevo } from './generate
+         +d/tipos';                                                      
+      14  import type { DatosProductoValidos } from '../services/catalogo
+          .service';
+      15  import { errorDesdeZod, errorGraphQL } from './errores';
+      16 
+     ...
+      27    repetido: 'Ya existe un producto con ese nombre.',
+      28  } as const;
+      29 
+      30 +/** `null` en estos campos de una modificación es BAD_USER_INPU
+         +T (research R2). */                                            
+      31 +export const MENSAJES_VACIO = {                                
+      32 +  nombre: 'El nombre no puede quedar vacío.',                  
+      33 +  tipo: 'El tipo no puede quedar vacío.',                      
+      34 +  precioBase: 'El precio base no puede quedar vacío.',         
+      35 +  precioPorGramo: 'El precio por gramo no puede quedar vacío.',
+      36 +  activo: 'El estado activo no puede quedar vacío.',           
+      37 +} as const;                                                    
+      38 +                                                               
+      39  /** Un producto con los nombres de columna de la base, todavía 
+          sin validar. */
+      40  export type EntradaProducto = Partial<Record<keyof DatosProduct
+          oValidos, unknown>>;
+      41 
+     ...
+      101    };
+      102  }
+      103 
+      104 +/** Los cambios de una modificación con los nombres de la base
+          + (esqueleto). */                                              
+      105 +export function aCambios(cambios: CambiosProducto): EntradaPro
+          +ducto {                                                       
+      106 +  void cambios;                                               
+      107 +  throw new Error('No implementado');                         
+      108 +}                                                             
+      109 +                                                              
+      110  /** true si un error de la base es un nombre repetido (índice 
+           único). */
+      111  export function esNombreRepetido(error: unknown): boolean {
+      112    return (error as { code?: unknown } | null)?.code === '23505
+           ';
+
+● Bash(cd "./tp4 seguridad" && cat >>
+      tests/unit/producto.validacion.test.ts <<'EOF'…)
+  ⎿  ⎯⎯⎯⎯⎯⎯ Failed Tests 26 ⎯⎯⎯⎯⎯⎯⎯
+           Tests  26 failed | 47 passed (73)
+  ⎿  Updated tests\resolvers\producto.abm.test.ts +94 -1
+       7 
+       8  import * as db from '../../src/db';
+       9  import { crearServidorApollo } from '../../src/graphql/servidor
+          ';
+      10 -import { MENSAJES_PRODUCTO } from '../../src/graphql/validacion
+         --producto';                                                    
+      10 +import { MENSAJES_PRODUCTO, MENSAJES_VACIO } from '../../src/gr
+         +aphql/validacion-producto';                                    
+      11  import { ID, filasIniciales, tablaProductos } from '../helpers-
+          catalogo';
+      12  import { codigoDe, crearContextoDePrueba, ejecutar, type Result
+          ado, usuarioDePrueba } from '../helpers-graphql';
+      13 
+     ...
+      135      expect(tabla.filas[ID.muffin - 1]?.nombre).toBe('Muffin de
+            chocolate');
+      136    });
+      137  });
+      138 +                                                              
+      139 +const ACTUALIZAR = `mutation Actualizar($id: ID!, $cambios: Ca
+          +mbiosProducto!) {                                             
+      140 +  actualizarProducto(id: $id, cambios: $cambios) { ${CAMPOS} }
+      141 +}`;                                                           
+      142 +                                                              
+      143 +async function actualizar(id: string, cambios: Record<string, 
+          +unknown>) {                                                   
+      144 +  return ejecutar(servidor, ACTUALIZAR, { id, cambios }, admin
+          +());                                                          
+      145 +}                                                             
+      146 +                                                              
+      147 +describe('US2 · modificar un producto', () => {               
+      148 +  it('CA-7: el muffin a $2.800 conserva nombre, descripción y 
+          +tipo', async () => {                                          
+      149 +    const original = filasIniciales()[ID.muffin - 1];         
+      150 +                                                              
+      151 +    const resultado = await actualizar(String(ID.muffin), { pr
+          +ecioBase: 2800 });                                            
+      152 +                                                              
+      153 +    expect(resultado.errors).toBeUndefined();                 
+      154 +    expect(resultado.data?.actualizarProducto).toMatchObject({
+      155 +      nombre: original?.nombre, descripcion: original?.descrip
+          +cion, tipo: 'PASTELERIA', precio: 2800,                       
+      156 +    });                                                       
+      157 +    const menu = await ejecutar(servidor, PRODUCTOS);         
+      158 +    expect(menu.data?.productos).toContainEqual({ id: '19', no
+          +mbre: 'Muffin de chocolate', precio: 2800 });                 
+      159 +  });                                                         
+      160 +                                                              
+      161 +  it('CA-8: cambiar solo la descripción del expreso mediano Co
+          +lombia deja el precio en $7.360', async () => {               
+      162 +    const resultado = await actualizar(String(ID.expresoMedian
+          +oColombia), { descripcion: 'Nuevo texto.' });                 
+      163 +                                                              
+      164 +    expect(resultado.errors).toBeUndefined();                 
+      165 +    expect(resultado.data?.actualizarProducto).toMatchObject({
+          + descripcion: 'Nuevo texto.', precio: 7360, gramosCafe: 27 });
+      166 +  });                                                         
+     … +64 lines (ctrl+o to expand)
+  ⎿  Updated tests\unit\producto.validacion.test.ts +57 -1
+       2  import { GraphQLError } from 'graphql';
+       3  import { describe, expect, it } from 'vitest';
+       4 
+       5 -import { type EntradaProducto, MENSAJES_PRODUCTO, validarProduc
+         -to } from '../../src/graphql/validacion-producto';             
+       5 +import {                                                       
+       6 +  aCambios,                                                    
+       7 +  type EntradaProducto,                                        
+       8 +  MENSAJES_PRODUCTO,                                           
+       9 +  MENSAJES_VACIO,                                              
+      10 +  validarProducto,                                             
+      11 +} from '../../src/graphql/validacion-producto';                
+      12 
+      13  const CAFE: EntradaProducto = {
+      14    nombre: 'Filtrado Jarra Colombia', tipo: 'filtrado', variedad
+          : 'Colombia', tamano: 'Jarra',
+     ...
+       98      expect(rechazo({ ...CAFE, variedad: 'Marte' }).mensaje).no
+           t.toContain('Marte');
+       99    });
+      100  });
+      101 +                                                              
+      102 +describe('aCambios · ausente vs null (research R2)', () => {  
+      103 +  it('lo ausente no aparece: se conserva al fusionar', () => {
+      104 +    expect(aCambios({})).toEqual({});                         
+      105 +    expect(aCambios({ precioBase: 2800 })).toEqual({ precio_ba
+          +se: 2800 });                                                  
+      106 +  });                                                         
+      107 +                                                              
+      108 +  it('traduce los nombres de GraphQL a los de la base', () => 
+          +{                                                             
+      109 +    expect(aCambios({ nombre: 'X', origen: 'Brasil', tamanio: 
+          +'Jarra', gramosCafe: 30, precioPorGramo: 140, activo: true }))
+          +.toEqual({                                                    
+      110 +      nombre: 'X', variedad: 'Brasil', tamano: 'Jarra', gramos
+          +: 30, precio_por_gramo: 140, activo: true,                    
+      111 +    });                                                       
+      112 +  });                                                         
+      113 +                                                              
+      114 +  it('null en origen, tamaño y gramos los borra; null en descr
+          +ipción la deja en ""', () => {                                
+      115 +    expect(aCambios({ origen: null, tamanio: null, gramosCafe:
+          + null, descripcion: null })).toEqual({                        
+      116 +      variedad: null, tamano: null, gramos: null, descripcion:
+          + '',                                                          
+      117 +    });                                                       
+      118 +  });                                                         
+      119 +                                                              
+      120 +  it.each([                                                   
+      121 +    ['nombre', MENSAJES_VACIO.nombre],                        
+      122 +    ['tipo', MENSAJES_VACIO.tipo],                            
+      123 +    ['precioBase', MENSAJES_VACIO.precioBase],                
+     … +27 lines (ctrl+o to expand)
+
+● Bash(cd "./tp4 seguridad" && python -I - <<'EOF'
+      import pathlib…)
+  ⎿  warning: in the working copy of 'tests/resolvers/producto.abm.test.ts'
+     , LF will be replaced by CRLF the next time Git touches it
+     warning: in the working copy of 'tests/unit/producto.validacion.test.t
+     … +2 lines (ctrl+o to expand)
+  ⎿  Updated specs\012-abm-productos\tasks.md +3 -3
+      67 
+      68  ### Tests (rojo)
+      69 
+      70 -- [ ] T017 [P] [US2] `tests/unit/producto.validacion.test.ts`: 
+         -fusión ausente vs `null`; pasar un café a pastelería con `null`
+         - en origen, tamaño y gramos es válido; sin los `null`, inválido
+         -; `descripcion: null` → `''`; `null` en `nombre`, `tipo`, `prec
+         -ioBase`, `precioPorGramo` o `activo` → `BAD_USER_INPUT`; pastel
+         -ería sin `precioPorGramo` → `0`                                
+      71 -- [ ] T018 [P] [US2] `tests/resolvers/producto.abm.test.ts`: CA
+         --7 (muffin `precioBase: 2800` → $2.800, conserva nombre, descri
+         -pción y tipo), CA-8 (id 5, solo descripción → sigue a $7.360), 
+         -CA-9 (id 9999 y `abc` → `NOT_FOUND`), CA-10 (precio negativo, n
+         -ombre vacío, nombre de otro producto → `BAD_USER_INPUT` y la fi
+         -la no cambió), CA-11 (dado de baja → `activo: true` → vuelve a 
+         -`productos`)                                                   
+      72 -- [ ] T019 [US2] Commit `test: modificación de productos (rojo)
+         -`                                                              
+      70 +- [X] T017 [P] [US2] `tests/unit/producto.validacion.test.ts`: 
+         +fusión ausente vs `null`; pasar un café a pastelería con `null`
+         + en origen, tamaño y gramos es válido; sin los `null`, inválido
+         +; `descripcion: null` → `''`; `null` en `nombre`, `tipo`, `prec
+         +ioBase`, `precioPorGramo` o `activo` → `BAD_USER_INPUT`; pastel
+         +ería sin `precioPorGramo` → `0`                                
+      71 +- [X] T018 [P] [US2] `tests/resolvers/producto.abm.test.ts`: CA
+         +-7 (muffin `precioBase: 2800` → $2.800, conserva nombre, descri
+         +pción y tipo), CA-8 (id 5, solo descripción → sigue a $7.360), 
+         +CA-9 (id 9999 y `abc` → `NOT_FOUND`), CA-10 (precio negativo, n
+         +ombre vacío, nombre de otro producto → `BAD_USER_INPUT` y la fi
+         +la no cambió), CA-11 (dado de baja → `activo: true` → vuelve a 
+         +`productos`)                                                   
+      72 +- [X] T019 [US2] Commit `test: modificación de productos (rojo)
+         +`                                                              
+      73 
+      74  ### Implementación (verde)
+      75 
+
+● Implemento la modificación: aCambios, la fusión en el servicio y
+  actualizarProducto.
+
+● Bash(cd "./tp4 seguridad" && python -I - <<'EOF'
+      import pathlib…)
+  ⎿  64:    if (!idValido(id)) throw errorGraphQL('NOT_FOUND', PRODUCTO_INE
+     XISTENTE);
+     src/graphql/resolvers/Mutation.ts(64,10): error TS2304: Cannot find na
+     me 'idValido'.
+  ⎿  Updated src\graphql\resolvers\Mutation.ts +13 -3
+       5  import { errorGraphQL } from '../errores';
+       6  import type { MutationResolvers } from '../generated/tipos';
+       7  import { devolverIntentoDeLogin, reservarIntentoDeLogin } from
+          '../rate-limit-login';
+       8 -import { aEntrada, errorNombreRepetido, esNombreRepetido, valid
+         -arProducto } from '../validacion-producto';                    
+       8 +import { aCambios, aEntrada, errorNombreRepetido, esNombreRepet
+         +ido, validarProducto } from '../validacion-producto';          
+       9  import { validarLogin } from '../validacion-sesion';
+      10 
+      11  /** Una única respuesta para cualquier credencial que no sirva 
+          (falla 17 del TP4). */
+      12  export const CREDENCIALES_INVALIDAS = 'Usuario o contraseña inc
+          orrectos.';
+      13 +export const PRODUCTO_INEXISTENTE = 'Producto no encontrado.'; 
+      14  export const DEMASIADOS_INTENTOS = 'Demasiados intentos. Probá 
+          de nuevo en unos minutos.';
+      15 
+      16  export const Mutation: MutationResolvers = {
+     ...
+      59      }
+      60    },
+      61 
+      61 -  actualizarProducto: (_padre, _args, ctx) => {                
+      62 +  actualizarProducto: async (_padre, { id, cambios }, ctx) => {
+      63      exigirRol(ctx, 'admin');
+      63 -    throw new Error('No implementado');                        
+      64 +    if (!idValido(id)) throw errorGraphQL('NOT_FOUND', PRODUCTO
+         +_INEXISTENTE);                                                 
+      65 +    const entrada = aCambios(cambios);                         
+      66 +    try {                                                      
+      67 +      const actualizado = await catalogo.actualizar(Number(id),
+         + entrada, validarProducto);                                    
+      68 +      if (!actualizado) throw errorGraphQL('NOT_FOUND', PRODUCT
+         +O_INEXISTENTE);                                                
+      69 +      return actualizado;                                      
+      70 +    } catch (error) {                                          
+      71 +      if (esNombreRepetido(error)) throw errorNombreRepetido();
+      72 +      throw error;                                             
+      73 +    }                                                          
+      74    },
+      75 
+      76    eliminarProducto: (_padre, _args, ctx) => {
+  ⎿  Updated src\graphql\validacion-producto.ts +29 -3
+      101    };
+      102  }
+      103 
+      104 -/** Los cambios de una modificación con los nombres de la base
+          - (esqueleto). */                                              
+      104 +/**                                                           
+      105 + * Los cambios de una modificación con los nombres de la base.
+          + Lo ausente no                                                
+      106 + * aparece (se conserva al fusionar); `null` borra origen, tam
+          +año y gramos, deja                                            
+      107 + * la descripción en '' y en los demás campos es BAD_USER_INPU
+          +T (research R2).                                              
+      108 + */                                                           
+      109  export function aCambios(cambios: CambiosProducto): EntradaPro
+           ducto {
+      106 -  void cambios;                                               
+      107 -  throw new Error('No implementado');                         
+      110 +  for (const campo of Object.keys(MENSAJES_VACIO) as (keyof ty
+          +peof MENSAJES_VACIO)[]) {                                     
+      111 +    if (cambios[campo] === null) throw errorGraphQL('BAD_USER_
+          +INPUT', MENSAJES_VACIO[campo]);                               
+      112 +  }                                                           
+      113 +                                                              
+      114 +  const traduccion: [keyof CambiosProducto, keyof EntradaProdu
+          +cto][] = [                                                    
+      115 +    ['nombre', 'nombre'],                                     
+      116 +    ['tipo', 'tipo'],                                         
+      117 +    ['descripcion', 'descripcion'],                           
+      118 +    ['origen', 'variedad'],                                   
+      119 +    ['tamanio', 'tamano'],                                    
+      120 +    ['gramosCafe', 'gramos'],                                 
+      121 +    ['precioBase', 'precio_base'],                            
+      122 +    ['precioPorGramo', 'precio_por_gramo'],                   
+      123 +    ['activo', 'activo'],                                     
+      124 +  ];                                                          
+      125 +  const entrada: EntradaProducto = {};                        
+      126 +  for (const [campo, columna] of traduccion) {                
+      127 +    if (cambios[campo] !== undefined) entrada[columna] = cambi
+          +os[campo];                                                    
+      128 +  }                                                           
+      129 +                                                              
+      130 +  if (cambios.descripcion === null) entrada.descripcion = ''; 
+      131 +  // Una pastelería no necesita mandar el precio por gramo: se
+          + guarda 0.                                                    
+      132 +  if (cambios.tipo === 'pasteleria' && cambios.precioPorGramo 
+          +=== undefined) entrada.precio_por_gramo = 0;                  
+      133 +  return entrada;                                             
+      134  }
+      135 
+      136  /** true si un error de la base es un nombre repetido (índice 
+           único). */
+  ⎿  Updated src\services\catalogo.service.ts +34 -4
+      109    return conPrecio(rows[0]);
+      110  }
+      111 
+      112 -/** Actualiza un producto. */                                 
+      113 -export async function actualizar(id: Id, datos: DatosProductoE
+          -ntrada): Promise<Producto | null> {                           
+      112 +/** Sin validar: lo usa el panel REST hasta que se migre (rese
+          +arch R7). */                                                  
+      113 +const sinValidar = (datos: DatosProductoEntrada) => datos;    
+      114 +                                                              
+      115 +/**                                                           
+      116 + * Modificación parcial (spec 012, research R2): lee la fila, 
+          +le aplica los                                                 
+      117 + * cambios, valida el producto completo con `validar` y guarda
+          + todas las                                                    
+      118 + * columnas. Devuelve null si el producto no existe. La valida
+          +ción se recibe                                                
+      119 + * como función para que el servicio no dependa de la capa Gra
+          +phQL.                                                         
+      120 + */                                                           
+      121 +export async function actualizar(                             
+      122 +  id: Id,                                                     
+      123 +  cambios: Record<string, unknown>,                           
+      124 +  validar: (fusionado: DatosProductoEntrada) => DatosProductoE
+          +ntrada = sinValidar,                                          
+      125 +): Promise<ProductoConPrecio | null> {                        
+      126 +  const actual = await obtener(id);                           
+      127 +  if (!actual) return null;                                   
+      128 +                                                              
+      129 +  const fila: DatosProductoEntrada = {                        
+      130 +    nombre: actual.nombre,                                    
+      131 +    tipo: actual.tipo,                                        
+      132 +    variedad: actual.variedad,                                
+      133 +    tamano: actual.tamano,                                    
+      134 +    gramos: actual.gramos,                                    
+      135 +    // NUMERIC llega como texto desde PostgreSQL.             
+      136 +    precio_base: Number(actual.precio_base),                  
+      137 +    precio_por_gramo: Number(actual.precio_por_gramo),        
+      138 +    descripcion: actual.descripcion ?? '',                    
+      139 +    activo: actual.activo,                                    
+      140 +  };                                                          
+      141 +  const presentes = Object.fromEntries(Object.entries(cambios)
+          +.filter(([, valor]) => valor !== undefined));                 
+      142 +  const datos = validar({ ...fila, ...presentes });           
+      143 +                                                              
+      144    const { rows } = await db.query<Producto>(
+      145      `UPDATE productos
+      146          SET nombre = $1, tipo = $2, variedad = $3, tamano = $4
+           , gramos = $5,
+     … +12 lines (ctrl+o to expand)
+
+● Bash(cd "./tp4 seguridad" && sed -i "s#^import { exigirRol } from
+      '../autorizacion';#import { idValido } from '../../validacion';\nimport {
+      exigirRol } fr…)
+  ⎿       × CA-10: gramos en un café borrados → BAD_USER_INPUT y la fila no
+      cambió 4ms
+     ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+     … +3 lines (ctrl+o to expand)
+  ⎿  Updated src\graphql\resolvers\Mutation.ts +81 -80
+       1 -import * as catalogo from '../../services/catalogo.service';   
+       2 -import * as usuarios from '../../services/usuarios.service';   
+       3 -import type { UsuarioSesion } from '../../tipos';              
+       4 -import { exigirRol } from '../autorizacion';                   
+       5 -import { errorGraphQL } from '../errores';                     
+       6 -import type { MutationResolvers } from '../generated/tipos';   
+       7 -import { devolverIntentoDeLogin, reservarIntentoDeLogin } from 
+         -'../rate-limit-login';                                         
+       8 -import { aCambios, aEntrada, errorNombreRepetido, esNombreRepet
+         -ido, validarProducto } from '../validacion-producto';          
+       9 -import { validarLogin } from '../validacion-sesion';           
+      10 -                                                               
+      11 -/** Una única respuesta para cualquier credencial que no sirva 
+         -(falla 17 del TP4). */                                         
+      12 -export const CREDENCIALES_INVALIDAS = 'Usuario o contraseña inc
+         -orrectos.';                                                    
+      13 -export const PRODUCTO_INEXISTENTE = 'Producto no encontrado.'; 
+      14 -export const DEMASIADOS_INTENTOS = 'Demasiados intentos. Probá 
+         -de nuevo en unos minutos.';                                    
+      15 -                                                               
+      16 -export const Mutation: MutationResolvers = {                   
+      17 -  // --- Persona 1: sesión ------------------------------------
+         ----------------                                                
+      18 -  login: async (_padre, args, ctx) => {                        
+      19 -    const { usuario, contrasena } = validarLogin(args);        
+      20 -                                                               
+      21 -    // El intento se reserva ANTES de verificar la contraseña (
+         -falla 26).                                                     
+      22 -    if (!reservarIntentoDeLogin(ctx.ip, usuario)) {            
+      23 -      throw errorGraphQL('TOO_MANY_REQUESTS', DEMASIADOS_INTENT
+         -OS);                                                           
+      24 -    }                                                          
+      25 -                                                               
+      26 -    const encontrado = await usuarios.autenticar(usuario, contr
+         -asena);                                                        
+      27 -    if (!encontrado) throw errorGraphQL('UNAUTHENTICATED', CRED
+         -ENCIALES_INVALIDAS);                                           
+      28 -                                                               
+      29 -    // Copia explícita: nunca se guarda el hash ni otros campos
+         - del usuario.                                                  
+      30 -    const datos: UsuarioSesion = {                             
+      31 -      id: encontrado.id,                                       
+      32 -      username: encontrado.username,                           
+      33 -      rol: encontrado.rol,                                     
+      34 -      nombre: encontrado.nombre,                               
+      35 -    };                                                         
+      36 -    ctx.sesion.iniciar(datos);                                 
+      37 -    ctx.usuario = datos;                                       
+      38 -    devolverIntentoDeLogin(ctx.ip, usuario);                   
+      39 -    return datos;                                              
+      40 -  },                                                           
+     … +121 lines (ctrl+o to expand)
+
+● Un caso del test estaba mal: borraba los gramos de la torta, que es
+  pastelería, así que el cambio es válido. Quito la fila duplicada y lo aclaro
+  en el commit. · summary
+● Bash(cd "./tp4 seguridad" && python -I - <<'EOF'
+      import pathlib…)
+  ⎿        Tests  88 passed (88)
+     > vitest run --passWithNoTests tests/unit tests/resolvers tests/integr
+     ation
+           Tests  227 passed (227)
+  ⎿  Updated tests\resolvers\producto.abm.test.ts -1
+      186      ['nombre vacío', { nombre: '  ' }, MENSAJES_PRODUCTO.nombr
+           e],
+      187      ['nombre de otro producto', { nombre: 'muffin de chocolate
+           ' }, MENSAJES_PRODUCTO.repetido],
+      188      ['nombre en null', { nombre: null }, MENSAJES_VACIO.nombre
+           ],
+      189 -    ['gramos en un café borrados', { gramosCafe: null }, MENSA
+          -JES_PRODUCTO.cafe],                                           
+      189    ])('CA-10: %s → BAD_USER_INPUT y la fila no cambió', async (
+           _caso, cambios, mensaje) => {
+      190      const resultado = await actualizar(String(ID.torta), cambi
+           os);
+      191 
+
+● Bash(cd "./tp4 seguridad" && python -I - <<'EOF'
+      import pathlib…)
+  ⎿  warning: in the working copy of 'src/graphql/resolvers/Mutation.ts', L
+     F will be replaced by CRLF the next time Git touches it
+     warning: in the working copy of 'src/graphql/validacion-producto.ts',
+     … +4 lines (ctrl+o to expand)
+  ⎿  Updated specs\012-abm-productos\tasks.md +2 -2
+      73 
+      74  ### Implementación (verde)
+      75 
+      76 -- [ ] T020 [US2] `catalogo.actualizar(id, cambios, validar)`: l
+         -eer, fusionar, validar, `UPDATE` de todas las columnas con `$n`
+         -, devolver `ProductoConPrecio` (research R2)                   
+      77 -- [ ] T021 [US2] `Mutation.actualizarProducto`: `idValido` → `a
+         -Cambios` → `actualizar`; `null` → `NOT_FOUND`. Commit `feat: mo
+         -dificación de productos (verde)`                               
+      76 +- [X] T020 [US2] `catalogo.actualizar(id, cambios, validar)`: l
+         +eer, fusionar, validar, `UPDATE` de todas las columnas con `$n`
+         +, devolver `ProductoConPrecio` (research R2)                   
+      77 +- [X] T021 [US2] `Mutation.actualizarProducto`: `idValido` → `a
+         +Cambios` → `actualizar`; `null` → `NOT_FOUND`. Commit `feat: mo
+         +dificación de productos (verde)`                               
+      78 
+      79  ---
+      80 
+
+  Called ccd_turn (ctrl+o to expand)
+
+● Bash(cd "./tp4 seguridad" && cat >>
+      tests/resolvers/producto.abm.test.ts <<'EOF'…)
+  ⎿       × CA-12: la torta deja el menú y producto(20) la devuelve con act
+     ivo: false 8ms
+          × CA-13: un pedido viejo con la torta conserva su total y el ítem
+     … +7 lines (ctrl+o to expand)
+  ⎿  Updated tests\resolvers\producto.abm.test.ts +49
+      227      expect(resultado.data?.actualizarProducto).toMatchObject({
+            tipo: 'PASTELERIA', variedad: null, gramosCafe: null, precio:
+            3000 });
+      228    });
+      229  });
+      230 +                                                              
+      231 +const ELIMINAR = `mutation Eliminar($id: ID!) { eliminarProduc
+          +to(id: $id) { ${CAMPOS} } }`;                                 
+      232 +                                                              
+      233 +async function eliminar(id: string) {                         
+      234 +  return ejecutar(servidor, ELIMINAR, { id }, admin());       
+      235 +}                                                             
+      236 +                                                              
+      237 +describe('US3 · dar de baja un producto', () => {             
+      238 +  it('CA-12: la torta deja el menú y producto(20) la devuelve 
+          +con activo: false', async () => {                             
+      239 +    const resultado = await eliminar(String(ID.torta));       
+      240 +    const menu = await ejecutar(servidor, PRODUCTOS);         
+      241 +    const directo = await ejecutar(servidor, '{ producto(id: "
+          +20") { id activo precio } }');                                
+      242 +                                                              
+      243 +    expect(resultado.data?.eliminarProducto).toMatchObject({ i
+          +d: '20', activo: false, precio: 4200 });                      
+      244 +    expect((menu.data?.productos as ProductoGraphQL[]).map((p)
+          + => p.id)).not.toContain('20');                               
+      245 +    expect(directo.data?.producto).toEqual({ id: '20', activo:
+          + false, precio: 4200 });                                      
+      246 +  });                                                         
+      247 +                                                              
+      248 +  it('CA-13: un pedido viejo con la torta conserva su total y 
+          +el ítem sigue nombrando el producto', async () => {           
+      249 +    const items = [                                           
+      250 +      { pedido_id: 1, producto_id: ID.torta, cantidad: 2, prec
+          +io_unitario: 4200 },                                          
+      251 +      { pedido_id: 1, producto_id: ID.muffin, cantidad: 1, pre
+          +cio_unitario: 2500 },                                         
+      252 +    ];                                                        
+      253 +    tabla = tablaProductos(filasIniciales(), items.map((i) => 
+          +({ ...i })));                                                 
+      254 +    vi.mocked(db.query).mockImplementation(tabla.consulta as t
+          +ypeof db.query);                                              
+      255 +    const total = () => tabla.items.reduce((suma, i) => suma +
+          + i.cantidad * i.precio_unitario, 0);                          
+      256 +                                                              
+      257 +    await eliminar(String(ID.torta));                         
+      258 +                                                              
+      259 +    expect(total()).toBe(10900);                              
+      260 +    expect(tabla.items).toEqual(items);                       
+      261 +    expect(tabla.filas.find((f) => f.id === ID.torta)).toMatch
+          +Object({ nombre: 'Porción de torta selva negra', activo: false
+          + });                                                          
+      262 +    expect(tabla.sentencias.some((s) => /^DELETE/i.test(s))).t
+          +oBe(false);                                                   
+      263 +  });                                                         
+      264 +                                                              
+      265 +  it.each(['9999', 'abc', '-1'])('CA-14: el id %s → NOT_FOUND'
+          +, async (id) => {                                             
+      266 +    const resultado = await eliminar(id);                     
+     … +12 lines (ctrl+o to expand)
+
+● Bash(cd "./tp4 seguridad" && python -I - <<'EOF'
+      import pathlib…)
+  ⎿  warning: in the working copy of 'tests/resolvers/producto.abm.test.ts'
+     , LF will be replaced by CRLF the next time Git touches it
+     cffd08a test: baja de productos (rojo)
+           Tests  36 passed (36)
+  ⎿  Updated specs\012-abm-productos\tasks.md +2 -2
+      82 
+      83  ### Tests (rojo)
+      84 
+      85 -- [ ] T022 [P] [US3] `tests/resolvers/producto.abm.test.ts`: CA
+         --12 (torta → no aparece en `productos`, `producto(20)` la devue
+         -lve con `activo: false`), CA-13 (pedido con la torta: mismo tot
+         -al y el ítem sigue apuntando al producto), CA-14 (9999 → `NOT_F
+         -OUND`), CA-15 (segunda baja → sin error, sigue `activo: false`)
+      86 -- [ ] T023 [US3] Commit `test: baja de productos (rojo)`       
+      85 +- [X] T022 [P] [US3] `tests/resolvers/producto.abm.test.ts`: CA
+         +-12 (torta → no aparece en `productos`, `producto(20)` la devue
+         +lve con `activo: false`), CA-13 (pedido con la torta: mismo tot
+         +al y el ítem sigue apuntando al producto), CA-14 (9999 → `NOT_F
+         +OUND`), CA-15 (segunda baja → sin error, sigue `activo: false`)
+      86 +- [X] T023 [US3] Commit `test: baja de productos (rojo)`       
+      87 
+      88  ### Implementación (verde)
+      89 
+  ⎿  Updated src\graphql\resolvers\Mutation.ts +5 -2
+      74      }
+      75    },
+      76 
+      77 -  eliminarProducto: (_padre, _args, ctx) => {                  
+      77 +  eliminarProducto: async (_padre, { id }, ctx) => {           
+      78      exigirRol(ctx, 'admin');
+      79 -    throw new Error('No implementado');                        
+      79 +    if (!idValido(id)) throw errorGraphQL('NOT_FOUND', PRODUCTO
+         +_INEXISTENTE);                                                 
+      80 +    const eliminado = await catalogo.eliminar(Number(id));     
+      81 +    if (!eliminado) throw errorGraphQL('NOT_FOUND', PRODUCTO_IN
+         +EXISTENTE);                                                    
+      82 +    return eliminado;                                          
+      83    },
+      84  };
+  ⎿  Updated src\services\catalogo.service.ts +6 -3
+      163    return rows[0] ? conPrecio(rows[0]) : null;
+      164  }
+      165 
+      166 -/** Elimina (desactiva) un producto. */                       
+      167 -export async function eliminar(id: Id): Promise<Producto | nul
+          -l> {                                                          
+      166 +/**                                                           
+      167 + * Baja lógica: no borra la fila, así los pedidos viejos la si
+          +guen nombrando                                                
+      168 + * (spec 012, research R5). Si ya estaba de baja, vuelve igual
+          + (idempotente).                                               
+      169 + */                                                           
+      170 +export async function eliminar(id: Id): Promise<ProductoConPre
+          +cio | null> {                                                 
+      171    const { rows } = await db.query<Producto>(
+      172      'UPDATE productos SET activo = false WHERE id = $1 RETURNI
+           NG *',
+      173      [id]
+      174    );
+      172 -  return rows[0] || null;                                     
+      175 +  return rows[0] ? conPrecio(rows[0]) : null;                 
+      176  }
+      177 
+      178  /** Lista las variedades disponibles en el catálogo. */
+
+● Bash(cd "./tp4 seguridad" && python -I - <<'EOF'
+      import pathlib…)
+  ⎿  warning: in the working copy of 'src/graphql/resolvers/Mutation.ts', L
+     F will be replaced by CRLF the next time Git touches it
+     1447e23 feat: baja de productos (verde)
+     … +14 lines (ctrl+o to expand)
+  ⎿  Updated specs\012-abm-productos\tasks.md +1 -1
+      87 
+      88  ### Implementación (verde)
+      89 
+      90 -- [ ] T024 [US3] `catalogo.eliminar` devuelve `ProductoConPreci
+         -o`; `Mutation.eliminarProducto`. Commit `feat: baja de producto
+         -s (verde)`                                                     
+      90 +- [X] T024 [US3] `catalogo.eliminar` devuelve `ProductoConPreci
+         +o`; `Mutation.eliminarProducto`. Commit `feat: baja de producto
+         +s (verde)`                                                     
+      91 
+      92  ---
+      93 
+
+  Called ccd_turn, ran 1 shell command (ctrl+o to expand)
+
+● Ya implementé las tres mutations del ABM. Falta el test por HTTP con cookie
+  real de admin y de mozo, el README y la verificación con PostgreSQL.
+
+● Bash(cd "./tp4 seguridad" && cat >
+      tests/integration/producto.abm.http.test.ts <<'EOF'
+      /** Spec 012 · el ABM por HTTP, con la cookie de sesión real y sin…)
+  ⎿        Tests  6 passed (6)
+  ⎿  Created tests\integration\producto.abm.http.test.ts +65
+       1 +/** Spec 012 · el ABM por HTTP, con la cookie de sesión real y 
+         +sin base de datos. */                                          
+       2 +import request from 'supertest';                               
+       3 +import { beforeEach, describe, expect, it, vi } from 'vitest'; 
+       4 +                                                               
+       5 +import * as db from '../../src/db';                            
+       6 +import { reiniciarLimitesDeLogin } from '../../src/graphql/rate
+         +-limit-login';                                                 
+       7 +import * as usuarios from '../../src/services/usuarios.service'
+         +;                                                              
+       8 +import type { Rol } from '../../src/tipos';                    
+       9 +import { tablaProductos } from '../helpers-catalogo';          
+      10 +import { LOGIN, crearAppDePrueba, usuarioDePrueba } from '../he
+         +lpers-graphql';                                                
+      11 +                                                               
+      12 +vi.mock('../../src/db');                                       
+      13 +vi.mock('../../src/services/usuarios.service');                
+      14 +                                                               
+      15 +const CLAVE = 'Clave_de_prueba_2024!';                         
+      16 +const app = crearAppDePrueba();                                
+      17 +                                                               
+      18 +const OPERACIONES = [                                          
+      19 +  ['crearProducto', 'mutation Crear($datos: ProductoNuevo!) { c
+         +rearProducto(datos: $datos) { id precio } }',                  
+      20 +    { datos: { nombre: 'Alfajor de maicena', tipo: 'PASTELERIA'
+         +, precioBase: 1800 } }],                                       
+      21 +  ['actualizarProducto', 'mutation Actualizar($id: ID!, $cambio
+         +s: CambiosProducto!) { actualizarProducto(id: $id, cambios: $ca
+         +mbios) { id precio } }',                                       
+      22 +    { id: '19', cambios: { precioBase: 2800 } }],              
+      23 +  ['eliminarProducto', 'mutation Eliminar($id: ID!) { eliminarP
+         +roducto(id: $id) { id activo } }', { id: '20' }],              
+      24 +] as const;                                                    
+      25 +                                                               
+      26 +beforeEach(() => {                                             
+      27 +  reiniciarLimitesDeLogin();                                   
+      28 +  vi.mocked(db.query).mockReset();                             
+      29 +  vi.mocked(db.query).mockImplementation(tablaProductos().consu
+         +lta as typeof db.query);                                       
+      30 +  vi.mocked(usuarios.autenticar).mockReset();                  
+      31 +  vi.mocked(usuarios.autenticar).mockImplementation(async (usua
+         +rio, contrasena) =>                                            
+      32 +    contrasena === CLAVE                                       
+      33 +      ? { ...usuarioDePrueba(usuario as Rol), password: '$2b$12
+         +$hash', creado_en: new Date() }                                
+      34 +      : null                                                   
+      35 +  );                                                           
+      36 +});                                                            
+      37 +                                                               
+      38 +async function conSesion(rol: Rol) {                           
+      39 +  const agente = request.agent(app);                           
+      40 +  const login = await agente.post('/graphql').send({ query: LOG
+         +IN, variables: { usuario: rol, contrasena: CLAVE } });         
+     … +25 lines (ctrl+o to expand)
+
+● Bash(cd "./tp4 seguridad" && python -I - <<'EOF'
+      import pathlib…)
+  ⎿  0
+     > vitest run --passWithNoTests tests/unit tests/resolvers tests/integr
+     ation
+     … +12 lines (ctrl+o to expand)
+  ⎿  Updated README.md +46
+      233  Un filtro inválido (texto de más de 100 caracteres, origen de
+           más de 40 o
+      234  `precioMax` negativo) devuelve `errors[0].extensions.code = "B
+           AD_USER_INPUT"`.
+      235 
+      236 +### GraphQL: ABM de productos (`POST /graphql`)               
+      237 +                                                              
+      238 +Estas tres mutations no están en el esquema de referencia del 
+          +enunciado: las                                                
+      239 +agrega la spec 012. Son solo para admin. Las rutas REST del pa
+          +nel                                                           
+      240 +(`/api/admin/productos`) siguen hasta que se migre esa sección
+          + del panel.                                                   
+      241 +                                                              
+      242 +```graphql                                                    
+      243 +# Alta. Un café lleva origen, tamanio, gramosCafe y precioPorG
+          +ramo; una                                                     
+      244 +# pastelería no lleva ninguno. El precio final lo calcula el s
+          +ervidor.                                                      
+      245 +mutation CrearProducto($datos: ProductoNuevo!) {              
+      246 +  crearProducto(datos: $datos) { id nombre tipo precio activo 
+          +}                                                             
+      247 +}                                                             
+      248 +# variables: { "datos": { "nombre": "Filtrado Jarra Colombia",
+          + "tipo": "FILTRADO",                                          
+      249 +#   "origen": "Colombia", "tamanio": "Jarra", "gramosCafe": 40
+          +,                                                             
+      250 +#   "precioBase": 3200, "precioPorGramo": 180 } }  → precio 10
+          +400                                                           
+      251 +                                                              
+      252 +# Modificación parcial: lo que no se manda se conserva. null e
+          +n origen,                                                     
+      253 +# tamanio o gramosCafe los borra (para pasar un café a pastele
+          +ría).                                                         
+      254 +# { "activo": true } reactiva un producto dado de baja.       
+      255 +mutation ActualizarProducto($id: ID!, $cambios: CambiosProduct
+          +o!) {                                                         
+      256 +  actualizarProducto(id: $id, cambios: $cambios) { id nombre p
+          +recio activo }                                                
+      257 +}                                                             
+      258 +# variables: { "id": "19", "cambios": { "precioBase": 2800 } }
+          +  → muffin a $2.800                                           
+      259 +                                                              
+      260 +# Baja lógica (activo: false): sale del menú, los pedidos viej
+          +os lo siguen                                                  
+      261 +# nombrando. Repetirla no da error.                           
+      262 +mutation EliminarProducto($id: ID!) {                         
+      263 +  eliminarProducto(id: $id) { id activo }                     
+      264 +}                                                             
+      265 +```                                                           
+      266 +                                                              
+      267 +| Caso | `errors[0].extensions.code` |                        
+      268 +|---|---|                                                     
+      269 +| Sin sesión | `UNAUTHENTICATED` |                            
+      270 +| Rol que no es admin (aunque el producto no exista) | `FORBID
+          +DEN` |                                                        
+      271 +| Id inexistente o inválido | `NOT_FOUND` |                   
+      272 +| Dato fuera de rango, incoherente con el tipo o nombre repeti
+          +do (sin distinguir mayúsculas) | `BAD_USER_INPUT` |           
+     … +12 lines (ctrl+o to expand)
+
+● Todo en verde contra PostgreSQL, incluido el índice nuevo. Hago una prueba a
+  mano con curl contra la base real, para ver el 23505 y los precios NUMERIC.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Bash(cd "./tp4 seguridad" && git add
+      tests/integration/producto.abm.http.test.ts && git commit -q -m "test: ABM
+      de productos por HTTP con cookie (ya en ve…)
+  ⎿  warning: in the working copy of 'tests/integration/producto.abm.http.t
+     est.ts', LF will be replaced by CRLF the next time Git touches it
+     518b18c docs: ABM de productos en el README
+     … +12 lines (ctrl+o to expand)
+  ⎿  Updated specs\012-abm-productos\tasks.md +4 -4
+       93 
+       94  ## Phase 7: Polish
+       95 
+       96 -- [ ] T025 [P] `tests/integration/producto.abm.http.test.ts`: 
+          -una operación de cada tipo por HTTP con cookie de admin → 200;
+          - con cookie de mozo → 200 + `FORBIDDEN`                       
+       96 +- [X] T025 [P] `tests/integration/producto.abm.http.test.ts`: 
+          +una operación de cada tipo por HTTP con cookie de admin → 200;
+          + con cookie de mozo → 200 + `FORBIDDEN`                       
+       97  - [ ] T026 No se quitan rutas REST (research R7). En la descri
+           pción del PR, copiar la tabla de R7 para la PR que migre el pa
+           nel
+       98 -- [ ] T027 [P] README: documentar las tres mutations (no están
+          - en el esquema de referencia) con ejemplos                    
+       99 -- [ ] T028 Dejar documentadas las constantes de operación del 
+          -[quickstart.md](quickstart.md) para `admin.js`                
+      100 -- [ ] T029 `npm test`, `npm run test:seguridad`, `npm run chec
+          -k:security` en verde. Commit `refactor:` solo si hace falta   
+       98 +- [X] T027 [P] README: documentar las tres mutations (no están
+          + en el esquema de referencia) con ejemplos                    
+       99 +- [X] T028 Dejar documentadas las constantes de operación del 
+          +[quickstart.md](quickstart.md) para `admin.js`                
+      100 +- [X] T029 `npm test`, `npm run test:seguridad`, `npm run chec
+          +k:security` en verde. Commit `refactor:` solo si hace falta Si
+          +n `refactor:`: no hizo falta. Verificado también con PostgreSQ
+          +L real: 85/85 heredados (con `productos-nombre`) y el ABM a ma
+          +no (23505 sin distinguir mayúsculas, NUMERIC, baja).          
+      101  - [ ] T030 PR a `tp-final`; la revisa otro integrante
+      102 
+      103  ## Dependencies
+
+  Called ccd_turn, ran 1 shell command (ctrl+o to expand)
+
+● Terminé la 012 (ABM de productos) con TDD en la rama
+  feat/strizzi-abm-productos, que sale de catálogo. Sigue solo en tu máquina; no
+  subí nada.
+
+  Qué hace ahora: tres operaciones nuevas, todas solo para admin:
+  - Alta: el servidor calcula el precio final; por ejemplo, el filtrado Jarra de
+    40 g de Colombia sale $10.400. Un café necesita origen, tamaño, gramos y
+    precio por gramo, y una pastelería no lleva ninguno de los cuatro.
+  - Modificación parcial: lo que no mandás se conserva, así que cambiar solo el
+    precio del muffin no toca su descripción. Mandando activo: true se reactiva
+    un producto dado de baja.
+  - Baja: el producto sale del menú pero los pedidos viejos lo siguen nombrando.
+    Darlo de baja dos veces no da error.
+  - Permisos y nombres: cualquier otro rol recibe FORBIDDEN, aunque el producto
+    no exista. "muffin de chocolate", en minúsculas o con espacios alrededor,
+    cuenta como nombre repetido.
+
+  Para eso agregué:
+  - el script docker/initdb/04-productos-nombre-unico.sql, con su test contra la
+    base;
+  - una nota en el README para aplicarlo en una base que ya existía.
+
+  Las rutas REST del panel siguen andando, como pide la spec: las saca la PR que
+  migre esa parte del panel.
+
+  Verificación:
+  - typecheck sin errores;
+  - npm test: 239 de 239;
+  - batería de seguridad: 46 de 46 en Vitest y 29 de 29 en la parte heredada;
+  - check:security: 44 de 44;
+  - tests heredados con base: 85 de 85, incluido el nuevo del índice;
+  - a mano con curl contra la base real: alta, nombre repetido sin distinguir
+    mayúsculas, cambio de precio, cambio de descripción y baja, todo con el
+    resultado esperado.
+
+  Tres cosas para tener en cuenta:
+  - Un test mal planteado: uno de los casos que escribí en rojo le borraba los
+    gramos a la torta, que es pastelería, y ahí el cambio es válido. Lo saqué y
+    lo expliqué en el commit feat de la modificación. El caso correcto, con un
+    café, sigue en el test siguiente.
+  - Conflicto previsto entre reseñas y ABM: las dos ramas salen del catálogo y
+    agregan mutations al final de Mutation.ts. Al integrarlas va a haber un
+    conflicto en ese archivo y en los tipos generados. Es fácil de resolver: se
+    juntan las dos mutations y se corre npm run codegen.
+  - Tarea T026 pendiente: pide copiar en la descripción de la PR la tabla de
+    rutas REST que debe borrar la migración del panel. La marco cuando abramos
+    esa PR.
+
+  Con esto tenés implementadas 010, 011, 012 y 013, todas en local. De tu parte
+  faltan la entrada en USO-DE-IA.md, exportar la sesión a docs/sesiones/, la
+  re-review de la PR #13 cuando Nicolás suba cambios y, con tu OK, subir las
+  ramas y abrir las PRs.
+
+  ¿Sigo con la entrada de USO-DE-IA.md o esperamos?
+
