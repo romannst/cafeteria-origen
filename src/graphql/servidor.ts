@@ -4,6 +4,7 @@
  * Configuración de seguridad:
  *  - introspection: false en producción y sin explorador (falla 25).
  *  - csrfPrevention: exige Content-Type application/json o un header propio (falla 8).
+ *  - allowBatchedHttpRequests en false: un array de operaciones se rechaza (falla 29).
  *  - includeStacktraceInErrorResponses: false + formatearError (fallas 21-22).
  *  - validationRules: límites de profundidad y de alias (fallas 26-27).
  *  - Fuera de desarrollo, sin sugerencias ni mensajes de graphql-js que repitan
@@ -50,6 +51,9 @@ export function crearServidorApollo(opciones: OpcionesServidor = {}): ApolloServ
     resolvers,
     introspection: !produccion,
     csrfPrevention: true,
+    // Falla 29: un array de operaciones se rechaza entero. Es el valor por
+    // defecto de Apollo 4, pero se escribe para que no dependa de él (GQL-08).
+    allowBatchedHttpRequests: false,
     includeStacktraceInErrorResponses: false,
     hideSchemaDetailsFromClientErrors: !mostrarDetalles,
     validationRules: opciones.reglas ?? reglasDeSeguridad(),
