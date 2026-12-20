@@ -106,6 +106,51 @@ function filas(tabla: ElementoFalso): string[][] {
   return tbody.hijos.map((tr) => (tr as ElementoFalso).hijos.map((td) => (td as ElementoFalso).texto));
 }
 
+interface Formulario {
+  nombre?: string;
+  tipo?: string;
+  origen?: string;
+  tamanio?: string;
+  gramos?: string;
+  precioBase?: string;
+  precioPorGramo?: string;
+  descripcion?: string;
+}
+
+const CAMPOS: Record<keyof Formulario, string> = {
+  nombre: '#p-nombre',
+  tipo: '#p-tipo',
+  origen: '#p-variedad',
+  tamanio: '#p-tamano',
+  gramos: '#p-gramos',
+  precioBase: '#p-precio-base',
+  precioPorGramo: '#p-precio-gramo',
+  descripcion: '#p-descripcion',
+};
+
+/** Completa el formulario como lo haría la administradora (lo que no se da queda vacío). */
+function completar(panel: Panel, valores: Formulario): void {
+  for (const [campo, selector] of Object.entries(CAMPOS)) {
+    panel.elemento(selector).value = valores[campo as keyof Formulario] ?? '';
+  }
+}
+
+/** Lo que hay escrito en el formulario. */
+function leer(panel: Panel): Formulario {
+  const valores: Formulario = {};
+  for (const [campo, selector] of Object.entries(CAMPOS)) {
+    valores[campo as keyof Formulario] = panel.elemento(selector).value;
+  }
+  return valores;
+}
+
+async function guardar(panel: Panel): Promise<void> {
+  const enviar = panel.elemento('#form-producto').listeners.submit;
+  if (!enviar) throw new Error('admin.js no escucha el submit de #form-producto');
+  enviar({ preventDefault() {} });
+  await panel.esperar();
+}
+
 const EXPRESO: ProductoLista = {
   id: '5',
   nombre: 'Espresso Mediano Colombia',
@@ -169,5 +214,99 @@ describe('043 · US1: lista de productos del panel', () => {
     const caja = panel.elemento('#producto-feedback');
     expect(caja.textContent).toBe('No se pudo cargar el catálogo: No se pudo conectar con el servidor.');
     expect(caja.className).toContain('is-error');
+  });
+});
+
+const FILTRADO: Formulario = {
+  nombre: 'Filtrado Mediano Colombia',
+  tipo: 'filtrado',
+  origen: 'Colombia',
+  tamanio: 'Mediano',
+  gramos: '20',
+  precioBase: '2500',
+  precioPorGramo: '140',
+  descripcion: 'En V60',
+};
+
+describe('043 · US2: alta de productos desde el panel', () => {
+  it('CA-5: un café se da de alta con crearProducto y los nombres del esquema', async () => {
+    const panel = await cargarPanel([]);
+    panel.responder('CrearProducto', () => Promise.resolve({ crearProducto: { id: '30' } }));
+    completar(panel, FILTRADO);
+
+    await guardar(panel);
+
+    expect(panel.llamadasA('CrearProducto').map((l) => l.variables)).toEqual([
+      {
+        datos: {
+          nombre: 'Filtrado Mediano Colombia',
+          tipo: 'FILTRADO',
+          descripcion: 'En V60',
+          origen: 'Colombia',
+          tamanio: 'Mediano',
+          gramosCafe: 20,
+          precioBase: 2500,
+          precioPorGramo: 140,
+        },
+      },
+    ]);
+    expect(panel.fetchs).toEqual([]);
+  });
+
+  it('CA-5: si sale bien, avisa, limpia el formulario y recarga la lista', async () => {
+    const panel = await cargarPanel([]);
+    panel.responder('CrearProducto', () => Promise.resolve({ crearProducto: { id: '30' } }));
+    completar(panel, FILTRADO);
+
+    await guardar(panel);
+
+    const caja = panel.elemento('#producto-feedback');
+    expect(caja.textContent).toBe('Producto guardado correctamente.');
+    expect(caja.className).toContain('is-ok');
+    expect(panel.elemento('#form-producto').reseteos).toBe(1);
+    expect(panel.llamadasA('ProductosPanel')).toHaveLength(2);
+  });
+
+  it('CA-6: una pastelería no manda origen, tamaño, gramos ni precio por gramo', async () => {
+    const panel = await cargarPanel([]);
+    panel.responder('CrearProducto', () => Promise.resolve({ crearProducto: { id: '31' } }));
+    completar(panel, { ...FILTRADO, nombre: 'Alfajor de maicena', tipo: 'pasteleria', precioBase: '1800' });
+
+    await guardar(panel);
+
+    expect(panel.llamadasA('CrearProducto')[0].variables).toEqual({
+      datos: { nombre: 'Alfajor de maicena', tipo: 'PASTELERIA', descripcion: 'En V60', precioBase: 1800 },
+    });
+  });
+
+  it('CA-5: un dato vacío de café no se manda, y el precio base vacío va como 0', async () => {
+    const panel = await cargarPanel([]);
+    panel.responder('CrearProducto', () => Promise.resolve({ crearProducto: { id: '32' } }));
+    completar(panel, { ...FILTRADO, origen: '', gramos: '', precioBase: '' });
+
+    await guardar(panel);
+
+    const { datos } = panel.llamadasA('CrearProducto')[0].variables as { datos: Record<string, unknown> };
+    expect(datos).not.toHaveProperty('origen');
+    expect(datos).not.toHaveProperty('gramosCafe');
+    expect(datos.precioBase).toBe(0);
+  });
+
+  it.each([
+    ['CA-7', 'Ya existe un producto con ese nombre.'],
+    ['CA-8', 'Falta el origen del café.'],
+  ])('%s: si el servidor rechaza, muestra "No se pudo guardar: <mensaje>" y conserva lo escrito', async (_ca, mensaje) => {
+    const panel = await cargarPanel([]);
+    panel.responder('CrearProducto', () => Promise.reject(errorGraphQL('BAD_USER_INPUT', mensaje)));
+    completar(panel, FILTRADO);
+
+    await guardar(panel);
+
+    const caja = panel.elemento('#producto-feedback');
+    expect(caja.textContent).toBe('No se pudo guardar: ' + mensaje);
+    expect(caja.className).toContain('is-error');
+    expect(leer(panel)).toEqual(FILTRADO);
+    expect(panel.elemento('#form-producto').reseteos).toBe(0);
+    expect(panel.llamadasA('ProductosPanel')).toHaveLength(1);
   });
 });
