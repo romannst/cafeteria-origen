@@ -72,13 +72,13 @@ description: "Tareas de 043-panel-productos"
 
 ### Tests (rojo)
 
-- [ ] T016 [P] [US3] `tests/unit/front/admin-panel.test.ts`: sumar `OP_ACTUALIZAR_PRODUCTO` (`mutation ActualizarProducto` sobre `actualizarProducto`) a `OPERACIONES`, con el CA-10
-- [ ] T017 [P] [US3] `tests/unit/front/admin-productos.test.ts`: CA-9 (cada fila tiene un botón "Editar" con `data-editar`; el click completa nombre, tipo, descripción, origen, tamaño y gramos desde la lista, deja vacíos los precios, pone el id en `#producto-id` y muestra "Editando #… · precio actual $…"), CA-10 (precio base 2800 → `consultar(OP_ACTUALIZAR_PRODUCTO, { id, cambios })` con `precioBase: 2800` y sin `precioPorGramo`; no llama a `OP_CREAR_PRODUCTO`), CA-11 (café pasado a Pastelería → `cambios` con `origen`, `tamanio` y `gramosCafe` en `null` y `precioPorGramo: 0`), CA-12 ("Limpiar" en edición → el próximo guardado usa `OP_CREAR_PRODUCTO`), CA-13 (`cambios` nunca lleva `activo`)
-- [ ] T018 [US3] Commit `test: edición de productos desde el panel (rojo)`
+- [X] T016 [P] [US3] `tests/unit/front/admin-panel.test.ts`: sumar `OP_ACTUALIZAR_PRODUCTO` (`mutation ActualizarProducto` sobre `actualizarProducto`) a `OPERACIONES`, con el CA-10
+- [X] T017 [P] [US3] `tests/unit/front/admin-productos.test.ts`: CA-9 (cada fila tiene un botón "Editar" con `data-editar`; el click completa nombre, tipo, descripción, origen, tamaño y gramos desde la lista, deja vacíos los precios, pone el id en `#producto-id` y muestra "Editando #… · precio actual $…"), CA-10 (precio base 2800 → `consultar(OP_ACTUALIZAR_PRODUCTO, { id, cambios })` con `precioBase: 2800` y sin `precioPorGramo`; no llama a `OP_CREAR_PRODUCTO`), CA-11 (café pasado a Pastelería → `cambios` con `origen`, `tamanio` y `gramosCafe` en `null` y `precioPorGramo: 0`), CA-12 ("Limpiar" en edición → el próximo guardado usa `OP_CREAR_PRODUCTO`), CA-13 (`cambios` nunca lleva `activo`)
+- [X] T018 [US3] Commit `test: edición de productos desde el panel (rojo)`
 
 ### Implementación (verde)
 
-- [ ] T019 [US3] `src/public/js/admin.js`: `OP_ACTUALIZAR_PRODUCTO`, botón "Editar" en `cargarProductos()`, `editarProducto()` desde `productosCache` ([data-model.md](data-model.md), "Estado del panel") y `aCambios()` según el contrato; `guardarProducto()` sin `putJSON`. Commit `feat: edición de productos desde el panel (verde)`
+- [X] T019 [US3] `src/public/js/admin.js`: `OP_ACTUALIZAR_PRODUCTO`, botón "Editar" en `cargarProductos()`, `editarProducto()` desde `productosCache` ([data-model.md](data-model.md), "Estado del panel") y `aCambios()` según el contrato; `guardarProducto()` sin `putJSON`. Commit `feat: edición de productos desde el panel (verde)`
 
 ---
 

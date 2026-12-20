@@ -38,6 +38,9 @@
     'mutation CrearProducto($datos: ProductoNuevo!) {' +
     ' crearProducto(datos: $datos) { id nombre tipo precio activo } }';
   var OP_ELIMINAR_PRODUCTO = 'mutation EliminarProducto($id: ID!) { eliminarProducto(id: $id) { id activo } }';
+  var OP_ACTUALIZAR_PRODUCTO =
+    'mutation ActualizarProducto($id: ID!, $cambios: CambiosProducto!) {' +
+    ' actualizarProducto(id: $id, cambios: $cambios) { id nombre precio activo } }';
 
   // El enum TipoProducto se muestra con el nombre de siempre del panel.
   var TIPO_A_TEXTO = { EXPRESO: 'espresso', FILTRADO: 'filtrado', PASTELERIA: 'pasteleria' };
@@ -128,14 +131,6 @@
   function postJSON(url, cuerpo) {
     return api(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(cuerpo || {}),
-    });
-  }
-
-  function putJSON(url, cuerpo) {
-    return api(url, {
-      method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(cuerpo || {}),
     });
@@ -291,11 +286,15 @@
 
       llenarTabla($('#tabla-productos'), columnas, productos.map(function (p) {
         productosCache[p.id] = p;
-        var boton = crearEl('button', 'link-danger', 'Borrar');
-        boton.dataset.borrar = p.id;
+        var editar = crearEl('button', 'link', 'Editar');
+        editar.dataset.editar = p.id;
+        var borrar = crearEl('button', 'link-danger', 'Borrar');
+        borrar.dataset.borrar = p.id;
+        var acciones = crearEl('span', 'acciones');
+        acciones.append(editar, ' ', borrar);
         return [
           p.id, p.nombre, TIPO_A_TEXTO[p.tipo] || p.tipo,
-          p.variedad ? p.variedad.nombre : '—', money(p.precio), boton,
+          p.variedad ? p.variedad.nombre : '—', money(p.precio), acciones,
         ];
       }));
     }, function (error) {
@@ -335,6 +334,26 @@
     return datos;
   }
 
+  // Cambios de una edición (contracts/panel-productos.md): un precio vacío no se manda y
+  // se conserva (research R2); pasar a pastelería borra los campos de café (R3). Nunca
+  // manda `activo`: editar no reactiva ni da de baja.
+  function aCambios(f) {
+    var cambios = { nombre: f.nombre, tipo: f.tipo, descripcion: f.descripcion };
+    if (f.precioBase !== '') cambios.precioBase = Number(f.precioBase);
+    if (f.tipo === 'PASTELERIA') {
+      cambios.origen = null;
+      cambios.tamanio = null;
+      cambios.gramosCafe = null;
+      cambios.precioPorGramo = 0;
+    } else {
+      if (f.origen) cambios.origen = f.origen;
+      if (f.tamanio) cambios.tamanio = f.tamanio;
+      if (f.gramos) cambios.gramosCafe = Number(f.gramos);
+      if (f.precioPorGramo !== '') cambios.precioPorGramo = Number(f.precioPorGramo);
+    }
+    return cambios;
+  }
+
   function guardarProducto(evento) {
     evento.preventDefault();
     var caja = $('#producto-feedback');
@@ -342,18 +361,7 @@
     var formulario = leerFormularioProducto();
 
     var peticion = id
-      ? putJSON('/admin/productos/' + id, {
-        nombre: formulario.nombre,
-        tipo: $('#p-tipo').value,
-        variedad: formulario.origen || null,
-        tamano: formulario.tamanio || null,
-        gramos: formulario.gramos ? Number(formulario.gramos) : null,
-        precio_base: Number(formulario.precioBase || 0),
-        precio_por_gramo: Number(formulario.precioPorGramo || 0),
-        descripcion: formulario.descripcion,
-      }).then(function (resp) {
-        if (!resp.ok) throw new Error(resp.data.error || 'error desconocido');
-      })
+      ? window.consultar(OP_ACTUALIZAR_PRODUCTO, { id: id, cambios: aCambios(formulario) })
       : window.consultar(OP_CREAR_PRODUCTO, { datos: aDatos(formulario) });
 
     peticion.then(function () {
@@ -364,6 +372,32 @@
     }, function (error) {
       feedback(caja, 'No se pudo guardar: ' + error.message, false);
     });
+  }
+
+  // "Editar": carga el producto de la lista en el formulario. Los precios quedan vacíos
+  // porque el catálogo no expone cómo se compone el precio (research R2).
+  function editarProducto(evento) {
+    var btn = evento.target.closest('[data-editar]');
+    if (!btn) return;
+    var p = productosCache[btn.getAttribute('data-editar')];
+    if (!p) return;
+
+    $('#producto-id').value = p.id;
+    $('#p-nombre').value = p.nombre;
+    $('#p-tipo').value = TIPO_A_TEXTO[p.tipo] || p.tipo;
+    $('#p-descripcion').value = p.descripcion || '';
+    $('#p-variedad').value = p.variedad ? p.variedad.nombre : '';
+    $('#p-tamano').value = p.tamanio || '';
+    $('#p-gramos').value = p.gramosCafe == null ? '' : String(p.gramosCafe);
+    $('#p-precio-base').value = '';
+    $('#p-precio-gramo').value = '';
+    feedback($('#producto-feedback'), 'Editando #' + p.id + ' · precio actual ' + money(p.precio), true);
+  }
+
+  // La tabla de productos escucha un solo click y lo reparte según el botón.
+  function clickEnProductos(evento) {
+    editarProducto(evento);
+    borrarProducto(evento);
   }
 
   function borrarProducto(evento) {
@@ -562,7 +596,7 @@
     $('#btn-refrescar').addEventListener('click', cargarTodo);
     $('#tabs').addEventListener('click', activarTab);
     $('#tabla-pedidos').addEventListener('change', cambiarEstado);
-    $('#tabla-productos').addEventListener('click', borrarProducto);
+    $('#tabla-productos').addEventListener('click', clickEnProductos);
     $('#form-producto').addEventListener('submit', guardarProducto);
     $('#btn-limpiar-producto').addEventListener('click', limpiarFormularioProducto);
     $('#form-upload').addEventListener('submit', subirArchivo);
