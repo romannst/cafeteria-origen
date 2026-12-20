@@ -263,7 +263,7 @@ muestra el error (quickstart.md, "A mano, en el panel").
     ("Archivo subido a …", "No se pudo subir: …"). No tocar `api()`, `postJSON` ni
     `putJSON`: los siguen usando las rutas REST que no son de esta spec (plan.md, Complexity
     Tracking).
-- [ ] T019 [US5] Correr `npm test` en verde (incluido `tests/unit/graphql-cliente.test.ts`),
+- [x] T019 [US5] Correr `npm test` en verde (incluido `tests/unit/graphql-cliente.test.ts`),
   `npm run check:security` sin ✘ críticos y los pasos 1 a 5 de quickstart.md "A mano, en el
   panel" (con `docker compose restart app`). Guardar las capturas en
   `evidencia/imagenes/capturas/`. Commit:
