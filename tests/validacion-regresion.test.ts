@@ -54,7 +54,8 @@ describe('Validación con token CSRF válido', () => {
       assert.equal((await patchConToken(http, `/api/pedidos/${id}/estado`, {
         estado: 'listo',
       })).status, 400, id);
-      assert.equal((await http.get(`/api/productos/${id}`)).status, 404, id);
+      // 043: GET /api/productos/:id se quitó; `producto(id)` con un id inválido devuelve
+      // null (010, tests/resolvers/producto.test.ts).
     }
     assert.equal((await http.get('/api/pedidos/2147483647')).status, 404);
   });

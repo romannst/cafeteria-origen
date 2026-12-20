@@ -88,15 +88,15 @@ Va al final: hasta T019 el panel todavía podría usar alguna ruta, y borrar ant
 
 ### Tests (rojo)
 
-- [ ] T020 [P] [US5] `tests/unit/front/admin-panel.test.ts`: CA-20 (`admin.js` no contiene `'/productos'` ni `'/admin/productos'`), sumándolas a las rutas REST prohibidas
-- [ ] T021 [P] [US5] `tests/integration/panel-productos.http.test.ts` (Supertest, sin base): CA-17 (`GET /api/productos` y `/api/productos/5` → 404), CA-18 (con la sesión de admin y el token CSRF de los helpers de integración, `GET`, `POST`, `PUT /1` y `DELETE /1` sobre `/api/admin/productos` → 404, y `catalogo.service` no se llama: `vi.mock`)
-- [ ] T022 [US5] Commit `test: sin rutas REST de productos (rojo)`
+- [X] T020 [P] [US5] `tests/unit/front/admin-panel.test.ts`: CA-20 (`admin.js` no contiene `'/productos'` ni `'/admin/productos'`), sumándolas a las rutas REST prohibidas
+- [X] T021 [P] [US5] `tests/integration/panel-productos.http.test.ts` (Supertest, sin base): CA-17 (`GET /api/productos` y `/api/productos/5` → 404), CA-18 (con la sesión de admin y el token CSRF de los helpers de integración, `GET`, `POST`, `PUT /1` y `DELETE /1` sobre `/api/admin/productos` → 404, y `catalogo.service` no se llama: `vi.mock`)
+- [X] T022 [US5] Commit `test: sin rutas REST de productos (rojo)`
 
 ### Implementación (verde)
 
-- [ ] T023 [US5] Borrar `src/routes/productos.routes.ts` y su import y montaje en `src/app.ts`; quitar `POST/PUT/DELETE /productos` de `src/routes/admin.routes.ts` (y `router.param('id')` si queda sin uso)
-- [ ] T024 [US5] Tests heredados según research R6 (CA-19): borrar `tests/productos.test.ts` y su entrada en `test:legacy` de `package.json`; `productoPorNombre()` de `tests/helpers.ts` por GraphQL (`id` como número); en `tests/seguridad.test.ts`, quitar las dos inyecciones de catálogo (ya en `tests/seguridad/catalogo.seguridad.test.ts`), pasar el test de HTML sin escapar a `producto(id)` en GraphQL y cambiar `GET /api/admin/productos` por `GET /api/admin/imagenes`; quitar las líneas de productos de `tests/subidas-regresion.test.ts` y `tests/validacion-regresion.test.ts`. Cada lugar queda con un comentario que nombra su reemplazo
-- [ ] T025 [US5] Commit `feat: quita las rutas REST de productos (verde)`, con la tabla de research R6 en el cuerpo del mensaje
+- [X] T023 [US5] Borrar `src/routes/productos.routes.ts` y su import y montaje en `src/app.ts`; quitar `POST/PUT/DELETE /productos` de `src/routes/admin.routes.ts` (y `router.param('id')` si queda sin uso)
+- [X] T024 [US5] Tests heredados según research R6 (CA-19): borrar `tests/productos.test.ts` y su entrada en `test:legacy` de `package.json`; `productoPorNombre()` de `tests/helpers.ts` por GraphQL (`id` como número); en `tests/seguridad.test.ts`, quitar las dos inyecciones de catálogo (ya en `tests/seguridad/catalogo.seguridad.test.ts`), pasar el test de HTML sin escapar a `producto(id)` en GraphQL y cambiar `GET /api/admin/productos` por `GET /api/admin/imagenes`; quitar las líneas de productos de `tests/subidas-regresion.test.ts` y `tests/validacion-regresion.test.ts`. Cada lugar queda con un comentario que nombra su reemplazo
+- [X] T025 [US5] Commit `feat: quita las rutas REST de productos (verde)`, con la tabla de research R6 en el cuerpo del mensaje
 
 ---
 
