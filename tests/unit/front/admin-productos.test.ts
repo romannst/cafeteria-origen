@@ -250,7 +250,8 @@ describe('043 · US2: alta de productos desde el panel', () => {
         },
       },
     ]);
-    expect(panel.fetchs).toEqual([]);
+    // Pedidos (020) sigue con REST al cargar: acá solo importa que productos no use fetch.
+    expect(panel.fetchs.filter((url) => url.includes('/productos'))).toEqual([]);
   });
 
   it('CA-5: si sale bien, avisa, limpia el formulario y recarga la lista', async () => {
