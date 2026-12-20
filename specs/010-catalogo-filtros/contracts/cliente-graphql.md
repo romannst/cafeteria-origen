@@ -23,12 +23,14 @@ window.consultar(operacion, variables)
 
 | Parámetro | Tipo | Regla |
 |---|---|---|
-| `operacion` | string | Documento GraphQL **con nombre** (`query Productos(...)`). Tiene que ser una constante del archivo de la pantalla; nunca se arma concatenando datos del usuario. |
+| `operacion` | string | Documento GraphQL **con nombre** (`query Productos(...)`). Tiene que ser una constante del archivo de la pantalla; nunca se arma concatenando datos del usuario. Puede tener comentarios (`#`), comas y fragmentos antes o después de la operación. |
 | `variables` | object, opcional | Todos los valores que vienen del usuario viajan acá. |
 
 - La petición es `POST /graphql`, con `Content-Type: application/json` y
   `credentials: 'same-origin'`. El body es `{ query, variables, operationName }`, y
-  `operationName` se extrae del documento.
+  `operationName` se extrae del documento: es el nombre de la primera `query`, `mutation` o
+  `subscription` que aparece fuera de las llaves, sin contar comentarios ni strings. Si
+  ninguna tiene nombre, se rechaza con `CLIENTE` y no se hace el fetch.
 - Si la respuesta trae `errors` (aunque el HTTP sea 200, o 400 en los errores de
   validación), la promesa se rechaza con un `Error` de `name` `'ErrorGraphQL'`:
 
@@ -36,10 +38,15 @@ window.consultar(operacion, variables)
 err.name     // 'ErrorGraphQL'
 err.message  // errors[0].message: castellano, apto para mostrar con textContent
 err.codigo   // errors[0].extensions.code; 'INTERNAL_SERVER_ERROR' si no trae código;
-             // 'RED' si falló la conexión o la respuesta no es JSON;
+             // 'RED' si falló la conexión o la respuesta no es una respuesta GraphQL
+             //   (no es JSON, o es un JSON sin `data` ni `errors`, como el
+             //   `{ error }` de Express en un 413);
              // 'CLIENTE' si la operación no tiene nombre (no se hace el fetch)
 err.errores  // el arreglo errors completo, para depurar ([] en RED y CLIENTE)
 ```
+
+- En `RED`, `message` es el `error` que mandó el servidor si viene como texto (por ejemplo
+  "La solicitud es demasiado grande."); si no, "No se pudo conectar con el servidor.".
 
 - `consultar` nunca toca el DOM. Cada pantalla decide cómo mostrar el error (con
   `textContent`) y conserva su estado: carrito, formulario y filtros.
