@@ -27,6 +27,7 @@ const config: CodegenConfig = {
           Usuario: '../../tipos#UsuarioSesion',
           ProductoMasVendido: '../../services/reportes.service#ProductoMasVendidoResumen',
           Producto: '../../tipos#ProductoConPrecio',
+          Resena: '../../tipos#Comentario',
         },
       },
     },

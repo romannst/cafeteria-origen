@@ -1,4 +1,5 @@
 import * as catalogo from '../../services/catalogo.service';
+import * as comentarios from '../../services/comentarios.service';
 import * as reportes from '../../services/reportes.service';
 import * as usuarios from '../../services/usuarios.service';
 import { idValido } from '../../validacion';
@@ -39,4 +40,8 @@ export const Query: QueryResolvers = {
    * Inexistente o id inválido → null, sin error y sin consultar la base.
    */
   producto: (_padre, { id }) => (idValido(id) ? catalogo.obtener(Number(id)) : null),
+
+  // --- Reseñas (spec 011) --------------------------------------------------
+  /** Públicas, de la más nueva a la más vieja. */
+  resenas: () => comentarios.listar(),
 };

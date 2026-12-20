@@ -210,7 +210,6 @@ cafeteria-origen/
 | GET | `/api/pedidos?mesa=` | Pedidos de todas las mesas |
 | GET | `/api/pedidos/:id` | Pedido con sus items |
 | PATCH | `/api/pedidos/:id/estado` | Cambiar estado |
-| GET | `/api/comentarios` · POST `/api/comentarios` | Reseñas |
 | POST | `/graphql`: `mutation login(usuario, contrasena)` · `mutation logout` · `query yo` | Sesión |
 | — | `/api/admin/*` | Panel (productos, subida de archivos, cambiar mi contraseña) |
 | GET | `/api/_diagnostico` | Diagnóstico del servidor |
@@ -269,6 +268,39 @@ query Producto($id: ID!) {
 
 Un filtro inválido (texto de más de 100 caracteres, origen de más de 40 o
 `precioMax` negativo) devuelve `errors[0].extensions.code = "BAD_USER_INPUT"`.
+
+### GraphQL: reseñas (`POST /graphql`)
+
+Las reseñas ya no usan `/api/comentarios`: leer es público, publicar exige sesión
+(cualquier rol) y eliminar es solo para admin.
+
+```graphql
+# Públicas, de la más nueva a la más vieja. creadaEn en ISO 8601.
+query Resenas {
+  resenas { id autor texto puntaje creadaEn }
+}
+
+# Requiere sesión. No hay argumento autor: sale del nombre visible de la
+# sesión ("Cliente" si no tiene). texto: 1 a 500 caracteres, se guarda tal
+# cual; puntaje: entero de 1 a 5.
+mutation CrearResena($texto: String!, $puntaje: Int!) {
+  crearResena(texto: $texto, puntaje: $puntaje) { id autor texto puntaje creadaEn }
+}
+# variables: { "texto": "Muy rico el expreso", "puntaje": 5 }
+
+# Solo admin. Baja definitiva; devuelve la reseña eliminada.
+mutation EliminarResena($id: ID!) {
+  eliminarResena(id: $id) { id }
+}
+# variables: { "id": "3" }
+```
+
+| Caso | `errors[0].extensions.code` |
+|---|---|
+| Publicar o eliminar sin sesión | `UNAUTHENTICATED` |
+| Eliminar con un rol que no es admin (aunque la reseña no exista) | `FORBIDDEN` |
+| Texto vacío o de más de 500 caracteres; puntaje fuera de 1..5 | `BAD_USER_INPUT` |
+| Eliminar una reseña que no existe | `NOT_FOUND` |
 
 ### Reglas de negocio
 
