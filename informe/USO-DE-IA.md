@@ -86,3 +86,18 @@ Se exploró el comportamiento real de Apollo antes de formalizar specs y tests, 
 - **Fase de SQLI-01:** se corrigió con `git log` en qué fase entró `${ZONA_CAFETERIA}`; fue la 6, no la 7.
 - **README:** antes de reemplazar la fila de `/api/auth/*` se verificó en `src/app.ts` que esas rutas ya no estaban montadas.
 - **Commits:** el `git add` de los dos archivos borrados con `git rm` falló porque git no acepta nombrar un archivo que ya no existe. No se commiteó nada hasta corregir el comando.
+
+---
+
+## Nikolas Ramos (Persona 4)
+
+### Entrada 1 · Ayuda con TDD
+- **Qué se pidió:** ayuda para aplicar la metodología TDD en la funcionalidad de cola/estados/rendimiento (F6, F10).
+- **Qué devolvió el agente:** orientación para estructurar el ciclo rojo/verde (primero tests de autorización/transiciones/paginación y luego la implementación mínima para hacerlos pasar).
+- **Uso:** se usó la ayuda únicamente para TDD.
+
+### Entrada 2 · Falla 28/30 (paginación y campos sensibles)
+- **Qué se pidió:** ayuda para aplicar TDD al control de paginación máxima y a la verificación de campos sensibles.
+- **Qué devolvió el agente:** propuesta de tests (límite/tope de paginación y chequeo de que Usuario no exponga password/hash/token) antes de ajustar schema/resolvers.
+- **Qué se verificó:** los tests definen el tope esperado y la ausencia de campos sensibles en el SDL.
+- **Uso:** se usó como apoyo para redactar/ordenar tests y la corrección correspondiente.
