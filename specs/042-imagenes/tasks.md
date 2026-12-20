@@ -227,19 +227,28 @@ muestra el error (quickstart.md, "A mano, en el panel").
       `contracts/cliente-subida.md`);
     - **CA-24**: lo cumple el contexto sin `document`: si `subirImagen` tocara el DOM, el
       test fallaría.
-  - `tests/unit/front/admin-subida.test.ts`: lee `src/public/js/admin.js` como texto, como
-    `tests/unit/front/admin-panel.test.ts`. Casos:
-    - **CA-21**: el cuerpo de `subirArchivo` llama `subirImagen(`; en `admin.js` no aparecen
-      `subir-archivo` ni `/admin/imagenes`;
-    - **CA-22**: el `catch` de `subirImagen` llama `feedback(caja, 'No se pudo subir: ' +
-      err.message, false)`;
-    - **CA-23**: sin archivo, llama `feedback` con "Elegí un archivo primero." y sale antes de
-      `new FileReader()`;
-    - **CA-24**: `feedback` asigna `textContent` y `admin.js` no usa `innerHTML`.
+  - `tests/unit/front/admin-subida.test.ts`: ejecuta `src/public/js/admin.js` en un contexto
+    `vm` con un DOM falso (sin jsdom): cada selector devuelve un elemento falso que guarda sus
+    listeners, `className` y `textContent`, y registra si se le asigna `innerHTML`.
+    `FileReader`, `subirImagen`, `consultar` y `fetch` son falsos y registran sus llamadas. El
+    test dispara el `submit` de `#form-upload` y mira lo que hace el panel. Casos:
+    - **CA-21**: `subirImagen` recibe el nombre del archivo y el base64 sin el prefijo `data:`;
+      `admin.js` no hace `fetch` para subir; con el 200, `#upload-feedback` muestra
+      "Archivo subido a <url>" como éxito;
+    - **CA-22**: si `subirImagen` rechaza, `#upload-feedback` muestra
+      "No se pudo subir: <err.message>" como error;
+    - **CA-23**: sin archivo, muestra "Elegí un archivo primero." y no crea `FileReader`, no
+      llama `subirImagen` ni hace `fetch`;
+    - **CA-24**: un error o una dirección con HTML se muestran como texto en `textContent` y
+      no se asigna `innerHTML`.
 - [ ] T017 [US5] Correr `npx vitest run tests/unit/front/graphql-subida.test.ts
   tests/unit/front/admin-subida.test.ts tests/unit/graphql-cliente.test.ts` y confirmar:
-  - fallan CA-21 y CA-22 de los dos archivos nuevos, porque `subirImagen` no existe;
-  - CA-23 y CA-24 de `admin-subida.test.ts` pasan (conservación);
+  - fallan CA-21 y CA-22 de los dos archivos nuevos, porque `subirImagen` no existe y
+    `admin.js` todavía sube por `api()`;
+  - CA-24 también falla en los dos archivos: en `admin-subida.test.ts`, porque el mensaje que
+    se muestra viene de `subirImagen`, que el panel todavía no llama, así que
+    `#upload-feedback` queda vacío;
+  - CA-23 de `admin-subida.test.ts` pasa (conservación);
   - los tests del PR #14 siguen en verde.
 
   Guardar en `evidencia/imagenes/rojo-panel.txt`. Commit:
