@@ -110,7 +110,8 @@ verifica que la lista lo muestra con el precio nuevo y el mismo nombre.
 3. **CA-11** — **Dado** un café cargado en el formulario, **Cuando** lo cambia a Pastelería
    y guarda, **Entonces** el producto queda sin origen, tamaño ni gramos.
 4. **CA-12** — **Dado** un producto en modo edición, **Cuando** toca "Limpiar",
-   **Entonces** el formulario se vacía y el próximo guardado es un alta, no una edición.
+   **Entonces** el formulario se vacía, desaparece el aviso "Editando #…" y el próximo
+   guardado es un alta, no una edición.
 5. **CA-13** — **Dado** un producto que otro administrador dio de baja mientras se lo
    editaba, **Cuando** se guarda, **Entonces** se guarda igual: la edición no lo reactiva ni
    da error, y deja de aparecer en la lista al recargarla.

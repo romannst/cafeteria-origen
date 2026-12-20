@@ -44,4 +44,4 @@ cómo pasa del formulario a las variables. Lo verifican `tests/unit/front/admin-
 | Error al guardar | `No se pudo guardar: ` + `err.message` (el formulario no se toca) |
 | Error al borrar | `No se pudo borrar: ` + `err.message` (y se recarga la lista) |
 | Error al listar | `No se pudo cargar el catálogo: ` + `err.message` |
-| Modo edición | `Editando #<id> · precio actual <money(precio)>` |
+| Modo edición | `Editando #<id> · precio actual <money(precio)>`; "Limpiar" lo borra (CA-12) |
