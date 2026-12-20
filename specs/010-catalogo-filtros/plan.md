@@ -7,7 +7,7 @@
 ## Summary
 
 Las queries `productos(filtro)` y `producto(id)` reemplazan a `GET /api/productos` y
-`GET /api/productos/:id`. Los resolvers son delgados: validan con Zod y llaman a
+`GET /api/productos/:id` en el sitio público. Los resolvers son delgados: validan con Zod y llaman a
 `catalogo.service.ts`, que sigue usando `calcularPrecio()`.
 
 - Los cuatro filtros (`tipo`, `origen`, `texto` sin acentos y `precioMax` sobre el precio
@@ -15,7 +15,10 @@ Las queries `productos(filtro)` y `producto(id)` reemplazan a `GET /api/producto
   usuario (research R1, revisado). Ningún valor de un filtro llega al SQL.
 - El sitio pasa a usar el cliente común `public/js/graphql.js`, que también se entrega acá
   (contrato en [contracts/cliente-graphql.md](contracts/cliente-graphql.md)).
-- Se elimina `src/routes/productos.routes.ts`.
+- `src/routes/productos.routes.ts` **no se elimina acá**: el panel de administración
+  (`admin.js:272`) todavía lista productos con `GET /api/productos`. La ruta solo traduce los
+  nombres viejos de la query string al servicio, y la elimina la PR que migre la sección de
+  productos del panel (spec 043), con la tabla de 012 research R7 (T033, Complexity Tracking).
 
 ## Technical Context
 
@@ -54,7 +57,8 @@ mensajes de error no repiten la entrada
 | IV. Seguridad sin regresiones | ✅ | Fallas 1–4: ningún valor de un filtro llega al SQL (se filtra en memoria; el `SELECT` no tiene parámetros del usuario). Fallas 5–7: sin eco de filtros y front con `textContent` |
 | V. Errores con extensions.code | ✅ | Zod → `BAD_USER_INPUT`; producto inexistente → `null` (no es error) |
 
-Re-check después del diseño: sin violaciones. No hace falta Complexity Tracking.
+Re-check después del diseño: sin violaciones de los principios. Queda una ruta REST de
+productos viva por el panel, justificada en Complexity Tracking.
 
 ## Diseño
 
@@ -148,7 +152,7 @@ src/
 │   ├── resolvers/Producto.ts       # NUEVO: campos del tipo Producto
 │   └── validacion-catalogo.ts      # NUEVO (Zod)
 ├── services/catalogo.service.ts    # filtros nuevos + normalizarTexto
-├── routes/productos.routes.ts      # SE ELIMINA
+├── routes/productos.routes.ts      # queda para el panel hasta la 043 (T033)
 └── public/
     ├── index.html                  # carga graphql.js; chips con valores del enum
     └── js/
@@ -165,5 +169,11 @@ tests/
 **Structure Decision**: un solo proyecto (el del TP4) con la estructura `src/graphql/` de
 `AGENTS.md`: archivos planos y un archivo de resolvers por tipo. Los tests se ordenan por nivel de la pirámide. Los 9 tests de
 `tests/productos.test.ts` del TP4 se migran a `tests/resolvers/producto.test.ts` (mismas
-aserciones, contra GraphQL), y el archivo viejo se elimina en el mismo PR con esta
-justificación.
+aserciones, contra GraphQL). El archivo viejo se elimina junto con la ruta REST, en la PR
+que migre el panel (T033).
+
+## Complexity Tracking
+
+| Violation | Why Needed | Simpler Alternative Rejected Because |
+|-----------|------------|-------------------------------------|
+| `GET /api/productos` y `GET /api/productos/:id` siguen vivos aunque el catálogo ya está en GraphQL | El panel de administración (`admin.js:272`) lista productos con `GET /api/productos` y la 010 no migra el panel. La ruta solo traduce `variedad` → `origen` y `q` → `texto` para el servicio nuevo. | Borrarla acá deja la sección de productos del panel vacía hasta que se migre. Migrar el panel en la 010 mezcla el ABM de administración con el catálogo público. La elimina la PR del panel (spec 043) junto con `tests/productos.test.ts` y lo que lista 012 research R7 (T033). |

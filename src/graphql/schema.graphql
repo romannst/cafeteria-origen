@@ -17,10 +17,12 @@ type Producto {
   id: ID!
   tipo: TipoProducto!
   nombre: String!
-  tamanio: String
-  gramosCafe: Int
-  variedad: Variedad
+  descripcion: String!    # spec 010: el menú la muestra y la búsqueda la usa
+  tamanio: String         # null en pastelería
+  gramosCafe: Int         # null en pastelería
+  variedad: Variedad      # null en pastelería
   precio: Int!            # resultado de calcularPrecio(), en pesos
+  activo: Boolean!        # spec 010: producto(id) devuelve también los dados de baja
 }
 
 type ItemPedido { producto: Producto!  cantidad: Int!  subtotal: Int! }
@@ -78,13 +80,14 @@ type ResumenVentas {
   unidadesPorTipo: [UnidadesPorTipo!]! # siempre EXPRESO, FILTRADO, PASTELERIA
 }
 
+# origen: hasta 40 caracteres · texto: hasta 100, sin acentos ni mayúsculas · precioMax: entero >= 0, inclusivo
 input FiltroProductos { tipo: TipoProducto  origen: String  texto: String  precioMax: Int }
 input ItemPedidoInput { productoId: ID!  cantidad: Int! }
 input NuevoPedidoInput { mesaId: Int  items: [ItemPedidoInput!]! }
 
 type Query {
-  productos(filtro: FiltroProductos): [Producto!]!
-  producto(id: ID!): Producto
+  productos(filtro: FiltroProductos): [Producto!]!                 # pública; sólo activos
+  producto(id: ID!): Producto                                      # pública; null si no existe
   pedido(id: ID!): Pedido
   pedidos(mesaId: Int, estado: EstadoPedido): [Pedido!]!          # BARISTA, MOZO, ADMIN
   resenas: [Resena!]!

@@ -244,6 +244,32 @@ Solo responde sí o no, y únicamente para `127.0.0.1`, `localhost` y `db`.
 ni el nombre de usuario de otra cuenta: cada uno cambia la suya con
 `POST /api/admin/cambiar-contrasena`.
 
+### GraphQL: catálogo (`POST /graphql`)
+
+El sitio público ya pide el menú por GraphQL. `GET /api/productos` queda solo
+para el panel hasta que se migre el ABM de productos.
+
+```graphql
+# Menú filtrado. Todos los filtros son opcionales y se cumplen a la vez:
+# tipo (EXPRESO | FILTRADO | PASTELERIA), origen, texto (sin acentos ni
+# mayúsculas; busca en nombre y descripción) y precioMax (inclusivo).
+query Productos($filtro: FiltroProductos) {
+  productos(filtro: $filtro) { id tipo nombre descripcion tamanio gramosCafe precio variedad { nombre descripcion } }
+}
+# variables: { "filtro": { "tipo": "FILTRADO", "origen": "Etiopía", "precioMax": 7000 } }
+# → filtrado pocillo ($4.640) y filtrado mediano ($6.800) de Etiopía
+
+# Un producto, aunque esté dado de baja (activo: false). Si no existe o el id
+# no es válido, devuelve null, no un error.
+query Producto($id: ID!) {
+  producto(id: $id) { id nombre precio activo }
+}
+# variables: { "id": "5" } → Espresso Mediano Colombia, $7.360
+```
+
+Un filtro inválido (texto de más de 100 caracteres, origen de más de 40 o
+`precioMax` negativo) devuelve `errors[0].extensions.code = "BAD_USER_INPUT"`.
+
 ### Reglas de negocio
 
 `total de un pedido = Σ (calcularPrecio(producto) × cantidad)`
