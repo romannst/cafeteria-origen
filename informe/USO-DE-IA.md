@@ -94,27 +94,27 @@ Se exploró el comportamiento real de Apollo antes de formalizar specs y tests, 
 
 ## Entrada 041-2 · Un commit de merge en una rama que debía ser lineal
 - **Qué se pidió:** traer a la rama de código los ajustes de la spec 041.
-- **Qué se hizo:** un `git merge` de la rama de la spec. El conflicto en `tasks.md` lo resolvió el agente, con reglas explícitas que le pasé, y quedó el commit de merge `f5eebf2`.
+- **Qué devolvió el agente:** se hizo un `git merge` de la rama de la spec, y el agente resolvió el conflicto en `tasks.md` con reglas explícitas que le pasé. Quedó el commit "Merge branch 'spec/castellini-041-batching' into feat/castellini-041-batching" (`f5eebf2`, hash previo al rebase).
 - **Qué estaba mal:** el grupo pidió ramas sin commits de merge, y además la rama arrastraba commits de la spec que ya estaban en `tp-final`.
 - **Cómo se detectó:** en la review de Julián del PR #17.
-- **Corrección:** cuando entre la 013 a `tp-final`, se hace un rebase sobre `tp-final` (T001), que elimina el merge. Para la 042 ya se trabajó así: rebase con ramas de respaldo y `git push --force-with-lease`.
+- **Corrección (pendiente):** cuando entre la 013 a `tp-final`, se hace el rebase sobre `tp-final` (T001), que elimina el merge. Para la 042 ya se trabajó así: rebase con ramas de respaldo y `git push --force-with-lease`.
 
 ## Entrada 042-1 · Tests del panel que leían el código como texto
 - **Qué se pidió:** el rojo de US5 (el panel sube por la ruta nueva).
 - **Qué devolvió el agente:** tests que leían `src/public/js/admin.js` como texto y buscaban con expresiones regulares que dijera `postJSON('/admin/imagenes', …)`. Así lo planteaba también la spec (research R9).
 - **Qué estaba mal:** probaban la forma del código, no lo que hace el panel. Cuando Román pidió en el PR #18 subir con `subirImagen` desde `graphql.js`, esos tests habrían fallado aunque el panel funcionara bien.
 - **Cómo se detectó:** al aplicar el cambio de la review de Román.
-- **Corrección:** en `b201435` se reescribió `admin-subida.test.ts`: ejecuta `admin.js` en `vm` con un DOM falso y mira qué recibe `subirImagen` y qué texto queda en pantalla. También se sumó `graphql-subida.test.ts`. La spec (T016, T017 y R9) se actualizó en un commit `spec:` aparte.
+- **Corrección:** en `b201435` (rama `feat/castellini-042-imagenes`) se reescribió `admin-subida.test.ts`: ejecuta `admin.js` en `vm` con un DOM falso y mira qué recibe `subirImagen` y qué texto queda en pantalla. También se sumó `graphql-subida.test.ts`. La spec (T016, T017 y R9) se actualizó en un commit `spec:` aparte.
 
 ## Entrada 042-2 · Una tarea que pedía editar la sección de otro integrante
 - **Qué se pidió:** T024, documentar la ruta nueva en los informes.
-- **Qué pasó:** T024, escrita con el agente en la etapa de tasks, pedía agregar notas en `INFORME-SEGURIDAD.md`, en la entrada VUL-12. El agente detectó que esa sección es de Román y preguntó antes de editar.
+- **Qué devolvió el agente:** T024, que el agente escribió en la etapa de tasks, pedía agregar notas en `INFORME-SEGURIDAD.md`, en la entrada VUL-12. Al implementarla, detectó que esa sección es de Román y preguntó antes de editar.
 - **Qué estaba mal:** la tarea no respetaba el acuerdo del grupo de no tocar secciones ajenas.
 - **Cómo se detectó:** el agente lo planteó antes de editar.
 - **Corrección:** no se tocó `INFORME-SEGURIDAD.md`. La nota fue solo en mi sección de `SEGURIDAD-GRAPHQL.md`, y lo de VUL-12 se coordinó con Román.
 
 ## Entrada general · Las sugerencias en gris del prompt
-- **Qué pasó:** Claude Code propone en gris el próximo pedido. Varias veces sugirió prefijos de commit que no usamos (`docs(spec)`), un `git push`, o seguir con T024 sobre el archivo de otro integrante.
+- **Qué pasó:** Claude Code propone en gris el próximo pedido. Varias veces sugirió el prefijo `docs(spec)`, que figura en `AGENTS.md` aunque en la práctica usamos `spec:`, un `git push`, o seguir con T024 sobre el archivo de otro integrante.
 - **Corrección:** no acepté ninguna sugerencia sin leerla. Cada prompt lo escribí yo, y los pushes los hice siempre a mano.
 
 ## Revisado o corregido a mano
@@ -125,4 +125,4 @@ Se exploró el comportamiento real de Apollo antes de formalizar specs y tests, 
 - **Commits de la 041 y la 042:** antes de cada commit revisé el `git add`. En los archivos de otros (`graphql.js` de Román, `SEGURIDAD-GRAPHQL.md`) comprobé con `git diff … | grep "^-"` que solo se agregaran líneas.
 - **Docker:** antes de correr los tests heredados reinicié `app` y comparé los archivos del contenedor con los de mi máquina.
 - **Prueba a mano (042):** la hice yo en el navegador (T019). En la captura de red tapé el valor del token CSRF.
-- **Sesiones exportadas:** antes de subirlas al Drive revisé con `grep` que no tuvieran contraseñas.
+- **Sesiones exportadas:** antes de subirlas al Drive y a `docs/sesiones/castellini/` (PR #22) revisé con `grep` que no tuvieran contraseñas, claves generadas, cookies ni tokens CSRF.
