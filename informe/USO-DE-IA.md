@@ -129,7 +129,7 @@ Se exploró el comportamiento real de Apollo antes de formalizar specs y tests, 
 
 ---
 
-# Bitácora (Román Strizzi) · catálogo, reseñas, ABM de productos y falla 31
+# Bitácora (Román Strizzi) · catálogo, reseñas, ABM de productos, panel de productos y falla 31
 
 ## Entrada 1 · La spec prometía algo que graphql-js no cumple (falla 31)
 - **Qué se pidió:** las specs de catálogo (010) y reseñas (011), con el criterio "un error nunca repite lo que mandó el usuario".
@@ -180,6 +180,20 @@ Se exploró el comportamiento real de Apollo antes de formalizar specs y tests, 
 - **Cómo se detectó:** en mi revisión antes de abrir la PR.
 - **Corrección:** commits `refactor:` que reemplazan esas menciones por la spec correspondiente o por "el grupo".
 
+## Entrada 8 · Un recorte que borró rutas ajenas y el typecheck no lo vio (panel de productos)
+- **Qué se pidió:** quitar de `src/routes/admin.routes.ts` las rutas REST de productos (spec 043, research R6).
+- **Qué devolvió el agente:** un cambio que cortaba el archivo desde el primer `router.param('id')`.
+- **Qué estaba mal:** había dos `router.param('id')`, y el corte se llevó también `/cambiar-contrasena` y el `requiereRol` del router, que no son de productos. El typecheck pasaba igual.
+- **Cómo se detectó:** revisando el diff antes del commit.
+- **Corrección:** se restauró el archivo y se rehízo el cambio con reemplazos exactos, comprobando que cada texto a quitar apareciera una sola vez. Lección: un typecheck en verde no dice que no se borró de más.
+
+## Entrada 9 · La prueba a mano encontró lo que los tests no pedían (panel de productos)
+- **Qué se pidió:** probar en el navegador, contra la base de prueba, el alta, la edición y la baja del panel.
+- **Qué devolvió el agente:** todos los CA en verde, con 490 tests pasando.
+- **Qué estaba mal:** después de "Editar" y "Limpiar" el formulario volvía al alta, pero seguía el aviso "Editando #408…", incluso después de borrar ese producto. El CA-12 no lo pedía, así que ningún test fallaba.
+- **Cómo se detectó:** en la prueba a mano, leyendo la caja de mensajes después de cada paso.
+- **Corrección:** primero la spec (CA-12 precisado, en un commit propio que lo cuenta), después el test en rojo y por último el código en verde. Antes, en la misma 043, un test del alta exigía que no hubiera ningún `fetch`, pero la sección de pedidos (020) todavía lo usa: se corrigió en un commit `test:` propio, antes del verde, sin tocar el código para que pasara.
+
 ## Cómo trabajé con el agente
 - El orden fue siempre spec → test en rojo → código en verde. Cuando hizo falta un archivo para que el test compilara, el agente lo creó en un commit `chore:` aparte, solo con firmas y sin conducta, para que el rojo fallara por lo pendiente y no por un import roto.
 - Cuando un test pasaba de entrada (porque la conducta ya existía), el commit lo dice ("ya en verde"). Para mostrar que el test sirve, se sacó la protección y se vio el rojo: en la falla 31, sin `mensajeSeguro` fallan 14 de 19 tests.
@@ -197,12 +211,15 @@ Estas son las decisiones que tomé yo, el README de `docs/sesiones/strizzi/` ind
 - Cada paso lo aprobé por separado: cuándo empezar cada spec, cuándo pasar del rojo al verde y cuándo seguir con la siguiente.
 - Pedí sacar del código y de las specs las menciones a la asignación interna ("Persona 2"). Cuando apareció una en `graphql.js`, aprobé corregirla en la rama del cliente y rebasar encima las demás, en vez de taparla en la última rama.
 - Nada se sube al remoto sin mi OK: los pushes los autoricé uno por uno y las PRs las abrí yo.
-- Elegí subir mis PRs de a una contra `tp-final` (cliente, catálogo, falla 31, reseñas y ABM), esperando que se mergee cada una antes de rebasar la siguiente.
+- Elegí subir mis PRs de a una contra `tp-final` (cliente, catálogo, falla 31, reseñas, ABM y panel de productos), esperando que se mergee cada una antes de rebasar la siguiente.
+- Acordé con Nico hacer yo la migración del panel de productos (043) y subirla recién cuando el ABM estuviera en `tp-final`.
+- Antes de subir la 043 decidí separarla en dos PRs, la spec (#28) y el código (#29), como pide la constitución, en lugar de mandar todo junto. El código se rebasó sobre la spec sin rehacer los ciclos de TDD.
 - Decidí usar `Co-Authored-By` en los commits nuevos sin reescribir los que ya estaban subidos.
 
 **Reviews que recibí**
 - PR #14 (cliente GraphQL): Julián pidió cambios en cómo se obtiene `operationName` y en el error `RED`. Los apliqué con el mismo orden que el resto: primero la spec, después el test en rojo y por último el código en verde.
 - PR #19 (catálogo): Nico preguntó quién saca `GET /api/productos`. Vi que el `plan.md` de la 010 seguía diciendo que se eliminaba ahí y lo corregí, con la fila de Complexity Tracking.
+- PR #28 (spec 043): Nico la aprobó con dos observaciones. Mantuve el test de rol contra `GET /api/admin/imagenes` (`POST` sin token lo frenaría la protección CSRF y no el control de rol) y respondí qué REST sigue en `admin.js` y por qué, y lo sumé a la descripción de la #29.
 
 **Reviews que hice**
 - PR #13 (spec 040): pedí cambios y después revisé la corrección.
@@ -211,6 +228,7 @@ Estas son las decisiones que tomé yo, el README de `docs/sesiones/strizzi/` ind
 - PR #20 (implementación 042): la aprobé probándola junto con mi catálogo. Decidí no reescribir VUL-12 del informe del TP4, porque es evidencia de ese trabajo y el cambio ya está documentado en `SEGURIDAD-GRAPHQL.md`.
 - PR #17 (implementación 041): su CA-4 depende de mi spec 013. Lo probé combinado y decidí aprobarla cuando Nico lo complete, después de que entre la 013.
 - PR #22 (sesiones de Nico): la aprobé después de revisar que no tuviera datos sensibles, y acepté guardar las sesiones en `docs/sesiones/<apellido>/`.
+- PR #27 (sesión de la 041 de Nico): la aprobé después de revisar que no tuviera datos sensibles y de comprobar que el commit que cita estuviera en la rama de la #17.
 
 ## Nota metodológica (honesta)
 La implementación del cliente GraphQL (`public/js/graphql.js`) y del catálogo (spec 010) se empezó antes de que se aprobara la PR #12 de specs. Los commits de test y feat son del mismo día en que se aprobó la PR, pero anteriores a la aprobación. Cada ciclo siguió el orden spec → rojo → verde, pero sobre la versión de la spec que todavía estaba en revisión. Después de la aprobación, esas ramas se rebasaron sobre las specs aprobadas y lo que agregó la revisión se cubrió con tests nuevos: CA-24 a CA-26 del catálogo, que pasaron de entrada con el código que ya existía. Las specs 011, 012 y 013 se implementaron recién después de la aprobación.
