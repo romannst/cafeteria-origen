@@ -150,6 +150,7 @@ const OPERACIONES_PRODUCTOS = [
   { constante: 'OP_PRODUCTOS', tipo: 'query', nombre: 'ProductosPanel', raiz: 'productos', ca: 'CA-1' },
   { constante: 'OP_CREAR_PRODUCTO', tipo: 'mutation', nombre: 'CrearProducto', raiz: 'crearProducto', ca: 'CA-5' },
   { constante: 'OP_ELIMINAR_PRODUCTO', tipo: 'mutation', nombre: 'EliminarProducto', raiz: 'eliminarProducto', ca: 'CA-14' },
+  { constante: 'OP_ACTUALIZAR_PRODUCTO', tipo: 'mutation', nombre: 'ActualizarProducto', raiz: 'actualizarProducto', ca: 'CA-10' },
 ] as const;
 
 describe('043 · admin.js · operaciones de la sección de productos', () => {

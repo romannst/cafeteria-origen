@@ -370,3 +370,133 @@ describe('043 · US4: baja de productos desde el panel', () => {
     expect(panel.llamadasA('ProductosPanel')).toHaveLength(2);
   });
 });
+
+describe('043 · US3: edición de productos desde el panel', () => {
+  it('CA-9: cada fila tiene un botón "Editar"', async () => {
+    const panel = await cargarPanel([EXPRESO, MUFFIN]);
+
+    expect(botonDeFila(panel, 'editar', '5').textContent).toBe('Editar');
+    expect(botonDeFila(panel, 'editar', '19').textContent).toBe('Editar');
+  });
+
+  it('CA-9: "Editar" completa el formulario sin los precios y muestra el precio actual', async () => {
+    const panel = await cargarPanel([EXPRESO, MUFFIN]);
+    completar(panel, { precioBase: '2500', precioPorGramo: '140' });
+
+    await clickEnTabla(panel, botonDeFila(panel, 'editar', '5'));
+
+    expect(leer(panel)).toEqual({
+      nombre: 'Espresso Mediano Colombia',
+      tipo: 'espresso',
+      origen: 'Colombia',
+      tamanio: 'Mediano',
+      gramos: '14',
+      precioBase: '',
+      precioPorGramo: '',
+      descripcion: 'Doble, en taza mediana',
+    });
+    expect(panel.elemento('#producto-id').value).toBe('5');
+    expect(panel.elemento('#producto-feedback').textContent).toBe('Editando #5 · precio actual ' + pesos(7360));
+    expect(panel.llamadasA('EliminarProducto')).toEqual([]);
+  });
+
+  it('CA-9: en una pastelería, origen, tamaño y gramos quedan vacíos', async () => {
+    const panel = await cargarPanel([MUFFIN]);
+    completar(panel, FILTRADO);
+
+    await clickEnTabla(panel, botonDeFila(panel, 'editar', '19'));
+
+    expect(leer(panel)).toMatchObject({ tipo: 'pasteleria', origen: '', tamanio: '', gramos: '' });
+  });
+
+  it('CA-10: guardar usa actualizarProducto, sin los precios vacíos, y no crea otro producto', async () => {
+    const panel = await cargarPanel([EXPRESO, MUFFIN]);
+    panel.responder('ActualizarProducto', () => Promise.resolve({ actualizarProducto: { id: '5' } }));
+    await clickEnTabla(panel, botonDeFila(panel, 'editar', '5'));
+    panel.elemento('#p-precio-base').value = '3000';
+
+    await guardar(panel);
+
+    expect(panel.llamadasA('ActualizarProducto').map((l) => l.variables)).toEqual([
+      {
+        id: '5',
+        cambios: {
+          nombre: 'Espresso Mediano Colombia',
+          tipo: 'EXPRESO',
+          descripcion: 'Doble, en taza mediana',
+          origen: 'Colombia',
+          tamanio: 'Mediano',
+          gramosCafe: 14,
+          precioBase: 3000,
+        },
+      },
+    ]);
+    expect(panel.llamadasA('CrearProducto')).toEqual([]);
+    expect(panel.fetchs.filter((url) => url.includes('/productos'))).toEqual([]);
+  });
+
+  it('CA-10: si sale bien, avisa, sale del modo edición y recarga la lista', async () => {
+    const panel = await cargarPanel([EXPRESO, MUFFIN]);
+    panel.responder('ActualizarProducto', () => Promise.resolve({ actualizarProducto: { id: '19' } }));
+    await clickEnTabla(panel, botonDeFila(panel, 'editar', '19'));
+    panel.elemento('#p-precio-base').value = '2800';
+
+    await guardar(panel);
+
+    expect(panel.elemento('#producto-feedback').textContent).toBe('Producto guardado correctamente.');
+    expect(panel.elemento('#producto-id').value).toBe('');
+    expect(panel.llamadasA('ProductosPanel')).toHaveLength(2);
+  });
+
+  it('CA-11: un café pasado a pastelería borra origen, tamaño y gramos y pone 0 por gramo', async () => {
+    const panel = await cargarPanel([EXPRESO]);
+    panel.responder('ActualizarProducto', () => Promise.resolve({ actualizarProducto: { id: '5' } }));
+    await clickEnTabla(panel, botonDeFila(panel, 'editar', '5'));
+    panel.elemento('#p-tipo').value = 'pasteleria';
+
+    await guardar(panel);
+
+    const { cambios } = panel.llamadasA('ActualizarProducto')[0].variables as { cambios: Record<string, unknown> };
+    expect(cambios).toMatchObject({ tipo: 'PASTELERIA', origen: null, tamanio: null, gramosCafe: null, precioPorGramo: 0 });
+    expect(cambios).not.toHaveProperty('precioBase');
+  });
+
+  it('CA-12: "Limpiar" sale del modo edición: el próximo guardado es un alta', async () => {
+    const panel = await cargarPanel([EXPRESO]);
+    panel.responder('CrearProducto', () => Promise.resolve({ crearProducto: { id: '30' } }));
+    await clickEnTabla(panel, botonDeFila(panel, 'editar', '5'));
+
+    panel.elemento('#btn-limpiar-producto').listeners.click?.({ preventDefault() {} });
+    completar(panel, FILTRADO);
+    await guardar(panel);
+
+    expect(panel.elemento('#producto-id').value).toBe('');
+    expect(panel.llamadasA('CrearProducto')).toHaveLength(1);
+    expect(panel.llamadasA('ActualizarProducto')).toEqual([]);
+  });
+
+  it('CA-13: la edición nunca manda activo (no reactiva ni da de baja)', async () => {
+    const panel = await cargarPanel([EXPRESO]);
+    panel.responder('ActualizarProducto', () => Promise.resolve({ actualizarProducto: { id: '5' } }));
+    await clickEnTabla(panel, botonDeFila(panel, 'editar', '5'));
+
+    await guardar(panel);
+
+    const { cambios } = panel.llamadasA('ActualizarProducto')[0].variables as { cambios: Record<string, unknown> };
+    expect(cambios).not.toHaveProperty('activo');
+  });
+
+  it('CA-10: si el servidor rechaza, conserva lo escrito y sigue en modo edición', async () => {
+    const panel = await cargarPanel([EXPRESO]);
+    panel.responder('ActualizarProducto', () => Promise.reject(errorGraphQL('BAD_USER_INPUT', 'El precio base no puede ser negativo.')));
+    await clickEnTabla(panel, botonDeFila(panel, 'editar', '5'));
+    panel.elemento('#p-precio-base').value = '-1';
+    const escrito = leer(panel);
+
+    await guardar(panel);
+
+    expect(panel.elemento('#producto-feedback').textContent).toBe('No se pudo guardar: El precio base no puede ser negativo.');
+    expect(leer(panel)).toEqual(escrito);
+    expect(panel.elemento('#producto-id').value).toBe('5');
+  });
+});
