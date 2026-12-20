@@ -105,7 +105,9 @@
   }
 
   function renderLista(contenedor, pedidos) {
-    contenedor.innerHTML = '';
+    while (contenedor.firstChild) {
+      contenedor.removeChild(contenedor.firstChild);
+    }
     if (!pedidos || pedidos.length === 0) {
       var vacio = document.createElement('p');
       vacio.className = 'muted';
