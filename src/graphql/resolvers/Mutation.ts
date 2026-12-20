@@ -1,6 +1,7 @@
 import { destruirSesionesDeUsuario } from '../../middleware/sesion';
 import * as conexion from '../../services/conexion.service';
 import * as usuarios from '../../services/usuarios.service';
+import * as pedidos from '../../services/pedidos.service';
 import type { UsuarioSesion } from '../../tipos';
 import { exigirRol } from '../autorizacion';
 import { errorGraphQL } from '../errores';
@@ -44,6 +45,18 @@ export const Mutation: MutationResolvers = {
     ctx.sesion.cerrar();
     ctx.usuario = null;
     return true;
+  },
+
+  // --- Persona 4: cola de barra -------------------------------------------
+  cambiarEstadoPedido: async (_padre, { id, estado }, ctx) => {
+    exigirRol(ctx, 'admin', 'barista');
+    try {
+      return (await pedidos.cambiarEstadoConReglas(Number(id), String(estado))) as any;
+    } catch (e: any) {
+      if (e?.extensions?.code) throw e;
+      if (e?.status === 404) throw errorGraphQL('NOT_FOUND', 'Pedido no encontrado.');
+      throw e;
+    }
   },
 
   // --- 040: administración (solo ADMIN; el rol se controla antes que nada) --

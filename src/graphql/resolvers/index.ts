@@ -3,11 +3,16 @@ import { Mutation } from './Mutation';
 import { Query } from './Query';
 import { TipoProducto } from './TipoProducto';
 import { Usuario } from './Usuario';
+import { Pedido } from './Pedido';
+import { Mesa } from './Mesa';
+import { ItemPedido } from './ItemPedido';
 
-/** Un archivo por tipo. Cada integrante agrega los suyos acá. */
 export const resolvers: Resolvers = {
   Query,
   Mutation,
-  Usuario,
   TipoProducto,
+  Usuario,
+  Pedido,
+  Mesa,
+  ItemPedido,
 };
