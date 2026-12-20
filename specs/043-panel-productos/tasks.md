@@ -102,9 +102,9 @@ Va al final: hasta T019 el panel todavía podría usar alguna ruta, y borrar ant
 
 ## Phase 8: Polish
 
-- [ ] T026 [P] README: quitar las filas de `/api/productos` de la tabla REST y las notas "siguen hasta que se migre" de las secciones del catálogo y del ABM
-- [ ] T027 [P] Marcar como hechas T033 de [010](../010-catalogo-filtros/tasks.md) y T026 de [012](../012-abm-productos/tasks.md), con un enlace a esta spec
-- [ ] T028 Quitar de `src/services/catalogo.service.ts` lo que haya quedado sin uso (si queda algo), con `npm run typecheck` en verde
+- [X] T026 [P] README: quitar las filas de `/api/productos` de la tabla REST y las notas "siguen hasta que se migre" de las secciones del catálogo y del ABM
+- [X] T027 [P] Marcar como hechas T033 de [010](../010-catalogo-filtros/tasks.md) y T026 de [012](../012-abm-productos/tasks.md), con un enlace a esta spec
+- [X] T028 Quitar de `src/services/catalogo.service.ts` lo que haya quedado sin uso (si queda algo), con `npm run typecheck` en verde
 - [ ] T029 `npm run typecheck`, `npm test`, `npm run test:seguridad`, `npm run test:legacy` (con PostgreSQL) y `npm run check:security` en verde; el [quickstart.md](quickstart.md) a mano. Commit `refactor: limpia el catálogo REST` solo si T026–T028 cambiaron algo
 - [ ] T030 PR a `tp-final`; la revisa otro integrante
 

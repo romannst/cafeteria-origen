@@ -174,11 +174,3 @@ export async function eliminar(id: Id): Promise<ProductoConPrecio | null> {
   );
   return rows[0] ? conPrecio(rows[0]) : null;
 }
-
-/** Lista las variedades disponibles en el catálogo. */
-export async function variedades(): Promise<string[]> {
-  const { rows } = await db.query<{ variedad: string }>(
-    "SELECT DISTINCT variedad FROM productos WHERE variedad IS NOT NULL ORDER BY variedad"
-  );
-  return rows.map((r) => r.variedad);
-}
