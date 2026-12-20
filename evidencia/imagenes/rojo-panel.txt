@@ -1,47 +1,419 @@
+# T017 · rojo del panel (subirImagen), 2026-12-19
+# npx vitest run tests/unit/front/graphql-subida.test.ts tests/unit/front/admin-subida.test.ts tests/unit/graphql-cliente.test.ts
+
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.mts:8:36). Use `import.meta.dirname` instead
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
  RUN  v5.1.2 /home/nicolas/Escritorio/TP_5/cafeteria-origen
- ❯ tests/unit/front/admin-subida.test.ts (6 tests | 1 failed) 28ms
-   ❯ Formulario "Subir imagen" (6)
-     × CA-21: subirArchivo llama postJSON('/admin/imagenes', …) y admin.js ya no menciona subir-archivo 15ms
-⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
- FAIL  tests/unit/front/admin-subida.test.ts > Formulario "Subir imagen" > CA-21: subirArchivo llama postJSON('/admin/imagenes', …) y admin.js ya no menciona subir-archivo
-AssertionError: expected '{\n    evento.preventDefault();\n    …' to match /postJSON\(\s*'\/admin\/imagenes…/admin\
-- Expected:
-/postJSON\(\s*'\/admin\/imagenes'\s*,/
-+ Received:
-"{
-    evento.preventDefault();
-    var caja = $('#upload-feedback');
-    var input = $('#archivo-subida');
-    if (!input.files || !input.files[0]) {
-      feedback(caja, 'Elegí un archivo primero.', false);
-      return;
-    }
-    var archivo = input.files[0];
-    var lector = new FileReader();
-    lector.onload = function () {
-      var base64 = String(lector.result).split(',')[1] || '';
-      postJSON('/admin/subir-archivo', {
-        nombre: archivo.name,
-        contenidoBase64: base64,
-      }).then(function (resp) {
-        if (!resp.ok) {
-          feedback(caja, 'No se pudo subir: ' + (resp.data.error || 'error desconocido'), false);
-          return;
-        }
-        feedback(caja, 'Archivo subido a ' + resp.data.url, true);
-      });
-    };
-    lector.readAsDataURL(archivo);
-  }"
- ❯ tests/unit/front/admin-subida.test.ts:29:38
-     27| describe('Formulario "Subir imagen"', () => {
-     28|   it('CA-21: subirArchivo llama postJSON(\'/admin/imagenes\', …) y adm…
-     29|     expect(cuerpoDe('subirArchivo')).toMatch(/postJSON\(\s*'\/admin\/i…
-       |                                      ^
-     30|     expect(ADMIN_JS).not.toMatch(/subir-archivo/);
-     31|   });
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
- Test Files  1 failed (1)
-      Tests  1 failed | 5 passed (6)
-   Start at  13:02:52
-   Duration  325ms (import 37%, tests 36%, transform 15%, worker 11%, environment 1%)
+
+ ❯ tests/unit/front/admin-subida.test.ts (10 tests | 9 failed) 45ms
+   ❯ Formulario "Subir imagen" (10)
+     × CA-21: le pasa a subirImagen el nombre del archivo y el base64 sin el prefijo data: 17ms
+     × CA-21: la subida no hace fetch desde admin.js (lo hace graphql.js) 4ms
+     × CA-21: si la subida sale bien, muestra la dirección devuelta como mensaje de éxito 3ms
+     × CA-22: si subirImagen rechaza con BAD_USER_INPUT, muestra "No se pudo subir: <mensaje>" como error 3ms
+     × CA-22: si subirImagen rechaza con FORBIDDEN, muestra "No se pudo subir: <mensaje>" como error 3ms
+     × CA-22: si subirImagen rechaza con RED, muestra "No se pudo subir: <mensaje>" como error 3ms
+     × CA-22: si subirImagen rechaza con BAD_USER_INPUT, muestra "No se pudo subir: <mensaje>" como error 2ms
+     × CA-24: el error con HTML se muestra como texto, sin innerHTML 3ms
+     × CA-24: la dirección con HTML se muestra como texto, sin innerHTML 3ms
+ ❯ tests/unit/front/graphql-subida.test.ts (21 tests | 21 failed) 46ms
+   ❯ subirImagen: peticiones (CA-21) (3)
+     × CA-21: pide el token CSRF y después sube por POST /api/admin/imagenes con el token y el JSON 9ms
+     × CA-21: resuelve con el cuerpo del 200 (mensaje, url y bytes) 3ms
+     × CA-21: manda el nombre y el base64 tal cual, sin validarlos en el cliente 5ms
+   ❯ subirImagen: errores de la subida (CA-22) (13)
+     × CA-22: un 400 con { error } rechaza con codigo BAD_USER_INPUT y ese mensaje 3ms
+     × CA-22: un 413 con { error } rechaza con codigo BAD_USER_INPUT y ese mensaje 2ms
+     × CA-22: un 401 con { error } rechaza con codigo UNAUTHENTICATED y ese mensaje 1ms
+     × CA-22: un 403 con { error } rechaza con codigo FORBIDDEN y ese mensaje 2ms
+     × CA-22: un 404 con { error } rechaza con codigo NOT_FOUND y ese mensaje 2ms
+     × CA-22: un 429 con { error } rechaza con codigo TOO_MANY_REQUESTS y ese mensaje 2ms
+     × CA-22: un 500 con { error } rechaza con codigo INTERNAL_SERVER_ERROR y ese mensaje 1ms
+     × CA-22: un 503 con { error } rechaza con codigo INTERNAL_SERVER_ERROR y ese mensaje 1ms
+     × CA-22: un 400 sin error rechaza con "error desconocido" 3ms
+     × CA-22: un 400 con un error que no es texto rechaza con "error desconocido" 1ms
+     × CA-22: si falla la conexión en la subida, rechaza con RED 1ms
+     × CA-22: si la subida responde 200 sin JSON, rechaza con RED 1ms
+     × CA-22: si la subida responde 502 sin JSON, rechaza con RED 1ms
+   ❯ subirImagen: sin DOM (CA-24) (1)
+     × CA-24: sube y rechaza en un contexto sin document, y devuelve el mensaje como dato 1ms
+   ❯ subirImagen: errores del token (CA-22) (4)
+     × CA-22: si el token responde 403 con { error }, rechaza con FORBIDDEN y ese mensaje, sin subir 1ms
+     × CA-22: si el token responde 500 sin error, rechaza con "No se pudo obtener el token CSRF." 1ms
+     × CA-22: si al pedir el token falla la conexión, rechaza con RED sin subir 1ms
+     × CA-22: si al pedir el token la respuesta no es JSON, rechaza con RED sin subir 1ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 30 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/front/admin-subida.test.ts > Formulario "Subir imagen" > CA-21: le pasa a subirImagen el nombre del archivo y el base64 sin el prefijo data:
+AssertionError: expected [] to deeply equal [ [ 'foto.png', …(1) ] ]
+
+- Expected
++ Received
+
+- [
+-   [
+-     "foto.png",
+-     "iVBORw0KGgoAAAANSUhEUg==",
+-   ],
+- ]
++ []
+
+ ❯ tests/unit/front/admin-subida.test.ts:155:27
+    153|     await panel.enviarFormulario();
+    154|
+    155|     expect(panel.subidas).toEqual([[PNG.name, PNG.contenidoBase64]]);
+       |                           ^
+    156|   });
+    157|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/20]⎯
+
+ FAIL  tests/unit/front/admin-subida.test.ts > Formulario "Subir imagen" > CA-21: la subida no hace fetch desde admin.js (lo hace graphql.js)
+AssertionError: expected [ '/api/csrf-token' ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "/api/csrf-token",
++ ]
+
+ ❯ tests/unit/front/admin-subida.test.ts:163:26
+    161|     await panel.enviarFormulario();
+    162|
+    163|     expect(panel.fetchs).toEqual([]);
+       |                          ^
+    164|   });
+    165|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/20]⎯
+
+ FAIL  tests/unit/front/admin-subida.test.ts > Formulario "Subir imagen" > CA-21: si la subida sale bien, muestra la dirección devuelta como mensaje de éxito
+AssertionError: expected '' to be 'Archivo subido a /uploads/3f2b.png' // Object.is equality
+
+- Expected
++ Received
+
+- Archivo subido a /uploads/3f2b.png
+
+ ❯ tests/unit/front/admin-subida.test.ts:172:30
+    170|
+    171|     const caja = panel.elemento('#upload-feedback');
+    172|     expect(caja.textContent).toBe('Archivo subido a /uploads/3f2b.png'…
+       |                              ^
+    173|     expect(caja.className).toContain('is-ok');
+    174|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/20]⎯
+
+ FAIL  tests/unit/front/admin-subida.test.ts > Formulario "Subir imagen" > CA-22: si subirImagen rechaza con BAD_USER_INPUT, muestra "No se pudo subir: <mensaje>" como error
+AssertionError: expected '' to be 'No se pudo subir: Solo se aceptan imá…' // Object.is equality
+
+- Expected
++ Received
+
+- No se pudo subir: Solo se aceptan imágenes PNG.
+
+ ❯ tests/unit/front/admin-subida.test.ts:187:30
+    185|
+    186|     const caja = panel.elemento('#upload-feedback');
+    187|     expect(caja.textContent).toBe('No se pudo subir: ' + mensaje);
+       |                              ^
+    188|     expect(caja.className).toContain('is-error');
+    189|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/20]⎯
+
+ FAIL  tests/unit/front/admin-subida.test.ts > Formulario "Subir imagen" > CA-22: si subirImagen rechaza con FORBIDDEN, muestra "No se pudo subir: <mensaje>" como error
+AssertionError: expected '' to be 'No se pudo subir: No tenés permisos p…' // Object.is equality
+
+- Expected
++ Received
+
+- No se pudo subir: No tenés permisos para esta operación.
+
+ ❯ tests/unit/front/admin-subida.test.ts:187:30
+    185|
+    186|     const caja = panel.elemento('#upload-feedback');
+    187|     expect(caja.textContent).toBe('No se pudo subir: ' + mensaje);
+       |                              ^
+    188|     expect(caja.className).toContain('is-error');
+    189|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/20]⎯
+
+ FAIL  tests/unit/front/admin-subida.test.ts > Formulario "Subir imagen" > CA-22: si subirImagen rechaza con RED, muestra "No se pudo subir: <mensaje>" como error
+AssertionError: expected '' to be 'No se pudo subir: No se pudo conectar…' // Object.is equality
+
+- Expected
++ Received
+
+- No se pudo subir: No se pudo conectar con el servidor.
+
+ ❯ tests/unit/front/admin-subida.test.ts:187:30
+    185|
+    186|     const caja = panel.elemento('#upload-feedback');
+    187|     expect(caja.textContent).toBe('No se pudo subir: ' + mensaje);
+       |                              ^
+    188|     expect(caja.className).toContain('is-error');
+    189|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/20]⎯
+
+ FAIL  tests/unit/front/admin-subida.test.ts > Formulario "Subir imagen" > CA-22: si subirImagen rechaza con BAD_USER_INPUT, muestra "No se pudo subir: <mensaje>" como error
+AssertionError: expected '' to be 'No se pudo subir: error desconocido' // Object.is equality
+
+- Expected
++ Received
+
+- No se pudo subir: error desconocido
+
+ ❯ tests/unit/front/admin-subida.test.ts:187:30
+    185|
+    186|     const caja = panel.elemento('#upload-feedback');
+    187|     expect(caja.textContent).toBe('No se pudo subir: ' + mensaje);
+       |                              ^
+    188|     expect(caja.className).toContain('is-error');
+    189|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/20]⎯
+
+ FAIL  tests/unit/front/admin-subida.test.ts > Formulario "Subir imagen" > CA-24: el error con HTML se muestra como texto, sin innerHTML
+AssertionError: expected '' to be 'No se pudo subir: <img src=x onerror=…' // Object.is equality
+
+- Expected
++ Received
+
+- No se pudo subir: <img src=x onerror=alert(1)>
+
+ ❯ tests/unit/front/admin-subida.test.ts:213:30
+    211|
+    212|     const caja = panel.elemento('#upload-feedback');
+    213|     expect(caja.textContent).toBe(prefijo + '<img src=x onerror=alert(…
+       |                              ^
+    214|     expect(caja.usoInnerHTML).toBe(false);
+    215|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/20]⎯
+
+ FAIL  tests/unit/front/admin-subida.test.ts > Formulario "Subir imagen" > CA-24: la dirección con HTML se muestra como texto, sin innerHTML
+AssertionError: expected '' to be 'Archivo subido a <img src=x onerror=a…' // Object.is equality
+
+- Expected
++ Received
+
+- Archivo subido a <img src=x onerror=alert(1)>
+
+ ❯ tests/unit/front/admin-subida.test.ts:213:30
+    211|
+    212|     const caja = panel.elemento('#upload-feedback');
+    213|     expect(caja.textContent).toBe(prefijo + '<img src=x onerror=alert(…
+       |                              ^
+    214|     expect(caja.usoInnerHTML).toBe(false);
+    215|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/20]⎯
+
+ FAIL  tests/unit/front/graphql-subida.test.ts > subirImagen: peticiones (CA-21) > CA-21: pide el token CSRF y después sube por POST /api/admin/imagenes con el token y el JSON
+Error: graphql.js no expone window.subirImagen
+ ❯ subirImagen tests/unit/front/graphql-subida.test.ts:71:29
+     69|   const subirImagen: SubirImagen = (nombre, contenido) => {
+     70|     if (typeof ventana.subirImagen !== 'function') {
+     71|       return Promise.reject(new Error('graphql.js no expone window.sub…
+       |                             ^
+     72|     }
+     73|     return (ventana.subirImagen as SubirImagen)(nombre, contenido);
+ ❯ tests/unit/front/graphql-subida.test.ts:107:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/20]⎯
+
+ FAIL  tests/unit/front/graphql-subida.test.ts > subirImagen: peticiones (CA-21) > CA-21: resuelve con el cuerpo del 200 (mensaje, url y bytes)
+AssertionError: promise rejected "Error: graphql.js no expone window.subirI…" instead of resolving
+ ❯ tests/unit/front/graphql-subida.test.ts:127:46
+    125|     const { subirImagen } = cargar(servidor(() => json(SUBIDA_OK)));
+    126|
+    127|     await expect(subirImagen(NOMBRE, BASE64)).resolves.toEqual(SUBIDA_…
+       |                                              ^
+    128|   });
+    129|
+
+Caused by: Error: graphql.js no expone window.subirImagen
+ ❯ subirImagen tests/unit/front/graphql-subida.test.ts:71:29
+ ❯ tests/unit/front/graphql-subida.test.ts:127:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/20]⎯
+
+ FAIL  tests/unit/front/graphql-subida.test.ts > subirImagen: peticiones (CA-21) > CA-21: manda el nombre y el base64 tal cual, sin validarlos en el cliente
+AssertionError: expected [] to have a length of 2 but got +0
+
+- Expected
++ Received
+
+- 2
++ 0
+
+ ❯ tests/unit/front/graphql-subida.test.ts:135:22
+    133|     await rechazo(subirImagen('../../prueba.html', 'no es base64'));
+    134|
+    135|     expect(llamadas).toHaveLength(2);
+       |                      ^
+    136|     expect(JSON.parse(String(llamadas[1].init?.body))).toEqual({
+    137|       nombre: '../../prueba.html',
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/20]⎯
+
+ FAIL  tests/unit/front/graphql-subida.test.ts > subirImagen: errores de la subida (CA-22) > CA-22: un 400 con { error } rechaza con codigo BAD_USER_INPUT y ese mensaje
+ FAIL  tests/unit/front/graphql-subida.test.ts > subirImagen: errores de la subida (CA-22) > CA-22: un 413 con { error } rechaza con codigo BAD_USER_INPUT y ese mensaje
+ FAIL  tests/unit/front/graphql-subida.test.ts > subirImagen: errores de la subida (CA-22) > CA-22: un 401 con { error } rechaza con codigo UNAUTHENTICATED y ese mensaje
+ FAIL  tests/unit/front/graphql-subida.test.ts > subirImagen: errores de la subida (CA-22) > CA-22: un 403 con { error } rechaza con codigo FORBIDDEN y ese mensaje
+ FAIL  tests/unit/front/graphql-subida.test.ts > subirImagen: errores de la subida (CA-22) > CA-22: un 404 con { error } rechaza con codigo NOT_FOUND y ese mensaje
+ FAIL  tests/unit/front/graphql-subida.test.ts > subirImagen: errores de la subida (CA-22) > CA-22: un 429 con { error } rechaza con codigo TOO_MANY_REQUESTS y ese mensaje
+ FAIL  tests/unit/front/graphql-subida.test.ts > subirImagen: errores de la subida (CA-22) > CA-22: un 500 con { error } rechaza con codigo INTERNAL_SERVER_ERROR y ese mensaje
+ FAIL  tests/unit/front/graphql-subida.test.ts > subirImagen: errores de la subida (CA-22) > CA-22: un 503 con { error } rechaza con codigo INTERNAL_SERVER_ERROR y ese mensaje
+AssertionError: expected 'Error' to be 'ErrorGraphQL' // Object.is equality
+
+Expected: "ErrorGraphQL"
+Received: "Error"
+
+ ❯ comoConsultar tests/unit/front/graphql-subida.test.ts:99:20
+     97| function comoConsultar(err: ErrorGraphQL): void {
+     98|   expect(err).toBeInstanceOf(Error);
+     99|   expect(err.name).toBe('ErrorGraphQL');
+       |                    ^
+    100|   expect(err.errores).toEqual([]);
+    101| }
+ ❯ tests/unit/front/graphql-subida.test.ts:158:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/20]⎯
+
+ FAIL  tests/unit/front/graphql-subida.test.ts > subirImagen: errores de la subida (CA-22) > CA-22: un 400 sin error rechaza con "error desconocido"
+ FAIL  tests/unit/front/graphql-subida.test.ts > subirImagen: errores de la subida (CA-22) > CA-22: un 400 con un error que no es texto rechaza con "error desconocido"
+AssertionError: expected 'Error' to be 'ErrorGraphQL' // Object.is equality
+
+Expected: "ErrorGraphQL"
+Received: "Error"
+
+ ❯ comoConsultar tests/unit/front/graphql-subida.test.ts:99:20
+     97| function comoConsultar(err: ErrorGraphQL): void {
+     98|   expect(err).toBeInstanceOf(Error);
+     99|   expect(err.name).toBe('ErrorGraphQL');
+       |                    ^
+    100|   expect(err.errores).toEqual([]);
+    101| }
+ ❯ tests/unit/front/graphql-subida.test.ts:171:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/20]⎯
+
+ FAIL  tests/unit/front/graphql-subida.test.ts > subirImagen: errores de la subida (CA-22) > CA-22: si falla la conexión en la subida, rechaza con RED
+AssertionError: expected 'Error' to be 'ErrorGraphQL' // Object.is equality
+
+Expected: "ErrorGraphQL"
+Received: "Error"
+
+ ❯ comoConsultar tests/unit/front/graphql-subida.test.ts:99:20
+     97| function comoConsultar(err: ErrorGraphQL): void {
+     98|   expect(err).toBeInstanceOf(Error);
+     99|   expect(err.name).toBe('ErrorGraphQL');
+       |                    ^
+    100|   expect(err.errores).toEqual([]);
+    101| }
+ ❯ tests/unit/front/graphql-subida.test.ts:181:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/20]⎯
+
+ FAIL  tests/unit/front/graphql-subida.test.ts > subirImagen: errores de la subida (CA-22) > CA-22: si la subida responde 200 sin JSON, rechaza con RED
+ FAIL  tests/unit/front/graphql-subida.test.ts > subirImagen: errores de la subida (CA-22) > CA-22: si la subida responde 502 sin JSON, rechaza con RED
+AssertionError: expected 'Error' to be 'ErrorGraphQL' // Object.is equality
+
+Expected: "ErrorGraphQL"
+Received: "Error"
+
+ ❯ comoConsultar tests/unit/front/graphql-subida.test.ts:99:20
+     97| function comoConsultar(err: ErrorGraphQL): void {
+     98|   expect(err).toBeInstanceOf(Error);
+     99|   expect(err.name).toBe('ErrorGraphQL');
+       |                    ^
+    100|   expect(err.errores).toEqual([]);
+    101| }
+ ❯ tests/unit/front/graphql-subida.test.ts:191:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/20]⎯
+
+ FAIL  tests/unit/front/graphql-subida.test.ts > subirImagen: sin DOM (CA-24) > CA-24: sube y rechaza en un contexto sin document, y devuelve el mensaje como dato
+AssertionError: promise rejected "Error: graphql.js no expone window.subirI…" instead of resolving
+ ❯ tests/unit/front/graphql-subida.test.ts:201:49
+    199|     const html = '<img src=x onerror=alert(1)>';
+    200|     const ok = cargar(servidor(() => json({ ...SUBIDA_OK, url: html })…
+    201|     await expect(ok.subirImagen(NOMBRE, BASE64)).resolves.toMatchObjec…
+       |                                                 ^
+    202|
+    203|     const mal = cargar(servidor(() => json({ error: html }, 400)));
+
+Caused by: Error: graphql.js no expone window.subirImagen
+ ❯ Object.subirImagen tests/unit/front/graphql-subida.test.ts:71:29
+ ❯ tests/unit/front/graphql-subida.test.ts:201:21
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[17/20]⎯
+
+ FAIL  tests/unit/front/graphql-subida.test.ts > subirImagen: errores del token (CA-22) > CA-22: si el token responde 403 con { error }, rechaza con FORBIDDEN y ese mensaje, sin subir
+AssertionError: expected 'Error' to be 'ErrorGraphQL' // Object.is equality
+
+Expected: "ErrorGraphQL"
+Received: "Error"
+
+ ❯ comoConsultar tests/unit/front/graphql-subida.test.ts:99:20
+     97| function comoConsultar(err: ErrorGraphQL): void {
+     98|   expect(err).toBeInstanceOf(Error);
+     99|   expect(err.name).toBe('ErrorGraphQL');
+       |                    ^
+    100|   expect(err.errores).toEqual([]);
+    101| }
+ ❯ tests/unit/front/graphql-subida.test.ts:218:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[18/20]⎯
+
+ FAIL  tests/unit/front/graphql-subida.test.ts > subirImagen: errores del token (CA-22) > CA-22: si el token responde 500 sin error, rechaza con "No se pudo obtener el token CSRF."
+AssertionError: expected 'Error' to be 'ErrorGraphQL' // Object.is equality
+
+Expected: "ErrorGraphQL"
+Received: "Error"
+
+ ❯ comoConsultar tests/unit/front/graphql-subida.test.ts:99:20
+     97| function comoConsultar(err: ErrorGraphQL): void {
+     98|   expect(err).toBeInstanceOf(Error);
+     99|   expect(err.name).toBe('ErrorGraphQL');
+       |                    ^
+    100|   expect(err.errores).toEqual([]);
+    101| }
+ ❯ tests/unit/front/graphql-subida.test.ts:232:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[19/20]⎯
+
+ FAIL  tests/unit/front/graphql-subida.test.ts > subirImagen: errores del token (CA-22) > CA-22: si al pedir el token falla la conexión, rechaza con RED sin subir
+ FAIL  tests/unit/front/graphql-subida.test.ts > subirImagen: errores del token (CA-22) > CA-22: si al pedir el token la respuesta no es JSON, rechaza con RED sin subir
+AssertionError: expected 'Error' to be 'ErrorGraphQL' // Object.is equality
+
+Expected: "ErrorGraphQL"
+Received: "Error"
+
+ ❯ comoConsultar tests/unit/front/graphql-subida.test.ts:99:20
+     97| function comoConsultar(err: ErrorGraphQL): void {
+     98|   expect(err).toBeInstanceOf(Error);
+     99|   expect(err.name).toBe('ErrorGraphQL');
+       |                    ^
+    100|   expect(err.errores).toEqual([]);
+    101| }
+ ❯ tests/unit/front/graphql-subida.test.ts:246:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[20/20]⎯
+
+
+ Test Files  2 failed | 1 passed (3)
+      Tests  30 failed | 22 passed (52)
+   Start at  22:47:44
+   Duration  305ms (transform 46%, tests 39%, import 11%, worker 4%)
+

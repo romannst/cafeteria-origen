@@ -1,64 +1,216 @@
 /**
- * 042 · US5: el formulario "Subir imagen" del panel usa la ruta nueva (CA-21 a CA-24).
+ * 042 · US5: el formulario "Subir imagen" del panel sube con `subirImagen` (CA-21 a CA-24).
+ * Contrato: specs/042-imagenes/contracts/cliente-subida.md ("Uso en el panel").
  *
- * Como `admin-panel.test.ts`, lee `src/public/js/admin.js` como texto: Vitest corre sin DOM
- * (research R9). Se extrae el cuerpo de cada función por llaves balanceadas.
+ * Vitest corre sin DOM (research R9), así que `src/public/js/admin.js` se ejecuta en un
+ * contexto `vm` con un `document` mínimo: cada selector devuelve un elemento falso que
+ * guarda sus listeners, su `className` y su `textContent`. `FileReader`, `subirImagen`,
+ * `consultar` y `fetch` son falsos y registran sus llamadas. Los tests disparan el `submit`
+ * de `#form-upload` y miran lo que hace el panel: a quién le pasa el archivo y qué muestra.
  */
-import fs from 'node:fs';
-import path from 'node:path';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import vm from 'node:vm';
+
 import { describe, expect, it } from 'vitest';
 
-const RAIZ = path.resolve(__dirname, '../../..');
-const ADMIN_JS = fs.readFileSync(path.join(RAIZ, 'src/public/js/admin.js'), 'utf8');
+const CODIGO = readFileSync(join(__dirname, '..', '..', '..', 'src', 'public', 'js', 'admin.js'), 'utf8');
 
-/** Cuerpo (entre llaves, inclusive) de `function nombre(...) { ... }` en admin.js. */
-function cuerpoDe(nombre: string): string {
-  const inicio = new RegExp(`function\\s+${nombre}\\s*\\([^)]*\\)\\s*\\{`).exec(ADMIN_JS);
-  if (!inicio) throw new Error(`admin.js no declara la función ${nombre}`);
-  const apertura = inicio.index + inicio[0].length - 1;
-  let nivel = 0;
-  for (let i = apertura; i < ADMIN_JS.length; i++) {
-    if (ADMIN_JS[i] === '{') nivel++;
-    else if (ADMIN_JS[i] === '}' && --nivel === 0) return ADMIN_JS.slice(apertura, i + 1);
+type Listener = (evento: { preventDefault: () => void; target?: unknown }) => void;
+
+interface ArchivoFalso {
+  name: string;
+  contenidoBase64: string;
+}
+
+/** Elemento del DOM falso. Asignar `innerHTML` queda registrado: el panel no debe hacerlo. */
+class ElementoFalso {
+  className = '';
+  textContent = '';
+  value = '';
+  files: ArchivoFalso[] | null = null;
+  usoInnerHTML = false;
+  readonly listeners: Record<string, Listener> = {};
+  readonly classList = { add() {}, remove() {}, toggle() {}, contains: () => false };
+
+  set innerHTML(_html: string) {
+    this.usoInnerHTML = true;
   }
-  throw new Error(`la función ${nombre} no cierra sus llaves`);
+
+  addEventListener(tipo: string, listener: Listener): void {
+    this.listeners[tipo] = listener;
+  }
+
+  setAttribute(): void {}
+  getAttribute(): null {
+    return null;
+  }
+  reset(): void {}
+}
+
+interface Panel {
+  elemento: (selector: string) => ElementoFalso;
+  enviarFormulario: () => Promise<void>;
+  subidas: Array<[string, string]>;
+  fetchs: string[];
+  lectores: number;
+}
+
+/** Espera a que se resuelvan las promesas pendientes del panel. */
+function vaciarPromesas(): Promise<void> {
+  return new Promise((resolver) => setTimeout(resolver, 0));
+}
+
+/**
+ * Carga admin.js con el DOM falso. `archivo` es lo que el usuario eligió (o `null`) y
+ * `respuesta` lo que devuelve `subirImagen`.
+ */
+function cargarPanel(archivo: ArchivoFalso | null, respuesta: () => Promise<unknown>): Panel {
+  const elementos = new Map<string, ElementoFalso>();
+  const elemento = (selector: string): ElementoFalso => {
+    let el = elementos.get(selector);
+    if (!el) {
+      el = new ElementoFalso();
+      elementos.set(selector, el);
+    }
+    return el;
+  };
+
+  const panel: Panel = {
+    elemento,
+    subidas: [],
+    fetchs: [],
+    lectores: 0,
+    enviarFormulario: async () => {
+      const enviar = elemento('#form-upload').listeners.submit;
+      if (!enviar) throw new Error('admin.js no escucha el submit de #form-upload');
+      enviar({ preventDefault() {} });
+      await vaciarPromesas();
+    },
+  };
+
+  class FileReaderFalso {
+    result: string | null = null;
+    onload: (() => void) | null = null;
+    constructor() {
+      panel.lectores++;
+    }
+    readAsDataURL(leido: ArchivoFalso): void {
+      this.result = 'data:image/png;base64,' + leido.contenidoBase64;
+      setTimeout(() => this.onload?.(), 0);
+    }
+  }
+
+  const global: Record<string, unknown> = {
+    document: {
+      readyState: 'complete',
+      querySelector: elemento,
+      querySelectorAll: () => [],
+      createElement: () => new ElementoFalso(),
+      addEventListener() {},
+    },
+    location: { search: '' },
+    URLSearchParams,
+    FileReader: FileReaderFalso,
+    // Sin sesión al cargar: el panel se queda en el login hasta que el test envía el formulario.
+    consultar: () => Promise.resolve({ yo: null }),
+    subirImagen: (nombre: string, contenidoBase64: string) => {
+      panel.subidas.push([nombre, contenidoBase64]);
+      return respuesta();
+    },
+    // La subida no debe hacer fetch desde admin.js: queda pendiente para no responder nada.
+    fetch: (url: string) => {
+      panel.fetchs.push(url);
+      return new Promise(() => {});
+    },
+    setTimeout,
+    Promise,
+    JSON,
+    Error,
+  };
+  global.window = global;
+
+  if (archivo) elemento('#archivo-subida').files = [archivo];
+  vm.runInContext(CODIGO, vm.createContext(global));
+  return panel;
+}
+
+const PNG: ArchivoFalso = { name: 'foto.png', contenidoBase64: 'iVBORw0KGgoAAAANSUhEUg==' };
+
+/** Error como el que rechaza `subirImagen` (contracts/cliente-subida.md, "Errores"). */
+function errorDeSubida(codigo: string, mensaje: string): Error {
+  const err = new Error(mensaje) as Error & { codigo: string; errores: unknown[] };
+  err.name = 'ErrorGraphQL';
+  err.codigo = codigo;
+  err.errores = [];
+  return err;
 }
 
 describe('Formulario "Subir imagen"', () => {
-  it('CA-21: subirArchivo llama postJSON(\'/admin/imagenes\', …) y admin.js ya no menciona subir-archivo', () => {
-    expect(cuerpoDe('subirArchivo')).toMatch(/postJSON\(\s*'\/admin\/imagenes'\s*,/);
-    expect(ADMIN_JS).not.toMatch(/subir-archivo/);
+  it('CA-21: le pasa a subirImagen el nombre del archivo y el base64 sin el prefijo data:', async () => {
+    const panel = cargarPanel(PNG, () => Promise.resolve({ url: '/uploads/3f2b.png' }));
+
+    await panel.enviarFormulario();
+
+    expect(panel.subidas).toEqual([[PNG.name, PNG.contenidoBase64]]);
   });
 
-  it('CA-21: postJSON pasa por api(), que agrega X-CSRF-Token en los métodos que no son GET', () => {
-    expect(cuerpoDe('postJSON')).toMatch(/return\s+api\(\s*url\s*,\s*\{[^}]*method:\s*'POST'/);
-    const api = cuerpoDe('api');
-    expect(api).toMatch(/\['GET',\s*'HEAD',\s*'OPTIONS'\]\.indexOf\(metodo\)\s*===\s*-1/);
-    expect(api).toMatch(/fetch\(API \+ '\/csrf-token'\)/);
-    expect(api).toMatch(/'X-CSRF-Token':\s*data\.token/);
+  it('CA-21: la subida no hace fetch desde admin.js (lo hace graphql.js)', async () => {
+    const panel = cargarPanel(PNG, () => Promise.resolve({ url: '/uploads/3f2b.png' }));
+
+    await panel.enviarFormulario();
+
+    expect(panel.fetchs).toEqual([]);
   });
 
-  it('CA-21: si la subida sale bien, muestra la url devuelta', () => {
-    expect(cuerpoDe('subirArchivo')).toMatch(/feedback\(caja,\s*'Archivo subido a ' \+ resp\.data\.url,\s*true\)/);
+  it('CA-21: si la subida sale bien, muestra la dirección devuelta como mensaje de éxito', async () => {
+    const panel = cargarPanel(PNG, () => Promise.resolve({ mensaje: 'ok', url: '/uploads/3f2b.png', bytes: 68 }));
+
+    await panel.enviarFormulario();
+
+    const caja = panel.elemento('#upload-feedback');
+    expect(caja.textContent).toBe('Archivo subido a /uploads/3f2b.png');
+    expect(caja.className).toContain('is-ok');
   });
 
-  it('CA-22: si !resp.ok, muestra el error del servidor con feedback(…, false)', () => {
-    const cuerpo = cuerpoDe('subirArchivo');
-    expect(cuerpo).toMatch(
-      /if \(!resp\.ok\) \{\s*feedback\(caja,[^;]*resp\.data\.error[^;]*,\s*false\);\s*return;\s*\}/
-    );
+  it.each([
+    ['BAD_USER_INPUT', 'Solo se aceptan imágenes PNG.'],
+    ['FORBIDDEN', 'No tenés permisos para esta operación.'],
+    ['RED', 'No se pudo conectar con el servidor.'],
+    ['BAD_USER_INPUT', 'error desconocido'],
+  ])('CA-22: si subirImagen rechaza con %s, muestra "No se pudo subir: <mensaje>" como error', async (codigo, mensaje) => {
+    const panel = cargarPanel(PNG, () => Promise.reject(errorDeSubida(codigo, mensaje)));
+
+    await panel.enviarFormulario();
+
+    const caja = panel.elemento('#upload-feedback');
+    expect(caja.textContent).toBe('No se pudo subir: ' + mensaje);
+    expect(caja.className).toContain('is-error');
   });
 
-  it('CA-23: sin archivo, avisa "Elegí un archivo primero." y sale antes de new FileReader()', () => {
-    const cuerpo = cuerpoDe('subirArchivo');
-    const aviso = /if \(!input\.files \|\| !input\.files\[0\]\) \{\s*feedback\(caja, 'Elegí un archivo primero\.', false\);\s*return;\s*\}/.exec(cuerpo);
-    expect(aviso).not.toBeNull();
-    expect(aviso!.index).toBeLessThan(cuerpo.indexOf('new FileReader()'));
+  it('CA-23: sin archivo, pide que elija uno y no lee ni envía nada', async () => {
+    const panel = cargarPanel(null, () => Promise.resolve({ url: '/uploads/3f2b.png' }));
+
+    await panel.enviarFormulario();
+
+    const caja = panel.elemento('#upload-feedback');
+    expect(caja.textContent).toBe('Elegí un archivo primero.');
+    expect(caja.className).toContain('is-error');
+    expect(panel.lectores).toBe(0);
+    expect(panel.subidas).toEqual([]);
+    expect(panel.fetchs).toEqual([]);
   });
 
-  it('CA-24: feedback asigna textContent y admin.js no usa innerHTML', () => {
-    const cuerpo = cuerpoDe('feedback');
-    expect(cuerpo).toMatch(/el\.textContent\s*=\s*mensaje;/);
-    expect(ADMIN_JS).not.toMatch(/innerHTML|outerHTML|insertAdjacentHTML|document\.write/);
+  it.each([
+    ['el error', () => Promise.reject(errorDeSubida('BAD_USER_INPUT', '<img src=x onerror=alert(1)>')), 'No se pudo subir: '],
+    ['la dirección', () => Promise.resolve({ url: '<img src=x onerror=alert(1)>' }), 'Archivo subido a '],
+  ])('CA-24: %s con HTML se muestra como texto, sin innerHTML', async (_caso, respuesta, prefijo) => {
+    const panel = cargarPanel(PNG, respuesta);
+
+    await panel.enviarFormulario();
+
+    const caja = panel.elemento('#upload-feedback');
+    expect(caja.textContent).toBe(prefijo + '<img src=x onerror=alert(1)>');
+    expect(caja.usoInnerHTML).toBe(false);
   });
 });
