@@ -44,13 +44,13 @@ description: "Tareas de 043-panel-productos"
 
 ### Tests (rojo)
 
-- [ ] T008 [P] [US2] `tests/unit/front/admin-panel.test.ts`: sumar `OP_CREAR_PRODUCTO` (`mutation CrearProducto` sobre `crearProducto`) a `OPERACIONES`, con el CA-5
-- [ ] T009 [P] [US2] `tests/unit/front/admin-productos.test.ts`: CA-5 (filtrado de Colombia → `consultar(OP_CREAR_PRODUCTO, { datos })` con `tipo: 'FILTRADO'`, `origen`, `tamanio`, `gramosCafe: 20`, `precioBase: 2500`, `precioPorGramo: 140`; muestra "Producto guardado correctamente.", limpia el formulario y vuelve a llamar a `OP_PRODUCTOS`), CA-6 (Pastelería con 140 por gramo y un origen elegido → `datos` sin `origen`, `tamanio`, `gramosCafe` ni `precioPorGramo`), CA-7 y CA-8 (`consultar` rechaza → "No se pudo guardar: " + mensaje, el formulario conserva sus valores y no se recarga la lista)
-- [ ] T010 [US2] Commit `test: alta de productos desde el panel (rojo)`
+- [X] T008 [P] [US2] `tests/unit/front/admin-panel.test.ts`: sumar `OP_CREAR_PRODUCTO` (`mutation CrearProducto` sobre `crearProducto`) a `OPERACIONES`, con el CA-5
+- [X] T009 [P] [US2] `tests/unit/front/admin-productos.test.ts`: CA-5 (filtrado de Colombia → `consultar(OP_CREAR_PRODUCTO, { datos })` con `tipo: 'FILTRADO'`, `origen`, `tamanio`, `gramosCafe: 20`, `precioBase: 2500`, `precioPorGramo: 140`; muestra "Producto guardado correctamente.", limpia el formulario y vuelve a llamar a `OP_PRODUCTOS`), CA-6 (Pastelería con 140 por gramo y un origen elegido → `datos` sin `origen`, `tamanio`, `gramosCafe` ni `precioPorGramo`), CA-7 y CA-8 (`consultar` rechaza → "No se pudo guardar: " + mensaje, el formulario conserva sus valores y no se recarga la lista)
+- [X] T010 [US2] Commit `test: alta de productos desde el panel (rojo)`
 
 ### Implementación (verde)
 
-- [ ] T011 [US2] `src/public/js/admin.js`: `OP_CREAR_PRODUCTO`, `TEXTO_A_TIPO` y `aDatos()` según la tabla "Del formulario a las variables" del contrato (research R3, R4); `guardarProducto()` sin `postJSON`. Commit `feat: alta de productos desde el panel (verde)`
+- [X] T011 [US2] `src/public/js/admin.js`: `OP_CREAR_PRODUCTO`, `TEXTO_A_TIPO` y `aDatos()` según la tabla "Del formulario a las variables" del contrato (research R3, R4); `guardarProducto()` sin `postJSON`. Commit `feat: alta de productos desde el panel (verde)`
 
 ---
 

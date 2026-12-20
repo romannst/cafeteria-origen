@@ -33,9 +33,14 @@
   var OP_PRODUCTOS =
     'query ProductosPanel {' +
     ' productos { id nombre tipo descripcion tamanio gramosCafe variedad { nombre } precio } }';
+  // ABM de la 012 (specs/012-abm-productos/quickstart.md).
+  var OP_CREAR_PRODUCTO =
+    'mutation CrearProducto($datos: ProductoNuevo!) {' +
+    ' crearProducto(datos: $datos) { id nombre tipo precio activo } }';
 
   // El enum TipoProducto se muestra con el nombre de siempre del panel.
   var TIPO_A_TEXTO = { EXPRESO: 'espresso', FILTRADO: 'filtrado', PASTELERIA: 'pasteleria' };
+  var TEXTO_A_TIPO = { espresso: 'EXPRESO', filtrado: 'FILTRADO', pasteleria: 'PASTELERIA' };
   var productosCache = {};
 
   function $(sel) { return document.querySelector(sel); }
@@ -297,33 +302,66 @@
     });
   }
 
+  // Lo que hay escrito en el formulario de productos, sin convertir.
+  function leerFormularioProducto() {
+    return {
+      nombre: $('#p-nombre').value,
+      tipo: TEXTO_A_TIPO[$('#p-tipo').value] || $('#p-tipo').value,
+      descripcion: $('#p-descripcion').value,
+      origen: $('#p-variedad').value,
+      tamanio: $('#p-tamano').value,
+      gramos: $('#p-gramos').value,
+      precioBase: $('#p-precio-base').value,
+      precioPorGramo: $('#p-precio-gramo').value,
+    };
+  }
+
+  // Datos de un alta (contracts/panel-productos.md): una pastelería no manda los campos
+  // de café (research R3) y un dato vacío no se manda, salvo el precio base, que va en 0.
+  function aDatos(f) {
+    var datos = {
+      nombre: f.nombre,
+      tipo: f.tipo,
+      descripcion: f.descripcion,
+      precioBase: Number(f.precioBase || 0),
+    };
+    if (f.tipo !== 'PASTELERIA') {
+      if (f.origen) datos.origen = f.origen;
+      if (f.tamanio) datos.tamanio = f.tamanio;
+      if (f.gramos) datos.gramosCafe = Number(f.gramos);
+      if (f.precioPorGramo) datos.precioPorGramo = Number(f.precioPorGramo);
+    }
+    return datos;
+  }
+
   function guardarProducto(evento) {
     evento.preventDefault();
     var caja = $('#producto-feedback');
     var id = $('#producto-id').value;
+    var formulario = leerFormularioProducto();
 
-    var cuerpo = {
-      nombre: $('#p-nombre').value,
-      tipo: $('#p-tipo').value,
-      variedad: $('#p-variedad').value || null,
-      tamano: $('#p-tamano').value || null,
-      gramos: $('#p-gramos').value ? Number($('#p-gramos').value) : null,
-      precio_base: Number($('#p-precio-base').value || 0),
-      precio_por_gramo: Number($('#p-precio-gramo').value || 0),
-      descripcion: $('#p-descripcion').value,
-    };
+    var peticion = id
+      ? putJSON('/admin/productos/' + id, {
+        nombre: formulario.nombre,
+        tipo: $('#p-tipo').value,
+        variedad: formulario.origen || null,
+        tamano: formulario.tamanio || null,
+        gramos: formulario.gramos ? Number(formulario.gramos) : null,
+        precio_base: Number(formulario.precioBase || 0),
+        precio_por_gramo: Number(formulario.precioPorGramo || 0),
+        descripcion: formulario.descripcion,
+      }).then(function (resp) {
+        if (!resp.ok) throw new Error(resp.data.error || 'error desconocido');
+      })
+      : window.consultar(OP_CREAR_PRODUCTO, { datos: aDatos(formulario) });
 
-    var peticion = id ? putJSON('/admin/productos/' + id, cuerpo) : postJSON('/admin/productos', cuerpo);
-
-    peticion.then(function (resp) {
-      if (!resp.ok) {
-        feedback(caja, 'No se pudo guardar: ' + (resp.data.error || 'error desconocido'), false);
-        return;
-      }
+    peticion.then(function () {
       feedback(caja, 'Producto guardado correctamente.', true);
       $('#form-producto').reset();
       $('#producto-id').value = '';
       cargarProductos();
+    }, function (error) {
+      feedback(caja, 'No se pudo guardar: ' + error.message, false);
     });
   }
 
