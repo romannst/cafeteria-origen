@@ -151,6 +151,30 @@ async function guardar(panel: Panel): Promise<void> {
   await panel.esperar();
 }
 
+/** El botón de una fila de la tabla con ese atributo `data-*` (`borrar`, `editar`). */
+function botonDeFila(panel: Panel, accion: string, id: string): ElementoFalso {
+  const buscar = (nodo: ElementoFalso | string): ElementoFalso | null => {
+    if (typeof nodo === 'string') return null;
+    if (nodo.dataset[accion] === id) return nodo;
+    for (const hijo of nodo.hijos) {
+      const encontrado = buscar(hijo);
+      if (encontrado) return encontrado;
+    }
+    return null;
+  };
+  const boton = buscar(panel.elemento('#tabla-productos'));
+  if (!boton) throw new Error(`no hay botón data-${accion}="${id}" en la tabla`);
+  return boton;
+}
+
+/** Hace click en un botón de la tabla (el panel escucha el click en la tabla). */
+async function clickEnTabla(panel: Panel, boton: ElementoFalso): Promise<void> {
+  const click = panel.elemento('#tabla-productos').listeners.click;
+  if (!click) throw new Error('admin.js no escucha el click de #tabla-productos');
+  click({ preventDefault() {}, target: boton });
+  await panel.esperar();
+}
+
 const EXPRESO: ProductoLista = {
   id: '5',
   nombre: 'Espresso Mediano Colombia',
@@ -309,5 +333,40 @@ describe('043 · US2: alta de productos desde el panel', () => {
     expect(leer(panel)).toEqual(FILTRADO);
     expect(panel.elemento('#form-producto').reseteos).toBe(0);
     expect(panel.llamadasA('ProductosPanel')).toHaveLength(1);
+  });
+});
+
+describe('043 · US4: baja de productos desde el panel', () => {
+  it('CA-14: "Borrar" y confirmar da de baja con eliminarProducto y recarga la lista', async () => {
+    const panel = await cargarPanel([EXPRESO, MUFFIN]);
+    panel.responder('EliminarProducto', () => Promise.resolve({ eliminarProducto: { id: '19', activo: false } }));
+
+    await clickEnTabla(panel, botonDeFila(panel, 'borrar', '19'));
+
+    expect(panel.confirmaciones).toHaveLength(1);
+    expect(panel.llamadasA('EliminarProducto').map((l) => l.variables)).toEqual([{ id: '19' }]);
+    expect(panel.llamadasA('ProductosPanel')).toHaveLength(2);
+    expect(panel.fetchs.filter((url) => url.includes('/productos'))).toEqual([]);
+  });
+
+  it('CA-15: si cancela la confirmación, no borra nada', async () => {
+    const panel = await cargarPanel([EXPRESO, MUFFIN], { confirmar: false });
+
+    await clickEnTabla(panel, botonDeFila(panel, 'borrar', '19'));
+
+    expect(panel.llamadasA('EliminarProducto')).toEqual([]);
+    expect(panel.fetchs.filter((url) => url.includes('/productos'))).toEqual([]);
+  });
+
+  it('CA-16: si el servidor rechaza, muestra "No se pudo borrar: <mensaje>" y recarga la lista', async () => {
+    const panel = await cargarPanel([EXPRESO, MUFFIN]);
+    panel.responder('EliminarProducto', () => Promise.reject(errorGraphQL('NOT_FOUND', 'Producto no encontrado.')));
+
+    await clickEnTabla(panel, botonDeFila(panel, 'borrar', '19'));
+
+    const caja = panel.elemento('#producto-feedback');
+    expect(caja.textContent).toBe('No se pudo borrar: Producto no encontrado.');
+    expect(caja.className).toContain('is-error');
+    expect(panel.llamadasA('ProductosPanel')).toHaveLength(2);
   });
 });
