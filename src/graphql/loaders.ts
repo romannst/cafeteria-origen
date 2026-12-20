@@ -112,14 +112,14 @@ export function crearLoaders(): Loaders {
     const unicos = [...new Set(ids)];
     try {
       const { rows } = await db.query<PedidoRow>(
-        SELECT * FROM pedidos WHERE mesa_id = ANY(::int[]) ORDER BY id DESC,
+        `SELECT * FROM pedidos WHERE mesa_id = ANY($1::int[]) ORDER BY id DESC`,
         [unicos]
       );
       const agrupados = agruparPor(rows, (r) => Number((r as any).mesa_id));
       return ids.map((id) => agrupados.get(Number(id)) ?? []);
     } catch {
       const { rows } = await db.query<PedidoRow>(
-        SELECT * FROM pedidos WHERE mesa = ANY(::text[]) ORDER BY id DESC,
+        `SELECT * FROM pedidos WHERE mesa = ANY($1::text[]) ORDER BY id DESC`,
         [unicos.map(String)]
       );
       const agrupados = agruparPor(rows, (r) => Number((r as any).mesa));

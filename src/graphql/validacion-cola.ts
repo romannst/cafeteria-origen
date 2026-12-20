@@ -15,8 +15,8 @@ export function normalizarPaginacion(input: { limite?: number | null; pagina?: n
   const limitePedido = input.limite ?? LIMITE_PEDIDOS_DEFAULT;
   const paginaPedida = input.pagina ?? 1;
 
-  const limite = Number.isFinite(limitePedido)
-    ? Math.min(Math.max(Math.trunc(limitePedido), 1), LIMITE_PEDIDOS_MAX)
+  const limite = Number.isFinite(limitePedido) && limitePedido >= 1
+    ? Math.min(Math.trunc(limitePedido), LIMITE_PEDIDOS_MAX)
     : LIMITE_PEDIDOS_DEFAULT;
 
   const pagina = Number.isFinite(paginaPedida)
