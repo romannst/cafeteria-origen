@@ -349,16 +349,10 @@
 
     lector.onload = function () {
       var base64 = String(lector.result).split(',')[1] || '';
-      postJSON('/admin/imagenes', {
-        nombre: archivo.name,
-        contenidoBase64: base64,
-      }).then(function (resp) {
-        if (!resp.ok) {
-          feedback(caja, 'No se pudo subir: ' + (resp.data.error || 'error desconocido'), false);
-          return;
-        }
-        feedback(caja, 'Archivo subido a ' + resp.data.url, true);
-      });
+      // graphql.js pide el token CSRF y sube (specs/042-imagenes/contracts/cliente-subida.md).
+      window.subirImagen(archivo.name, base64)
+        .then(function (resultado) { feedback(caja, 'Archivo subido a ' + resultado.url, true); })
+        .catch(function (err) { feedback(caja, 'No se pudo subir: ' + err.message, false); });
     };
 
     lector.readAsDataURL(archivo);

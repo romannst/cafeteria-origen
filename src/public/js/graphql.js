@@ -22,6 +22,18 @@
    - `operationName` es el nombre de la primera operación fuera de las llaves:
      el documento puede tener comentarios, comas y fragmentos antes.
    - El `message` de un error se muestra siempre con textContent.
+
+   También expone la subida de imágenes del panel (042), que es REST y no GraphQL:
+
+     subirImagen(nombre, contenidoBase64) -> Promise<{ mensaje, url, bytes }>
+
+   Contrato: specs/042-imagenes/contracts/cliente-subida.md
+   - Pide GET /api/csrf-token y sube por POST /api/admin/imagenes con el token
+     en X-CSRF-Token. No valida el archivo: eso lo decide el servidor.
+   - Rechaza con el mismo ErrorGraphQL que `consultar`: 'RED' si no se pudo
+     hablar con el servidor o la respuesta no es JSON; si el estado no es 2xx,
+     el `error` del cuerpo y un `codigo` según el estado (CODIGO_POR_ESTADO).
+   - No toca el DOM ni lee archivos: eso queda en admin.js.
    ============================================================================= */
 (function (global) {
   'use strict';
@@ -114,5 +126,51 @@
     });
   }
 
+  /* --------------------------------------------- subida de imágenes (042) */
+  var CSRF = '/api/csrf-token';
+  var SUBIDA = '/api/admin/imagenes';
+
+  // Estado HTTP de una ruta REST → el mismo `codigo` que usaría GraphQL.
+  // Cualquier otro estado no 2xx es INTERNAL_SERVER_ERROR.
+  var CODIGO_POR_ESTADO = {
+    400: 'BAD_USER_INPUT',
+    413: 'BAD_USER_INPUT',
+    401: 'UNAUTHENTICATED',
+    403: 'FORBIDDEN',
+    404: 'NOT_FOUND',
+    429: 'TOO_MANY_REQUESTS',
+  };
+
+  // Pide una ruta REST y resuelve con su cuerpo JSON. Si el estado no es 2xx,
+  // rechaza con el `error` del cuerpo (o `mensajePorDefecto` si no es texto).
+  function pedirJSON(url, init, mensajePorDefecto) {
+    return fetch(url, init).then(function (respuesta) {
+      return respuesta.json().then(function (cuerpo) {
+        return { ok: respuesta.ok, estado: respuesta.status, cuerpo: cuerpo };
+      }, function () {
+        throw errorDeRed();
+      });
+    }, function () {
+      throw errorDeRed();
+    }).then(function (r) {
+      if (r.ok) return r.cuerpo;
+      var mensaje = r.cuerpo && typeof r.cuerpo.error === 'string' ? r.cuerpo.error : mensajePorDefecto;
+      throw errorLocal(CODIGO_POR_ESTADO[r.estado] || 'INTERNAL_SERVER_ERROR', mensaje);
+    });
+  }
+
+  function subirImagen(nombre, contenidoBase64) {
+    return pedirJSON(CSRF, { credentials: 'same-origin' }, 'No se pudo obtener el token CSRF.')
+      .then(function (datos) {
+        return pedirJSON(SUBIDA, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': (datos && datos.token) || '' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ nombre: nombre, contenidoBase64: contenidoBase64 }),
+        }, 'error desconocido');
+      });
+  }
+
   global.consultar = consultar;
+  global.subirImagen = subirImagen;
 })(window);
