@@ -410,7 +410,7 @@ describe('Seguridad · Validación de entrada', () => {
     const contenido = Buffer.from('<script>alert(1)</script>').toString('base64');
 
     const res = await http
-      .post('/api/admin/subir-archivo', { nombre: 'prueba.html', contenidoBase64: contenido })
+      .post('/api/admin/imagenes', { nombre: 'prueba.html', contenidoBase64: contenido })
       .set('X-CSRF-Token', token);
 
     if (res.status === 200) {
@@ -432,7 +432,7 @@ describe('Seguridad · Validación de entrada', () => {
     // Path traversal: el nombre del cliente no puede escribir fuera de uploads.
     const nombreMalicioso = '../../pwned-prueba.html';
     await http
-      .post('/api/admin/subir-archivo', {
+      .post('/api/admin/imagenes', {
         nombre: nombreMalicioso,
         contenidoBase64: contenido,
       })

@@ -126,9 +126,22 @@ El `${ZONA_CAFETERIA}` (la zona horaria de la cafetería) lo introdujimos nosotr
 
 **Cómo lo probamos.** `tests/permisos-regresion.test.ts` ('las rutas REST de administración ya no existen (404)') entra como admin, con token CSRF, y comprueba 404 en las siete rutas de usuarios y reportes; `tests/seguridad.test.ts` ('la ruta REST POST /api/admin/probar-conexion ya no existe (404)') hace lo mismo con `POST /api/admin/probar-conexion`.
 
+**Spec 042.** También se quitó `POST /api/admin/subir-archivo`: la subida de imágenes pasó a `POST /api/admin/imagenes` (ver la sección siguiente). `tests/integration/imagenes-ruta-vieja.test.ts` entra como admin con token CSRF y comprueba que la ruta vieja responde 404 "Ruta no encontrada." sin guardar ningún archivo (CA-19), y que un cuerpo de más de 1 MB enviado ahí responde 413, porque el límite de 3 MB quedó solo en la ruta nueva (CA-20). Con la base real, `tests/subidas-regresion.test.ts` ('CA-19: con sesión admin, POST /api/admin/subir-archivo responde 404') hace la misma comprobación.
+
 **Tests heredados.** Los casos del TP4 que usaban esas rutas se pasaron a GraphQL uno por uno, y los que probaban la capacidad quitada se eliminaron con su justificación. Las dos tablas (migrados y eliminados) están en [`evidencia/administracion/migracion-rest.md`](../evidencia/administracion/migracion-rest.md).
 
 **Costo y límites.**
 - Un admin ya no puede resetear la contraseña de alguien que la olvidó. Hoy eso requiere acceso a la base, y sería una funcionalidad nueva con su propia spec (por ejemplo, un reseteo que obligue a cambiarla en el próximo login).
 - El cierre de sesiones al cambiar de rol se hace sobre las sesiones en memoria del proceso. Con más de una instancia habría que guardar las sesiones en un almacenamiento compartido.
 - `probarConexion` sigue lanzando un proceso por pedido. Lo acota el tiempo límite y que solo puede usarla un admin, pero no tiene un límite propio de frecuencia.
+
+## Subida de imágenes: `/api/admin/imagenes` (spec 042)
+
+**Qué es.** La subida de imágenes es una de las dos rutas REST que deja la consigna. En la 042 cambió de ruta y el panel dejó de subir por su propio `fetch`.
+
+**Qué hicimos.**
+- **Ruta nueva**: `POST /api/admin/imagenes` en lugar de `POST /api/admin/subir-archivo`, con el mismo handler. Sigue aceptando solo PNG válidos de hasta 2 MB, guarda con un nombre UUID generado en el servidor y nunca usa el nombre recibido como ruta. El límite de 3 MB del cuerpo JSON se aplica solo a esta ruta; el resto de `/api` queda en 1 MB.
+- **`subirImagen` en `graphql.js`**: el panel sube con `window.subirImagen(nombre, contenidoBase64)`, así `graphql.js` sigue siendo el único archivo del front que hace la petición. La función no toca el DOM y rechaza con el mismo `ErrorGraphQL` que `consultar`. `admin.js` muestra el resultado y los errores con `textContent` (contrato en `specs/042-imagenes/contracts/cliente-subida.md`).
+- **CSRF**: `subirImagen` pide `GET /api/csrf-token` y manda el token en `X-CSRF-Token`. La ruta pasa por `protegerCsrf`, que también rechaza un `Origin` de otro sitio, y por `requiereRol` de admin. La sesión y el rol se controlan antes que el archivo, así que un pedido sin permiso nunca recibe un 400 que revele algo de la validación.
+
+**Cómo lo probamos.** `tests/seguridad/imagenes-permisos.test.ts`: sin sesión → 401 (CA-13); cliente, mozo y barista → 403 (CA-14); admin sin token o con token falso → 403 "Token CSRF inválido o ausente." (CA-15); token pedido antes del login → 403 (CA-16); `Origin` de otro sitio → 403 "Origen de petición no permitido." (CA-17); con un archivo inválido siguen siendo 401/403 y nunca 400 (CA-18), y en ningún caso queda un archivo nuevo. Del lado del front, `tests/unit/front/graphql-subida.test.ts` prueba `subirImagen` sin `document` (token, `X-CSRF-Token`, cuerpo y errores), y `tests/unit/front/admin-subida.test.ts` ejecuta el panel con un DOM falso y comprueba que un mensaje con HTML se muestra como texto (CA-21 a CA-24).

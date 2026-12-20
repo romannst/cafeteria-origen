@@ -156,10 +156,15 @@ CA-21, que dependen de la conducta pendiente. Así se informa en el PR.
     `document` y con `fetch` falso, como `tests/unit/graphql-cliente.test.ts` del PR #14.
     Cubre CA-21 (token, POST a `/api/admin/imagenes`, cuerpo y resultado con `url`), CA-22
     (`message` y `codigo` del rechazo, y `RED`) y CA-24 (no toca el DOM).
-  - `tests/unit/front/admin-subida.test.ts` lee `admin.js` como texto, como
-    `tests/unit/front/admin-panel.test.ts`. Cubre CA-21 (`subirArchivo` llama `subirImagen(`;
-    no quedan `subir-archivo` ni `/admin/imagenes` en `admin.js`), CA-22 (el `catch` muestra
-    `err.message` con `feedback(…, false)`), CA-23 y CA-24.
+  - `tests/unit/front/admin-subida.test.ts` ejecuta `admin.js` en un contexto `vm` con un
+    DOM falso: elementos que guardan listeners, `className` y `textContent` y registran si
+    se les asigna `innerHTML`, más `FileReader`, `subirImagen`, `consultar` y `fetch` falsos.
+    Dispara el `submit` del formulario y prueba la conducta, no el texto del archivo:
+    CA-21 (qué recibe `subirImagen`, que no haya `fetch` en `admin.js` y el mensaje de
+    éxito), CA-22 (el mensaje de error con `err.message`), CA-23 (sin archivo no lee ni
+    envía) y CA-24 (el HTML se muestra como texto, sin `innerHTML`). En el rojo, CA-24
+    falló junto con CA-21 y CA-22, porque el mensaje que muestra el panel viene de
+    `subirImagen`.
 - **Alternativas**:
   - dejar la subida en `postJSON` (rechazada en la review del PR #18: mantenía una violación
     que esta spec puede sacar);

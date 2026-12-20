@@ -37,7 +37,7 @@ PR #14 esté en `tp-final` (research R1). Las líneas citadas son de esas ramas.
 
 **Purpose**: rama y línea de base
 
-- [ ] T001 Con el PR de la spec 042 aprobado **y el PR #14 integrado a `tp-final`**, crear
+- [x] T001 Con el PR de la spec 042 aprobado **y el PR #14 integrado a `tp-final`**, crear
   la rama `feat/castellini-042-imagenes`: desde `tp-final` si el PR #15 también se integró; si
   no, desde `origin/feat/castellini-040-administracion` con `git merge origin/tp-final` para
   traer el PR #14. Correr `npm ci` y confirmar que coinciden con el plan:
@@ -47,7 +47,7 @@ PR #14 esté en `tp-final` (research R1). Las líneas citadas son de esas ramas.
   `src/public/js/graphql.js` es el del PR #14 (`operationName`, `RED`, `CLIENTE`) y existe
   `tests/unit/graphql-cliente.test.ts`. Si cambiaron, actualizar las líneas en plan.md antes
   de seguir.
-- [ ] T002 Guardar la línea de base en `evidencia/imagenes/linea-base.txt`: `npm run
+- [x] T002 Guardar la línea de base en `evidencia/imagenes/linea-base.txt`: `npm run
   typecheck`, `npm test`, `npm run check:security` y, dentro de Docker,
   `docker compose exec app npm run test:seguridad` (antes, `docker compose restart app`).
 
@@ -57,13 +57,13 @@ PR #14 esté en `tp-final` (research R1). Las líneas citadas son de esas ramas.
 
 **Purpose**: helpers que usan todos los tests nuevos. Sin ellos no empieza ninguna historia.
 
-- [ ] T003 [P] Crear `tests/helpers-png.ts` (sin `any`): `crc32`, `bloque(tipo, datos)` y
+- [x] T003 [P] Crear `tests/helpers-png.ts` (sin `any`): `crc32`, `bloque(tipo, datos)` y
   `pngDePrueba(opciones)` que arma un PNG con su CRC. Las opciones son ancho, alto, tipo de
   color, profundidad, entrelazado, bloque extra, bytes después de `IEND` y tamaño exacto en
   bytes. El tamaño exacto se logra con píxeles al azar (para que no comprima) más un bloque
   `iCCP` de relleno, que está en la lista blanca. Devuelve `Buffer`; `aBase64(buffer)` aparte. Tomar `crc32` y `chunk` de `tests/subidas-regresion.test.ts`. Debe cubrir cada
   regla de data-model.md "Contenido PNG aceptado".
-- [ ] T004 [P] Crear `tests/helpers-imagenes.ts` para Supertest sobre la app real
+- [x] T004 [P] Crear `tests/helpers-imagenes.ts` para Supertest sobre la app real
   (`src/app.ts`), siguiendo `tests/integration/sesion-http.test.ts`:
   `agenteCon(rol | null)` inicia sesión por `POST /graphql` con `LOGIN` de
   `tests/helpers-graphql.ts` (el archivo de test mockea `usuarios.autenticar`);
@@ -92,7 +92,7 @@ PR #14 esté en `tp-final` (research R1). Las líneas citadas son de esas ramas.
 
 ### Tests (rojo)
 
-- [ ] T005 [P] [US1] Crear `tests/integration/imagenes-subida-http.test.ts` con:
+- [x] T005 [P] [US1] Crear `tests/integration/imagenes-subida-http.test.ts` con:
   - **CA-1**: 200 con `mensaje`, `url` y `bytes` igual al largo del PNG;
   - **CA-2**: nombre que cumple data-model.md `Imagen subida.nombre en disco` (UUID `.png`)
     y no contiene nada del nombre enviado;
@@ -105,34 +105,34 @@ PR #14 esté en `tp-final` (research R1). Las líneas citadas son de esas ramas.
     CSP `sandbox`.
 
   Ver `contracts/imagenes.http.md`.
-- [ ] T006 [P] [US4] Crear `tests/integration/imagenes-ruta-vieja.test.ts` con:
+- [x] T006 [P] [US4] Crear `tests/integration/imagenes-ruta-vieja.test.ts` con:
   - **CA-19**: admin con token válido, PNG válido a `/api/admin/subir-archivo` → 404
     "Ruta no encontrada." y sin archivos nuevos;
   - **CA-20**: un PNG válido de unos 1,5 MB (`pngDePrueba` con tamaño objetivo) se acepta en
     `/api/admin/imagenes` (200), y un cuerpo de más de 1 MB a `/api/admin/subir-archivo` y a
     `/api/pedidos` responde 413 "La solicitud es demasiado grande.".
-- [ ] T007 [US1] Pasar los tests heredados a la ruta nueva sin tocar nada más (research R8).
+- [x] T007 [US1] Pasar los tests heredados a la ruta nueva sin tocar nada más (research R8).
   - En `tests/subidas-regresion.test.ts`, cambiar los 8 usos de `/api/admin/subir-archivo`
     por `/api/admin/imagenes` y agregar
     `it('CA-19: con sesión admin, POST /api/admin/subir-archivo responde 404')`.
   - En `tests/seguridad.test.ts`, cambiar las líneas 413 y 435.
-- [ ] T008 [US1] Correr `npm test` y confirmar que fallan CA-1 a CA-4, CA-19 y CA-20 por la
+- [x] T008 [US1] Correr `npm test` y confirmar que fallan CA-1 a CA-4, CA-19 y CA-20 por la
   conducta pendiente (404, 200 o 400 donde se espera otra cosa), no por errores de
   compilación. Guardar la salida en `evidencia/imagenes/rojo-ruta.txt`. Commit:
   `test: 042 subida en /api/admin/imagenes (rojo)`.
 
 ### Implementación (verde)
 
-- [ ] T009 [US1] En `src/routes/admin.routes.ts:143`, cambiar `router.post('/subir-archivo'`
+- [x] T009 [US1] En `src/routes/admin.routes.ts:143`, cambiar `router.post('/subir-archivo'`
   por `router.post('/imagenes'` y actualizar el comentario de la línea 130. No tocar el cuerpo
   del handler: la validación previa es la que encuentran VAL-04/VAL-05 (research R3). El
   handler tiene que seguir aplicando, sin cambios, estas reglas de data-model.md:
   - `Pedido de subida.nombre` y `Pedido de subida.contenidoBase64`;
   - "Contenido PNG aceptado", a través de `imagenPng`;
   - `Imagen subida.nombre en disco`, `Imagen subida.dirección` e `Imagen subida.bytes`.
-- [ ] T010 [US4] En `src/app.ts:37`, cambiar la ruta del `express.json({ limit: '3mb' })` a
+- [x] T010 [US4] En `src/app.ts:37`, cambiar la ruta del `express.json({ limit: '3mb' })` a
   `'/api/admin/imagenes'` (research R4).
-- [ ] T011 [US1] Correr `npm run typecheck`, `npm test` y, dentro de Docker (después de
+- [x] T011 [US1] Correr `npm run typecheck`, `npm test` y, dentro de Docker (después de
   `docker compose restart app`), `node --import tsx --test tests/subidas-regresion.test.ts` y
   `npm run test:seguridad`, todo en verde. Guardar en `evidencia/imagenes/verde-ruta.txt`.
   Commit: `feat: 042 subida en /api/admin/imagenes (verde)`.
@@ -147,7 +147,7 @@ PR #14 esté en `tp-final` (research R1). Las líneas citadas son de esas ramas.
 
 **Independent Test**: cada caso inválido responde 400 con su mensaje fijo y no deja archivos.
 
-- [ ] T012 [US2] Crear `tests/seguridad/imagenes-validacion.test.ts`. Cada caso verifica
+- [x] T012 [US2] Crear `tests/seguridad/imagenes-validacion.test.ts`. Cada caso verifica
   400, el mensaje de `contracts/imagenes.http.md` y que `archivosEn(UPLOADS_DIR)` no cambió.
   Los casos:
   - **CA-5**: sin `nombre`, sin `contenidoBase64`, y vacíos.
@@ -164,7 +164,7 @@ PR #14 esté en `tp-final` (research R1). Las líneas citadas son de esas ramas.
     entrelazado, bytes después de `IEND` y bloque `tEXt`. Los bordes 4096×1 y 1×4096 se
     aceptan.
   - **CA-12**: ningún `error` contiene el nombre ni el contenido enviados.
-- [ ] T013 [US2] Comprobar que el test detecta una regresión. Cambiar temporalmente
+- [x] T013 [US2] Comprobar que el test detecta una regresión. Cambiar temporalmente
   `imagenPng` en `src/validacion-archivo.ts` para que devuelva los datos sin llamar a
   `pngValido`, correr el archivo y ver fallar CA-9 y CA-11. Revertir con
   `git checkout -- src/validacion-archivo.ts` y anotar el resultado en
@@ -181,7 +181,7 @@ PR #14 esté en `tp-final` (research R1). Las líneas citadas son de esas ramas.
 **Independent Test**: sin sesión, con rol no admin y sin token válido se rechaza, y no se
 guarda nada.
 
-- [ ] T014 [US3] Crear `tests/seguridad/imagenes-permisos.test.ts` con un PNG válido y estos
+- [x] T014 [US3] Crear `tests/seguridad/imagenes-permisos.test.ts` con un PNG válido y estos
   casos (orden de controles en research R6):
   - **CA-13**: sin sesión y con token de visitante → 401 (sin ningún token sería 403 de CSRF,
     que no es este caso);
@@ -194,7 +194,7 @@ guarda nada.
     400.
 
   En todos los casos, sin archivos nuevos.
-- [ ] T015 [US3] Comprobar que el test detecta una regresión, revirtiendo cada cambio antes
+- [x] T015 [US3] Comprobar que el test detecta una regresión, revirtiendo cada cambio antes
   del siguiente:
   - sacar `router.use(requiereRol(...ROLES_ADMIN))` de `src/routes/admin.routes.ts` → falla
     CA-14;
@@ -214,7 +214,7 @@ subida sale de `api()`/`postJSON` de `admin.js` (research R9,
 **Independent Test**: desde el panel, un PNG válido muestra su dirección y uno inválido
 muestra el error (quickstart.md, "A mano, en el panel").
 
-- [ ] T016 [P] [US5] Crear los dos tests del panel (sin DOM; research R9):
+- [x] T016 [P] [US5] Crear los dos tests del panel (sin DOM; research R9):
   - `tests/unit/front/graphql-subida.test.ts`: carga `src/public/js/graphql.js` en un
     contexto `vm` sin `document` y con `fetch` falso, como `tests/unit/graphql-cliente.test.ts`
     del PR #14, y exige `window.subirImagen`. Casos:
@@ -227,24 +227,33 @@ muestra el error (quickstart.md, "A mano, en el panel").
       `contracts/cliente-subida.md`);
     - **CA-24**: lo cumple el contexto sin `document`: si `subirImagen` tocara el DOM, el
       test fallaría.
-  - `tests/unit/front/admin-subida.test.ts`: lee `src/public/js/admin.js` como texto, como
-    `tests/unit/front/admin-panel.test.ts`. Casos:
-    - **CA-21**: el cuerpo de `subirArchivo` llama `subirImagen(`; en `admin.js` no aparecen
-      `subir-archivo` ni `/admin/imagenes`;
-    - **CA-22**: el `catch` de `subirImagen` llama `feedback(caja, 'No se pudo subir: ' +
-      err.message, false)`;
-    - **CA-23**: sin archivo, llama `feedback` con "Elegí un archivo primero." y sale antes de
-      `new FileReader()`;
-    - **CA-24**: `feedback` asigna `textContent` y `admin.js` no usa `innerHTML`.
-- [ ] T017 [US5] Correr `npx vitest run tests/unit/front/graphql-subida.test.ts
+  - `tests/unit/front/admin-subida.test.ts`: ejecuta `src/public/js/admin.js` en un contexto
+    `vm` con un DOM falso (sin jsdom): cada selector devuelve un elemento falso que guarda sus
+    listeners, `className` y `textContent`, y registra si se le asigna `innerHTML`.
+    `FileReader`, `subirImagen`, `consultar` y `fetch` son falsos y registran sus llamadas. El
+    test dispara el `submit` de `#form-upload` y mira lo que hace el panel. Casos:
+    - **CA-21**: `subirImagen` recibe el nombre del archivo y el base64 sin el prefijo `data:`;
+      `admin.js` no hace `fetch` para subir; con el 200, `#upload-feedback` muestra
+      "Archivo subido a <url>" como éxito;
+    - **CA-22**: si `subirImagen` rechaza, `#upload-feedback` muestra
+      "No se pudo subir: <err.message>" como error;
+    - **CA-23**: sin archivo, muestra "Elegí un archivo primero." y no crea `FileReader`, no
+      llama `subirImagen` ni hace `fetch`;
+    - **CA-24**: un error o una dirección con HTML se muestran como texto en `textContent` y
+      no se asigna `innerHTML`.
+- [x] T017 [US5] Correr `npx vitest run tests/unit/front/graphql-subida.test.ts
   tests/unit/front/admin-subida.test.ts tests/unit/graphql-cliente.test.ts` y confirmar:
-  - fallan CA-21 y CA-22 de los dos archivos nuevos, porque `subirImagen` no existe;
-  - CA-23 y CA-24 de `admin-subida.test.ts` pasan (conservación);
+  - fallan CA-21 y CA-22 de los dos archivos nuevos, porque `subirImagen` no existe y
+    `admin.js` todavía sube por `api()`;
+  - CA-24 también falla en los dos archivos: en `admin-subida.test.ts`, porque el mensaje que
+    se muestra viene de `subirImagen`, que el panel todavía no llama, así que
+    `#upload-feedback` queda vacío;
+  - CA-23 de `admin-subida.test.ts` pasa (conservación);
   - los tests del PR #14 siguen en verde.
 
   Guardar en `evidencia/imagenes/rojo-panel.txt`. Commit:
   `test: 042 el panel sube con subirImagen (rojo)`.
-- [ ] T018 [US5] Implementar el panel:
+- [x] T018 [US5] Implementar el panel:
   - en `src/public/js/graphql.js`, agregar `subirImagen` según `contracts/cliente-subida.md`,
     en el mismo IIFE, con `global.subirImagen = subirImagen`. Reusar `errorLocal` y
     `errorDeRed`, no tocar `consultar` ni `nivelSuperior`, no usar `exec(` (CMD-01) y sumar
@@ -254,7 +263,7 @@ muestra el error (quickstart.md, "A mano, en el panel").
     ("Archivo subido a …", "No se pudo subir: …"). No tocar `api()`, `postJSON` ni
     `putJSON`: los siguen usando las rutas REST que no son de esta spec (plan.md, Complexity
     Tracking).
-- [ ] T019 [US5] Correr `npm test` en verde (incluido `tests/unit/graphql-cliente.test.ts`),
+- [x] T019 [US5] Correr `npm test` en verde (incluido `tests/unit/graphql-cliente.test.ts`),
   `npm run check:security` sin ✘ críticos y los pasos 1 a 5 de quickstart.md "A mano, en el
   panel" (con `docker compose restart app`). Guardar las capturas en
   `evidencia/imagenes/capturas/`. Commit:
@@ -268,11 +277,11 @@ muestra el error (quickstart.md, "A mano, en el panel").
 
 **Independent Test**: un `.html` puesto en la carpeta de imágenes se descarga.
 
-- [ ] T020 [P] [US6] Crear `tests/seguridad/imagenes-servido.test.ts` con **CA-25**: escribir
+- [x] T020 [P] [US6] Crear `tests/seguridad/imagenes-servido.test.ts` con **CA-25**: escribir
   `<uuid>.html` en la carpeta temporal y pedir `GET /uploads/<uuid>.html` sin sesión. Debe
   responder 200 con `Content-Disposition: attachment`, `Content-Security-Policy: sandbox` y
   `X-Content-Type-Options: nosniff`.
-- [ ] T021 [US6] Comprobar que el test detecta una regresión. Sacar temporalmente el
+- [x] T021 [US6] Comprobar que el test detecta una regresión. Sacar temporalmente el
   `Content-Disposition` de `setHeaders` en `src/app.ts` → CA-25 falla. Revertir, anotar en
   `evidencia/imagenes/conservacion.md` y hacer el commit
   `test: 042 servido de /uploads (conservación)`.
@@ -281,13 +290,13 @@ muestra el error (quickstart.md, "A mano, en el panel").
 
 ## Phase 8: Polish
 
-- [ ] T022 En `package.json`, sumar `tests/subidas-regresion.test.ts` al script
+- [x] T022 En `package.json`, sumar `tests/subidas-regresion.test.ts` al script
   `test:seguridad` (research R8). Correrlo dentro de Docker. Commit:
   `chore: 042 test:seguridad suma la batería de subidas`.
-- [ ] T023 [P] Correr `npm run check:security` y confirmar VAL-04 y VAL-05 en ✔ y ningún ✘
+- [x] T023 [P] Correr `npm run check:security` y confirmar VAL-04 y VAL-05 en ✔ y ningún ✘
   crítico. No se cambian patrones en `scripts/check-security.ts`. Guardar en
   `evidencia/imagenes/verificacion-check-security.txt`.
-- [ ] T024 [P] Documentar el cambio (research R10).
+- [x] T024 [P] Documentar el cambio (research R10).
   - `INFORME-SEGURIDAD.md`: después de las líneas 751 y 759, agregar una nota de que la ruta
     pasó a `POST /api/admin/imagenes` en la 042, sin reescribir la evidencia del TP4.
   - `informe/SEGURIDAD-GRAPHQL.md`: en "Menos superficie: rutas REST quitadas", sumar
@@ -297,8 +306,10 @@ muestra el error (quickstart.md, "A mano, en el panel").
     `specs/042-imagenes/contracts/cliente-subida.md`. Coordinarla con quien lleva el PR #14
     (research R9).
 
+  Nota: `INFORME-SEGURIDAD.md` no se tocó. Es el informe del TP4, la VUL-12 es de otro integrante y en la review del #20 Román estuvo de acuerdo en dejarla como está. El cambio quedó en `informe/SEGURIDAD-GRAPHQL.md`.
+
   Commit: `docs: 042 subida en /api/admin/imagenes`.
-- [ ] T025 Verificación final, con las salidas en `evidencia/imagenes/` (`verificacion-*.txt`):
+- [x] T025 Verificación final, con las salidas en `evidencia/imagenes/` (`verificacion-*.txt`):
   - `npm run typecheck`, `npm test`, `npm run check:security`;
   - dentro de Docker, `npm run test:seguridad` y `npm run test:todo`.
 
@@ -306,7 +317,7 @@ muestra el error (quickstart.md, "A mano, en el panel").
   verifican el 404 o que la ruta ya no se usa (T006, T007, T016). Y
   `grep -n "fetch(" src/public/js/admin.js`: solo dentro de `api()`, que usan las rutas de
   Complexity Tracking.
-- [ ] T026 Marcar las tareas hechas en este archivo y abrir el PR a `tp-final`. En la
+- [x] T026 Marcar las tareas hechas en este archivo y abrir el PR a `tp-final`. En la
   descripción van:
   - el commit en rojo y el verde de cada fase con conducta nueva (T008/T011, T017/T019);
   - por qué US2, US3 y US6 no tienen commit en rojo (research R6), con las mutaciones de

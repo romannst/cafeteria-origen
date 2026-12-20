@@ -34,7 +34,7 @@ app.use(
   })
 );
 
-app.use('/api/admin/subir-archivo', express.json({ limit: '3mb' }));
+app.use('/api/admin/imagenes', express.json({ limit: '3mb' }));
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true }));
 

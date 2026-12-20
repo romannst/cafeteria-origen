@@ -127,7 +127,7 @@ router.delete('/productos/:id', async (req, res, next) => {
 });
 
 /**
- * POST /api/admin/subir-archivo
+ * POST /api/admin/imagenes
  *
  * -----------------------------------------------------------------------------
  * Línea de base: carga de archivos sin restricciones (OWASP A04:2021).
@@ -140,7 +140,7 @@ router.delete('/productos/:id', async (req, res, next) => {
  * sirve por la ruta controlada en app.ts.
  * -----------------------------------------------------------------------------
  */
-router.post('/subir-archivo', (req, res, next) => {
+router.post('/imagenes', (req, res, next) => {
   try {
     const { nombre, contenidoBase64 } = req.body || {};
 
