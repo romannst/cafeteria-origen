@@ -52,3 +52,73 @@ export function consultaFalsa(filas: Producto[]) {
     return { rows, rowCount: rows.length, command: 'SELECT', oid: 0, fields: [] };
   };
 }
+
+/** Fila de `pedido_items` (spec 012, CA-13). */
+export interface ItemPedidoFalso {
+  pedido_id: number;
+  producto_id: number;
+  cantidad: number;
+  precio_unitario: number;
+}
+
+/**
+ * Tabla `productos` en memoria con escritura, para el ABM (spec 012). Entiende
+ * las sentencias del servicio: SELECT de todo o por id, INSERT, UPDATE de todas
+ * las columnas y la baja lógica. Un nombre repetido sin distinguir mayúsculas
+ * falla con el código 23505, como el índice `productos_nombre_unico`.
+ * `sentencias` guarda el SQL recibido, para ver que nunca hay un DELETE.
+ */
+export function tablaProductos(iniciales: Producto[] = filasIniciales(), items: ItemPedidoFalso[] = []) {
+  const filas = iniciales.map((f) => ({ ...f }));
+  const sentencias: string[] = [];
+  let siguiente = Math.max(0, ...filas.map((f) => f.id)) + 1;
+
+  const resultado = (rows: Producto[]) => ({
+    rows: rows.map((f) => ({ ...f })),
+    rowCount: rows.length,
+    command: '',
+    oid: 0,
+    fields: [],
+  });
+
+  function nombreRepetido(nombre: unknown, salvoId?: number): void {
+    const buscado = String(nombre).toLowerCase();
+    if (filas.some((f) => f.id !== salvoId && f.nombre.toLowerCase() === buscado)) {
+      throw Object.assign(new Error('duplicate key value violates unique constraint'), { code: '23505' });
+    }
+  }
+
+  async function consulta(sql: string, params: unknown[] = []) {
+    const sentencia = sql.replace(/\s+/g, ' ').trim();
+    sentencias.push(sentencia);
+    if (/^SELECT \* FROM productos WHERE id = \$1/i.test(sentencia)) {
+      return resultado(filas.filter((f) => f.id === Number(params[0])));
+    }
+    if (/^SELECT \* FROM productos/i.test(sentencia)) return resultado(filas);
+    if (/^INSERT INTO productos/i.test(sentencia)) {
+      const [nombre, tipo, variedad, tamano, gramos, precio_base, precio_por_gramo, descripcion] = params;
+      nombreRepetido(nombre);
+      const fila = {
+        id: siguiente++, nombre, tipo, variedad, tamano, gramos, precio_base, precio_por_gramo, descripcion, activo: true,
+      } as Producto;
+      filas.push(fila);
+      return resultado([fila]);
+    }
+    if (/^UPDATE productos SET activo = false WHERE id = \$1/i.test(sentencia)) {
+      const fila = filas.find((f) => f.id === Number(params[0]));
+      if (fila) fila.activo = false;
+      return resultado(fila ? [fila] : []);
+    }
+    if (/^UPDATE productos SET nombre = \$1/i.test(sentencia)) {
+      const [nombre, tipo, variedad, tamano, gramos, precio_base, precio_por_gramo, descripcion, activo, id] = params;
+      const fila = filas.find((f) => f.id === Number(id));
+      if (!fila) return resultado([]);
+      nombreRepetido(nombre, fila.id);
+      Object.assign(fila, { nombre, tipo, variedad, tamano, gramos, precio_base, precio_por_gramo, descripcion, activo });
+      return resultado([fila]);
+    }
+    throw new Error(`SQL no previsto en el falso: ${sentencia}`);
+  }
+
+  return { filas, items, sentencias, consulta };
+}

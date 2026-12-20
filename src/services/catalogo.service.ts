@@ -20,6 +20,9 @@ export interface FiltrosCatalogo {
 /** Datos que manda el panel de administración al crear o editar. */
 export type DatosProductoEntrada = Partial<DatosProducto> & { activo?: boolean };
 
+/** Un producto ya validado (spec 012, `validacion-producto.ts`). */
+export type DatosProductoValidos = DatosProducto & { activo?: boolean };
+
 /** Id tal como llega en la URL (texto) o ya convertido. */
 type Id = number | string;
 
@@ -77,8 +80,17 @@ export async function obtener(id: Id): Promise<ProductoConPrecio | null> {
   return { ...rows[0], precio: calcularPrecio(rows[0]) };
 }
 
-/** Crea un producto nuevo. */
-export async function crear(datos: DatosProductoEntrada): Promise<Producto> {
+/** Fila → producto con el precio de `calcularPrecio()` (spec 012, research R6). */
+function conPrecio(fila: Producto): ProductoConPrecio {
+  return { ...fila, precio: calcularPrecio(fila) };
+}
+
+/**
+ * Crea un producto. Por GraphQL llega validado; el panel REST todavía lo usa
+ * con su propio cuerpo hasta que se migre (research R7). Un nombre repetido
+ * falla con 23505.
+ */
+export async function crear(datos: DatosProductoValidos | DatosProductoEntrada): Promise<ProductoConPrecio> {
   const { rows } = await db.query<Producto>(
     `INSERT INTO productos (nombre, tipo, variedad, tamano, gramos, precio_base, precio_por_gramo, descripcion)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
@@ -94,11 +106,41 @@ export async function crear(datos: DatosProductoEntrada): Promise<Producto> {
       datos.descripcion || '',
     ]
   );
-  return rows[0];
+  return conPrecio(rows[0]);
 }
 
-/** Actualiza un producto. */
-export async function actualizar(id: Id, datos: DatosProductoEntrada): Promise<Producto | null> {
+/** Sin validar: lo usa el panel REST hasta que se migre (research R7). */
+const sinValidar = (datos: DatosProductoEntrada) => datos;
+
+/**
+ * Modificación parcial (spec 012, research R2): lee la fila, le aplica los
+ * cambios, valida el producto completo con `validar` y guarda todas las
+ * columnas. Devuelve null si el producto no existe. La validación se recibe
+ * como función para que el servicio no dependa de la capa GraphQL.
+ */
+export async function actualizar(
+  id: Id,
+  cambios: Record<string, unknown>,
+  validar: (fusionado: DatosProductoEntrada) => DatosProductoEntrada = sinValidar,
+): Promise<ProductoConPrecio | null> {
+  const actual = await obtener(id);
+  if (!actual) return null;
+
+  const fila: DatosProductoEntrada = {
+    nombre: actual.nombre,
+    tipo: actual.tipo,
+    variedad: actual.variedad,
+    tamano: actual.tamano,
+    gramos: actual.gramos,
+    // NUMERIC llega como texto desde PostgreSQL.
+    precio_base: Number(actual.precio_base),
+    precio_por_gramo: Number(actual.precio_por_gramo),
+    descripcion: actual.descripcion ?? '',
+    activo: actual.activo,
+  };
+  const presentes = Object.fromEntries(Object.entries(cambios).filter(([, valor]) => valor !== undefined));
+  const datos = validar({ ...fila, ...presentes });
+
   const { rows } = await db.query<Producto>(
     `UPDATE productos
         SET nombre = $1, tipo = $2, variedad = $3, tamano = $4, gramos = $5,
@@ -115,19 +157,22 @@ export async function actualizar(id: Id, datos: DatosProductoEntrada): Promise<P
       datos.precio_por_gramo ?? 0,
       datos.descripcion || '',
       datos.activo !== false,
-      id,
+      actual.id,
     ]
   );
-  return rows[0] || null;
+  return rows[0] ? conPrecio(rows[0]) : null;
 }
 
-/** Elimina (desactiva) un producto. */
-export async function eliminar(id: Id): Promise<Producto | null> {
+/**
+ * Baja lógica: no borra la fila, así los pedidos viejos la siguen nombrando
+ * (spec 012, research R5). Si ya estaba de baja, vuelve igual (idempotente).
+ */
+export async function eliminar(id: Id): Promise<ProductoConPrecio | null> {
   const { rows } = await db.query<Producto>(
     'UPDATE productos SET activo = false WHERE id = $1 RETURNING *',
     [id]
   );
-  return rows[0] || null;
+  return rows[0] ? conPrecio(rows[0]) : null;
 }
 
 /** Lista las variedades disponibles en el catálogo. */

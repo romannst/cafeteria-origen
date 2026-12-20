@@ -1,4 +1,5 @@
 import { destruirSesionesDeUsuario } from '../../middleware/sesion';
+import * as catalogo from '../../services/catalogo.service';
 import * as comentarios from '../../services/comentarios.service';
 import * as conexion from '../../services/conexion.service';
 import * as usuarios from '../../services/usuarios.service';
@@ -9,6 +10,7 @@ import { errorGraphQL } from '../errores';
 import type { MutationResolvers } from '../generated/tipos';
 import { devolverIntentoDeLogin, reservarIntentoDeLogin } from '../rate-limit-login';
 import { validarHost, validarIdUsuario } from '../validacion-admin';
+import { aCambios, aEntrada, errorNombreRepetido, esNombreRepetido, validarProducto } from '../validacion-producto';
 import { validarResena } from '../validacion-resena';
 import { validarLogin } from '../validacion-sesion';
 import { ENUM_A_ROL } from './Usuario';
@@ -17,6 +19,7 @@ import { ENUM_A_ROL } from './Usuario';
 export const CREDENCIALES_INVALIDAS = 'Usuario o contraseña incorrectos.';
 export const SIN_SESION_RESENA = 'Tenés que iniciar sesión para publicar una reseña.';
 export const RESENA_INEXISTENTE = 'No existe esa reseña.';
+export const PRODUCTO_INEXISTENTE = 'Producto no encontrado.';
 export const DEMASIADOS_INTENTOS = 'Demasiados intentos. Probá de nuevo en unos minutos.';
 
 export const Mutation: MutationResolvers = {
@@ -96,5 +99,41 @@ export const Mutation: MutationResolvers = {
     const eliminada = await comentarios.eliminar(Number(id));
     if (!eliminada) throw errorGraphQL('NOT_FOUND', RESENA_INEXISTENTE);
     return eliminada;
+  },
+
+  // --- ABM de productos (spec 012) ------------------------------------------
+  // El rol se controla antes que nada (fallas 18/19): quien no es admin no
+  // llega a la base ni puede averiguar qué productos existen (CA-18).
+  crearProducto: async (_padre, { datos }, ctx) => {
+    exigirRol(ctx, 'admin');
+    const valido = validarProducto(aEntrada(datos));
+    try {
+      return await catalogo.crear(valido);
+    } catch (error) {
+      if (esNombreRepetido(error)) throw errorNombreRepetido();
+      throw error;
+    }
+  },
+
+  actualizarProducto: async (_padre, { id, cambios }, ctx) => {
+    exigirRol(ctx, 'admin');
+    if (!idValido(id)) throw errorGraphQL('NOT_FOUND', PRODUCTO_INEXISTENTE);
+    const entrada = aCambios(cambios);
+    try {
+      const actualizado = await catalogo.actualizar(Number(id), entrada, validarProducto);
+      if (!actualizado) throw errorGraphQL('NOT_FOUND', PRODUCTO_INEXISTENTE);
+      return actualizado;
+    } catch (error) {
+      if (esNombreRepetido(error)) throw errorNombreRepetido();
+      throw error;
+    }
+  },
+
+  eliminarProducto: async (_padre, { id }, ctx) => {
+    exigirRol(ctx, 'admin');
+    if (!idValido(id)) throw errorGraphQL('NOT_FOUND', PRODUCTO_INEXISTENTE);
+    const eliminado = await catalogo.eliminar(Number(id));
+    if (!eliminado) throw errorGraphQL('NOT_FOUND', PRODUCTO_INEXISTENTE);
+    return eliminado;
   },
 };
