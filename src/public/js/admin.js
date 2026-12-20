@@ -37,6 +37,7 @@
   var OP_CREAR_PRODUCTO =
     'mutation CrearProducto($datos: ProductoNuevo!) {' +
     ' crearProducto(datos: $datos) { id nombre tipo precio activo } }';
+  var OP_ELIMINAR_PRODUCTO = 'mutation EliminarProducto($id: ID!) { eliminarProducto(id: $id) { id activo } }';
 
   // El enum TipoProducto se muestra con el nombre de siempre del panel.
   var TIPO_A_TEXTO = { EXPRESO: 'espresso', FILTRADO: 'filtrado', PASTELERIA: 'pasteleria' };
@@ -371,8 +372,10 @@
     var id = btn.getAttribute('data-borrar');
     if (!confirm('¿Borrar el producto #' + id + '?')) return;
 
-    api('/admin/productos/' + id, { method: 'DELETE' }).then(function (resp) {
-      if (!resp.ok) alert('No se pudo borrar: ' + (resp.data.error || 'error'));
+    window.consultar(OP_ELIMINAR_PRODUCTO, { id: id }).then(function () {
+      cargarProductos();
+    }, function (error) {
+      feedback($('#producto-feedback'), 'No se pudo borrar: ' + error.message, false);
       cargarProductos();
     });
   }

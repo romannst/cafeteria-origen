@@ -58,13 +58,13 @@ description: "Tareas de 043-panel-productos"
 
 ### Tests (rojo)
 
-- [ ] T012 [P] [US4] `tests/unit/front/admin-panel.test.ts`: sumar `OP_ELIMINAR_PRODUCTO` (`mutation EliminarProducto` sobre `eliminarProducto`) a `OPERACIONES`, con el CA-14
-- [ ] T013 [P] [US4] `tests/unit/front/admin-productos.test.ts`: CA-14 (click en `[data-borrar="12"]` y `confirm` → `consultar(OP_ELIMINAR_PRODUCTO, { id: '12' })` y recarga la lista), CA-15 (`confirm` en falso → no llama a `consultar`), CA-16 (`consultar` rechaza → "No se pudo borrar: " + mensaje y recarga la lista)
-- [ ] T014 [US4] Commit `test: baja de productos desde el panel (rojo)`
+- [X] T012 [P] [US4] `tests/unit/front/admin-panel.test.ts`: sumar `OP_ELIMINAR_PRODUCTO` (`mutation EliminarProducto` sobre `eliminarProducto`) a `OPERACIONES`, con el CA-14
+- [X] T013 [P] [US4] `tests/unit/front/admin-productos.test.ts`: CA-14 (click en `[data-borrar="12"]` y `confirm` → `consultar(OP_ELIMINAR_PRODUCTO, { id: '12' })` y recarga la lista), CA-15 (`confirm` en falso → no llama a `consultar`), CA-16 (`consultar` rechaza → "No se pudo borrar: " + mensaje y recarga la lista)
+- [X] T014 [US4] Commit `test: baja de productos desde el panel (rojo)`
 
 ### Implementación (verde)
 
-- [ ] T015 [US4] `src/public/js/admin.js`: `OP_ELIMINAR_PRODUCTO` y `borrarProducto()` con `consultar`, mensaje en `#producto-feedback` en lugar de `alert`. Commit `feat: baja de productos desde el panel (verde)`
+- [X] T015 [US4] `src/public/js/admin.js`: `OP_ELIMINAR_PRODUCTO` y `borrarProducto()` con `consultar`, mensaje en `#producto-feedback` en lugar de `alert`. Commit `feat: baja de productos desde el panel (verde)`
 
 ---
 
