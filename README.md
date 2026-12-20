@@ -197,7 +197,6 @@ cafeteria-origen/
 │   ├── routes/                 # endpoints REST
 │   └── public/                 # el sitio web (HTML + CSS + JS)
 ├── tests/                      # tests funcionales (npm test)
-│   ├── productos.test.ts
 │   ├── pedidos.test.ts
 │   ├── auth.test.ts
 │   ├── reportes.test.ts
@@ -213,15 +212,12 @@ cafeteria-origen/
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| GET | `/api/productos?tipo=&variedad=&q=` | Catálogo con filtros |
-| GET | `/api/productos/variedades` | Orígenes disponibles |
-| GET | `/api/productos/:id` | Un producto |
 | POST | `/api/pedidos` | Crear pedido (devuelve el total) |
 | GET | `/api/pedidos?mesa=` | Pedidos de todas las mesas |
 | GET | `/api/pedidos/:id` | Pedido con sus items |
 | PATCH | `/api/pedidos/:id/estado` | Cambiar estado |
 | POST | `/graphql`: `mutation login(usuario, contrasena)` · `mutation logout` · `query yo` | Sesión |
-| — | `/api/admin/*` | Panel (productos, subida de archivos, cambiar mi contraseña) |
+| — | `/api/admin/*` | Panel (subida de imágenes, cambiar mi contraseña) |
 | GET | `/api/_diagnostico` | Diagnóstico del servidor |
 
 ### GraphQL · administración (040)
@@ -255,8 +251,8 @@ ni el nombre de usuario de otra cuenta: cada uno cambia la suya con
 
 ### GraphQL: catálogo (`POST /graphql`)
 
-El sitio público ya pide el menú por GraphQL. `GET /api/productos` queda solo
-para el panel hasta que se migre el ABM de productos.
+El sitio público y el panel piden el catálogo por GraphQL. `GET /api/productos`
+se quitó con la migración del panel (spec 043).
 
 ```graphql
 # Menú filtrado. Todos los filtros son opcionales y se cumplen a la vez:
@@ -315,8 +311,8 @@ mutation EliminarResena($id: ID!) {
 ### GraphQL: ABM de productos (`POST /graphql`)
 
 Estas tres mutations no están en el esquema de referencia del enunciado: las
-agrega la spec 012. Son solo para admin. Las rutas REST del panel
-(`/api/admin/productos`) siguen hasta que se migre esa sección del panel.
+agrega la spec 012. Son solo para admin. La pestaña Productos del panel las usa
+(spec 043) y las rutas REST `/api/admin/productos` se quitaron.
 
 ```graphql
 # Alta. Un café lleva origen, tamanio, gramosCafe y precioPorGramo; una

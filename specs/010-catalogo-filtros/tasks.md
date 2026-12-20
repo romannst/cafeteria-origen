@@ -128,7 +128,7 @@ implementación va en otro commit (`feat:`). El agente no modifica los tests en 
 
 ## Phase 8: Polish
 
-- [ ] T033 Eliminar `src/routes/productos.routes.ts`, su montaje en `src/app.ts` y `tests/productos.test.ts` (ya migrado). **No se hace en 010 ni en 012**: el panel (`admin.js:272`) lista productos con `GET /api/productos` hasta que se migre, así que lo elimina la PR que migre el panel, con la justificación de la tabla de 012 research R7
+- [X] T033 Eliminar `src/routes/productos.routes.ts`, su montaje en `src/app.ts` y `tests/productos.test.ts` (ya migrado). **No se hace en 010 ni en 012**: el panel (`admin.js:272`) lista productos con `GET /api/productos` hasta que se migre, así que lo elimina la PR que migre el panel, con la justificación de la tabla de 012 research R7. Hecho en la spec 043 (`specs/043-panel-productos/`, research R6)
 - [X] T033a [P] Crear `tests/unit/graphql-cliente.test.ts` en Vitest, ya instalado en `tp-final` (constitución, Restricciones técnicas). Es nuevo: el cliente de la PR #11 no tenía tests. Hecho en `feat/strizzi-graphql-cliente`
 - [X] T034 [P] Ejemplos de `productos` y `producto` en el README (sección de la API)
 - [X] T035 `npm test`, `npm run test:seguridad` y `npm run check:security` en verde. Commit `refactor: limpia el catálogo REST`

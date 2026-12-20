@@ -4,7 +4,6 @@ import helmet from 'helmet';
 
 import config from './config';
 import { rutaNoEncontrada, manejadorErrores } from './middleware/errores';
-import productosRoutes from './routes/productos.routes';
 import pedidosRoutes from './routes/pedidos.routes';
 import adminRoutes from './routes/admin.routes';
 import debugRoutes from './routes/debug.routes';
@@ -61,7 +60,6 @@ app.use('/graphql', crearManejadorGraphQL());
 app.get('/api/csrf-token', obtenerToken);
 app.use('/api', protegerCsrf);
 
-app.use('/api/productos', productosRoutes);
 app.use('/api/pedidos', pedidosRoutes);
 app.use('/api/admin', adminRoutes);
 

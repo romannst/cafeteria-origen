@@ -243,6 +243,8 @@ a  { color: var(--terracota); }
 .cart-item-price { font-family: var(--serif); font-size: 1.05rem; min-width: 5.5rem; text-align: right; }
 .link-danger { background: none; border: none; color: var(--rojo); cursor: pointer; font-size: .82rem; padding: 0; }
 .link-danger:hover { text-decoration: underline; }
+.link { background: none; border: none; color: var(--tinta); cursor: pointer; font-size: .82rem; padding: 0; }
+.link:hover { text-decoration: underline; }
 .summary-card { position: sticky; top: 90px; }
 .summary-list { list-style: none; margin: 0 0 1rem; padding: 0; display: flex; flex-direction: column; gap: .45rem; }
 .summary-list li { display: flex; justify-content: space-between; font-size: .9rem; color: var(--tinta-suave); }

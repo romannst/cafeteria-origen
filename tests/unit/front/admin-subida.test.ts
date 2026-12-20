@@ -3,50 +3,13 @@
  * Contrato: specs/042-imagenes/contracts/cliente-subida.md ("Uso en el panel").
  *
  * Vitest corre sin DOM (research R9), así que `src/public/js/admin.js` se ejecuta en un
- * contexto `vm` con un `document` mínimo: cada selector devuelve un elemento falso que
- * guarda sus listeners, su `className` y su `textContent`. `FileReader`, `subirImagen`,
+ * contexto `vm` con el `document` mínimo de `dom-falso.ts`. `FileReader`, `subirImagen`,
  * `consultar` y `fetch` son falsos y registran sus llamadas. Los tests disparan el `submit`
  * de `#form-upload` y miran lo que hace el panel: a quién le pasa el archivo y qué muestra.
  */
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import vm from 'node:vm';
-
 import { describe, expect, it } from 'vitest';
 
-const CODIGO = readFileSync(join(__dirname, '..', '..', '..', 'src', 'public', 'js', 'admin.js'), 'utf8');
-
-type Listener = (evento: { preventDefault: () => void; target?: unknown }) => void;
-
-interface ArchivoFalso {
-  name: string;
-  contenidoBase64: string;
-}
-
-/** Elemento del DOM falso. Asignar `innerHTML` queda registrado: el panel no debe hacerlo. */
-class ElementoFalso {
-  className = '';
-  textContent = '';
-  value = '';
-  files: ArchivoFalso[] | null = null;
-  usoInnerHTML = false;
-  readonly listeners: Record<string, Listener> = {};
-  readonly classList = { add() {}, remove() {}, toggle() {}, contains: () => false };
-
-  set innerHTML(_html: string) {
-    this.usoInnerHTML = true;
-  }
-
-  addEventListener(tipo: string, listener: Listener): void {
-    this.listeners[tipo] = listener;
-  }
-
-  setAttribute(): void {}
-  getAttribute(): null {
-    return null;
-  }
-  reset(): void {}
-}
+import { crearDomFalso, vaciarPromesas, type ArchivoFalso, type ElementoFalso } from './dom-falso';
 
 interface Panel {
   elemento: (selector: string) => ElementoFalso;
@@ -56,25 +19,13 @@ interface Panel {
   lectores: number;
 }
 
-/** Espera a que se resuelvan las promesas pendientes del panel. */
-function vaciarPromesas(): Promise<void> {
-  return new Promise((resolver) => setTimeout(resolver, 0));
-}
-
 /**
  * Carga admin.js con el DOM falso. `archivo` es lo que el usuario eligió (o `null`) y
  * `respuesta` lo que devuelve `subirImagen`.
  */
 function cargarPanel(archivo: ArchivoFalso | null, respuesta: () => Promise<unknown>): Panel {
-  const elementos = new Map<string, ElementoFalso>();
-  const elemento = (selector: string): ElementoFalso => {
-    let el = elementos.get(selector);
-    if (!el) {
-      el = new ElementoFalso();
-      elementos.set(selector, el);
-    }
-    return el;
-  };
+  const dom = crearDomFalso({});
+  const elemento = dom.elemento;
 
   const panel: Panel = {
     elemento,
@@ -101,16 +52,7 @@ function cargarPanel(archivo: ArchivoFalso | null, respuesta: () => Promise<unkn
     }
   }
 
-  const global: Record<string, unknown> = {
-    document: {
-      readyState: 'complete',
-      querySelector: elemento,
-      querySelectorAll: () => [],
-      createElement: () => new ElementoFalso(),
-      addEventListener() {},
-    },
-    location: { search: '' },
-    URLSearchParams,
+  Object.assign(dom.global, {
     FileReader: FileReaderFalso,
     // Sin sesión al cargar: el panel se queda en el login hasta que el test envía el formulario.
     consultar: () => Promise.resolve({ yo: null }),
@@ -123,15 +65,10 @@ function cargarPanel(archivo: ArchivoFalso | null, respuesta: () => Promise<unkn
       panel.fetchs.push(url);
       return new Promise(() => {});
     },
-    setTimeout,
-    Promise,
-    JSON,
-    Error,
-  };
-  global.window = global;
+  });
 
   if (archivo) elemento('#archivo-subida').files = [archivo];
-  vm.runInContext(CODIGO, vm.createContext(global));
+  dom.cargar();
   return panel;
 }
 

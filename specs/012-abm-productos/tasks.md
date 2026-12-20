@@ -94,7 +94,7 @@ por ese control.
 ## Phase 7: Polish
 
 - [X] T025 [P] `tests/integration/producto.abm.http.test.ts`: una operación de cada tipo por HTTP con cookie de admin → 200; con cookie de mozo → 200 + `FORBIDDEN`
-- [ ] T026 No se quitan rutas REST (research R7). En la descripción del PR, copiar la tabla de R7 para la PR que migre el panel
+- [X] T026 No se quitan rutas REST (research R7). En la descripción del PR, copiar la tabla de R7 para la PR que migre el panel. Hecho: la tabla fue en la descripción de la PR, y la spec 043 quitó las rutas (`specs/043-panel-productos/`, research R6)
 - [X] T027 [P] README: documentar las tres mutations (no están en el esquema de referencia) con ejemplos
 - [X] T028 Dejar documentadas las constantes de operación del [quickstart.md](quickstart.md) para `admin.js`
 - [X] T029 `npm test`, `npm run test:seguridad`, `npm run check:security` en verde. Commit `refactor:` solo si hace falta Sin `refactor:`: no hizo falta. Verificado también con PostgreSQL real: 85/85 heredados (con `productos-nombre`) y el ABM a mano (23505 sin distinguir mayúsculas, NUMERIC, baja).
