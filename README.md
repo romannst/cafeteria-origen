@@ -249,6 +249,49 @@ Solo responde sí o no, y únicamente para `127.0.0.1`, `localhost` y `db`.
 ni el nombre de usuario de otra cuenta: cada uno cambia la suya con
 `POST /api/admin/cambiar-contrasena`.
 
+#### Ejemplos de administración (sesión de admin)
+
+```graphql
+query Usuarios {
+  usuarios { id usuario nombre rol }
+}
+```
+
+```graphql
+mutation CambiarRol($usuarioId: ID!, $rol: Rol!) {
+  cambiarRol(usuarioId: $usuarioId, rol: $rol) { id usuario rol }
+}
+```
+
+Variables: `{ "usuarioId": "3", "rol": "BARISTA" }`. Con el id propio, o con una sesión que no es de admin, responde `FORBIDDEN`. Sin sesión, `UNAUTHENTICATED`.
+
+```graphql
+query ReportePorOrigen($desde: String, $hasta: String) {
+  reportePorOrigen(desde: $desde, hasta: $hasta) { origen unidades facturado }
+}
+```
+
+Variables: `{ "desde": "2026-12-01", "hasta": "2026-12-31" }`. Las dos fechas son opcionales y van en formato `AAAA-MM-DD`. Devuelve siempre los tres orígenes, con 0 si no hubo ventas.
+
+```graphql
+mutation ProbarConexion($host: String!) {
+  probarConexion(host: $host)
+}
+```
+
+Variables: `{ "host": "db" }`. Responde `true` o `false`. Solo acepta `127.0.0.1`, `localhost` y `db`. Cualquier otro host se rechaza y no se ejecuta nada.
+
+### Subida de imágenes (REST, spec 042)
+
+Es la única ruta REST del panel que deja la consigna: subir archivos por GraphQL agrega riesgos que no vale la pena asumir.
+
+- `POST /api/admin/imagenes`, con sesión de admin y el token de `GET /api/csrf-token` en la cabecera `X-CSRF-Token`.
+- Cuerpo JSON: `{ "nombre": "logo.png", "contenidoBase64": "iVBORw0KGgo…" }`.
+- Respuesta `200`: `{ "mensaje": "…", "url": "/uploads/<uuid>.png", "bytes": 68 }`. El nombre del archivo lo genera el servidor.
+- Solo acepta PNG válidos de hasta 2 MB. Cualquier otro archivo da `400` ("Sólo se aceptan PNG válidos de hasta 2 MB."). Sin sesión, `401`; con otro rol o sin token, `403`.
+- La ruta vieja `POST /api/admin/subir-archivo` responde `404`.
+- En el panel se usa con `window.subirImagen(nombre, contenidoBase64)` de `public/js/graphql.js`.
+
 ### GraphQL: catálogo (`POST /graphql`)
 
 El sitio público y el panel piden el catálogo por GraphQL. `GET /api/productos`
