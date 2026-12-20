@@ -475,6 +475,15 @@ describe('043 · US3: edición de productos desde el panel', () => {
     expect(panel.llamadasA('ActualizarProducto')).toEqual([]);
   });
 
+  it('CA-12: "Limpiar" borra el aviso de edición', async () => {
+    const panel = await cargarPanel([EXPRESO]);
+    await clickEnTabla(panel, botonDeFila(panel, 'editar', '5'));
+
+    panel.elemento('#btn-limpiar-producto').listeners.click?.({ preventDefault() {} });
+
+    expect(panel.elemento('#producto-feedback').textContent).toBe('');
+  });
+
   it('CA-13: la edición nunca manda activo (no reactiva ni da de baja)', async () => {
     const panel = await cargarPanel([EXPRESO]);
     panel.responder('ActualizarProducto', () => Promise.resolve({ actualizarProducto: { id: '5' } }));
