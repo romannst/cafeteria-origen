@@ -75,11 +75,16 @@ describe('Falla 29 · rechazo de lotes', () => {
     expect(usuarios.autenticar).not.toHaveBeenCalled();
   });
 
+  // research.md R4: mostrarDetalles no depende de produccion; con false pasa por mensajeSeguro.
   it.each([
-    ['producción', true],
-    ['desarrollo', false],
-  ])('CA-4: en %s el rechazo es el mismo', async (_modo, produccion) => {
-    esperarRechazo(await lote(crearAppDePrueba({ produccion }), logins(3)));
+    [true, true],
+    [true, false],
+    [false, true],
+    [false, false],
+  ])('CA-4: con produccion=%s y mostrarDetalles=%s el rechazo es el mismo', async (produccion, mostrarDetalles) => {
+    const res = await lote(crearAppDePrueba({ produccion, mostrarDetalles }), logins(3));
+    esperarRechazo(res);
+    if (!mostrarDetalles) expect(res.body.errors[0].message).not.toBe('La consulta no es válida.');
     expect(usuarios.autenticar).not.toHaveBeenCalled();
   });
 
