@@ -1,0 +1,1310 @@
+ ▐▛███▛█   Claude Code v2.1.353
+▝▜██████▀  Opus 5.5 with medium effort · Claude Pro
+ ▝▝   ▝▝   ~/Escritorio/TP_5/cafeteria-origen
+
+
+❯ Estoy en feat/castellini-042-imagenes. Antes de tocar código hay que ordenar  
+  el historial, sin commits de merge (lo pidieron en la review de la 041).      
+  Objetivo: 1) spec/castellini-042-imagenes rebasada sobre origin/tp-final (que 
+  ya tiene la 040 y el PR #14); 2) feat/castellini-042-imagenes rebasada sobre  
+  esa spec, conservando mis commits (rojo, verde, conservación y docs) y sin    
+  el commit de merge ca81864. Antes de empezar creá ramas de respaldo           
+  (respaldo-spec-042 y respaldo-feat-042), mostrame el plan con los comandos, y 
+  si aparece algún conflicto frená y mostrámelo. No hagas push: lo hago yo.     
+
+  Ran 2 shell commands, recalled 1 memory (ctrl+o to expand)
+
+● Todo lo de la 040 ya está en origin/tp-final, así que reaplico los 6 commits
+  posteriores al merge ca81864 sobre la spec nueva. Antes respaldo ambas ramas y
+  luego ejecuto los dos rebases. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Paso 1 sin conflictos. Paso 2:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Ninguno de los dos rebases tuvo conflictos. Verifico el resultado:
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Las dos ramas quedaron rebasadas, sin conflictos. No hice push.
+
+  Plan que corrí:
+  git branch respaldo-spec-042 spec/castellini-042-imagenes   # 14644a2
+  git branch respaldo-feat-042 feat/castellini-042-imagenes   # 3f051ec
+  git rebase origin/tp-final spec/castellini-042-imagenes
+  git rebase --onto spec/castellini-042-imagenes ca81864
+  feat/castellini-042-imagenes
+
+  Resultado (origin/tp-final..feat), lineal y sin commits de merge:
+  def998f docs: 042 mutaciones de conservación
+  db57928 test: 042 servido de /uploads (conservación)
+  b0ebed3 test: 042 permisos de la subida (conservación)
+  4f11348 test: 042 validación de imágenes (conservación)
+  07ef66f feat: 042 subida por /api/admin/imagenes (verde)
+  c35b647 test: 042 subida por /api/admin/imagenes (rojo)
+  940f85a spec: 042 ajustes de la review      ← spec/castellini-042-imagenes
+  48b46bd spec: 042 imágenes
+  54c04c2 (origin/tp-final, ya tiene la 040, el PR #14 y la 041)
+
+  Cómo lo comprobé:
+  - git range-diff contra las ramas de respaldo da los 8 commits con el mismo
+    contenido. En docs: 042 mutaciones de conservación cambia solo una línea de
+    contexto del diff de tasks.md, porque ahora va después de los ajustes de la
+    review de la spec. Lo que cambia el commit es igual.
+  - Antes, feat tenía solo a42673b de la spec. Ahora también tiene spec: 042 
+    ajustes de la review.
+  - El merge ca81864e ya no está en el historial de feat. Ojo: el ID corto
+    ca81864 también coincide con un árbol, así que conviene usar ca81864e.
+  - npm run typecheck pasa y npm test da 238/238 en verde sobre la base nueva.
+
+  Para el push: las dos ramas divergieron de su remoto, así que vas a necesitar
+  forzar:
+  git push --force-with-lease origin spec/castellini-042-imagenes
+  git push --force-with-lease origin feat/castellini-042-imagenes
+  Para volver atrás, las ramas respaldo-spec-042 y respaldo-feat-042 apuntan a
+  los estados anteriores.
+
+✻ Churned for 52s · done 22:39
+
+❯ Mostrame git log --oneline origin/tp-final..spec/castellini-042-imagenes y    
+  git log --oneline origin/tp-final..feat/castellini-042-imagenes, y confirmá   
+  que existen las ramas respaldo-spec-042 y respaldo-feat-042.                  
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Las dos ramas de respaldo existen y apuntan a donde estaban las ramas antes
+  del rebase.
+
+  git log --oneline origin/tp-final..spec/castellini-042-imagenes
+  940f85a spec: 042 ajustes de la review
+  48b46bd spec: 042 imágenes
+
+  git log --oneline origin/tp-final..feat/castellini-042-imagenes
+  def998f docs: 042 mutaciones de conservación
+  db57928 test: 042 servido de /uploads (conservación)
+  b0ebed3 test: 042 permisos de la subida (conservación)
+  4f11348 test: 042 validación de imágenes (conservación)
+  07ef66f feat: 042 subida por /api/admin/imagenes (verde)
+  c35b647 test: 042 subida por /api/admin/imagenes (rojo)
+  940f85a spec: 042 ajustes de la review
+  48b46bd spec: 042 imágenes
+
+  Feat tiene los dos commits de la spec (con los mismos hashes) y arriba tus 6
+  commits, sin ningún merge.
+
+  Ramas de respaldo:
+  respaldo-feat-042 3f051ec docs: 042 mutaciones de conservación
+  respaldo-spec-042 14644a2 spec: 042 ajustes de la review
+
+✻ Cooked for 5s · done 22:39
+
+❯ Hacé docker compose restart app, corré npm run typecheck, npx vitest run      
+  completo, dentro de Docker test:legacy y test:seguridad, y npm run            
+  check:security. Mostrame solo los totales.                                    
+
+  Searched for 1 pattern, ran 4 shell commands, recalled 1 memory (ctrl+o to expand)
+
+● Todo terminó con código 0. Me faltan los totales de node:test (legacy y la
+  parte heredada de seguridad), los busco en los logs:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Todo pasó en feat/castellini-042-imagenes después del rebase, sin fallos.
+
+  ┌──────────────────────────────────┬────────┬─────────────────────────────┐
+  │               Paso               │ Dónde  │            Total            │
+  ├──────────────────────────────────┼────────┼─────────────────────────────┤
+  │ docker compose restart app       │ —      │ app volvió healthy          │
+  ├──────────────────────────────────┼────────┼─────────────────────────────┤
+  │ npm run typecheck                │ host   │ 0 errores                   │
+  ├──────────────────────────────────┼────────┼─────────────────────────────┤
+  │ npx vitest run (completo)        │ host   │ 26 archivos, 294/294 tests  │
+  ├──────────────────────────────────┼────────┼─────────────────────────────┤
+  │ npm run test:legacy              │ Docker │ 35/35 tests (7 suites)      │
+  ├──────────────────────────────────┼────────┼─────────────────────────────┤
+  │ npm run test:seguridad (parte    │ Docker │ 7 archivos, 56/56 tests     │
+  │ Vitest)                          │        │                             │
+  ├──────────────────────────────────┼────────┼─────────────────────────────┤
+  │ npm run test:seguridad (parte    │ Docker │ 30/30 tests (9 suites)      │
+  │ heredada)                        │        │                             │
+  ├──────────────────────────────────┼────────┼─────────────────────────────┤
+  │ npm run check:security           │ host   │ 44/44 controles críticos,   │
+  │                                  │        │ ningún ✘                    │
+  └──────────────────────────────────┴────────┴─────────────────────────────┘
+
+  Para correr los heredados dentro de Docker seguí tu indicación guardada en
+  memoria. Después del reinicio, tres archivos (src/app.ts,
+  tests/seguridad.test.ts y tests/subidas-regresion.test.ts) tenían el mismo
+  contenido en tu máquina y en el contenedor. El rebase no tocó package.json,
+  package-lock.json ni el Dockerfile, así que no hizo falta reconstruir la
+  imagen.
+
+  Los logs completos quedaron en /tmp/claude-1000/s/124932923584/scratchpad/.
+
+✻ Baked for 1m 22s · done 22:42
+
+❯ Ya están pusheadas las dos ramas rebasadas. Seguí con las tareas nuevas de    
+  specs/042-imagenes/tasks.md (las que agregó la review de Román): la subida    
+  tiene que pasar por una función subirImagen en src/public/js/graphql.js,      
+  respetando el contrato del cliente que entró con el PR #14 y el contrato      
+  nuevo de specs/042-imagenes/contracts/, y admin.js la usa en lugar de api().  
+  TDD: primero los tests en rojo (por comportamiento, no por imports), mostrame 
+  el rojo y hacé el commit "test: … (rojo)"; después el código, todo en verde   
+  con los heredados en Docker, y el commit "feat: … (verde)". Actualizá también 
+  el contrato de la 010 si lo pide T024. Mostrame cada edición de src/ y no     
+  hagas commit sin que te lo pida.                                              
+
+  Searched for 1 pattern, read 4 files, ran 3 shell commands, recalled 1 memory (ctrl+o to expand)
+
+● Paso ahora a la fase 6 (T016–T018) de tasks.md, tras revisar el contrato, R9 y
+  los tests del PR #14; después miro qué tests usan admin.js y escribo los
+  míos. · summary
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+● Ahora escribo los tests. Primero el del cliente, que prueba la conducta de
+  subirImagen con un fetch falso:
+
+● Write(tests/unit/front/graphql-subida.test.ts)
+  ⎿  Wrote 239 lines to tests/unit/front/graphql-subida.test.ts
+       1 /**
+       2  * 042 · US5: `window.subirImagen` de `src/public/js/graphql.js`
+          (CA-21, CA-22 y CA-24).
+       3  * Contrato: specs/042-imagenes/contracts/cliente-subida.md
+       4  *
+       5  * Como `tests/unit/graphql-cliente.test.ts` (PR #14), carga gra
+         phql.js en un contexto `vm`
+       6  * con un `window` y un `fetch` falsos y prueba lo que hace la f
+         unción: qué pide, con qué
+       7  * cabeceras y cuerpo, y con qué resuelve o rechaza. El contexto
+     … +233 lines (~9 KB) (ctrl+o to expand)
+
+● Update(tests/unit/front/graphql-subida.test.ts)
+  ⎿  Added 12 lines
+      194    });
+      195  });
+      196 
+      197 +describe('subirImagen: sin DOM (CA-24)', () => {              
+      198 +  it('CA-24: sube y rechaza en un contexto sin document, y dev
+          +uelve el mensaje como dato', async () => {                    
+      199 +    const html = '<img src=x onerror=alert(1)>';              
+      200 +    const ok = cargar(servidor(() => json({ ...SUBIDA_OK, url:
+          + html })));                                                   
+      201 +    await expect(ok.subirImagen(NOMBRE, BASE64)).resolves.toMa
+          +tchObject({ url: html });                                     
+      202 +                                                              
+      203 +    const mal = cargar(servidor(() => json({ error: html }, 40
+          +0)));                                                         
+      204 +    const err = await rechazo(mal.subirImagen(NOMBRE, BASE64))
+          +;                                                             
+      205 +    expect(err.message).toBe(html);                           
+      206 +  });                                                         
+      207 +});                                                           
+      208 +                                                              
+      209  describe('subirImagen: errores del token (CA-22)', () => {
+      210    it('CA-22: si el token responde 403 con { error }, rechaza c
+           on FORBIDDEN y ese mensaje, sin subir', async () => {
+      211      const { subirImagen, llamadas } = cargar({
+
+● Write(tests/unit/front/admin-subida.test.ts)
+  ⎿  Added 194 lines, removed 42 lines
+        1  /**
+        2 - * 042 · US5: el formulario "Subir imagen" del panel usa la ru
+          -ta nueva (CA-21 a CA-24).                                     
+        2 + * 042 · US5: el formulario "Subir imagen" del panel sube con 
+          +`subirImagen` (CA-21 a CA-24).                                
+        3 + * Contrato: specs/042-imagenes/contracts/cliente-subida.md ("
+          +Uso en el panel").                                            
+        4   *
+        4 - * Como `admin-panel.test.ts`, lee `src/public/js/admin.js` co
+          -mo texto: Vitest corre sin DOM                                
+        5 - * (research R9). Se extrae el cuerpo de cada función por llav
+          -es balanceadas.                                               
+        5 + * Vitest corre sin DOM (research R9), así que `src/public/js/
+          +admin.js` se ejecuta en un                                    
+        6 + * contexto `vm` con un `document` mínimo: cada selector devue
+          +lve un elemento falso que                                     
+        7 + * guarda sus listeners, su `className` y su `textContent`. `F
+          +ileReader`, `subirImagen`,                                    
+        8 + * `consultar` y `fetch` son falsos y registran sus llamadas. 
+          +Los tests disparan el `submit`                                
+        9 + * de `#form-upload` y miran lo que hace el panel: a quién le 
+          +pasa el archivo y qué muestra.                                
+       10   */
+        7 -import fs from 'node:fs';                                     
+        8 -import path from 'node:path';                                 
+       11 +import { readFileSync } from 'node:fs';                       
+       12 +import { join } from 'node:path';                             
+       13 +import vm from 'node:vm';                                     
+       14 +                                                              
+       15  import { describe, expect, it } from 'vitest';
+       16 
+       11 -const RAIZ = path.resolve(__dirname, '../../..');             
+       12 -const ADMIN_JS = fs.readFileSync(path.join(RAIZ, 'src/public/j
+          -s/admin.js'), 'utf8');                                        
+       17 +const CODIGO = readFileSync(join(__dirname, '..', '..', '..', 
+          +'src', 'public', 'js', 'admin.js'), 'utf8');                  
+       18 
+       14 -/** Cuerpo (entre llaves, inclusive) de `function nombre(...) 
+          -{ ... }` en admin.js. */                                      
+       15 -function cuerpoDe(nombre: string): string {                   
+       16 -  const inicio = new RegExp(`function\\s+${nombre}\\s*\\([^)]*
+          -\\)\\s*\\{`).exec(ADMIN_JS);                                  
+       17 -  if (!inicio) throw new Error(`admin.js no declara la función
+          - ${nombre}`);                                                 
+       18 -  const apertura = inicio.index + inicio[0].length - 1;       
+       19 -  let nivel = 0;                                              
+       20 -  for (let i = apertura; i < ADMIN_JS.length; i++) {          
+       21 -    if (ADMIN_JS[i] === '{') nivel++;                         
+       22 -    else if (ADMIN_JS[i] === '}' && --nivel === 0) return ADMI
+          -N_JS.slice(apertura, i + 1);                                  
+       19 +type Listener = (evento: { preventDefault: () => void; target?
+          +: unknown }) => void;                                         
+       20 +                                                              
+       21 +interface ArchivoFalso {                                      
+       22 +  name: string;                                               
+       23 +  contenidoBase64: string;                                    
+       24 +}                                                             
+       25 +                                                              
+       26 +/** Elemento del DOM falso. Asignar `innerHTML` queda registra
+          +do: el panel no debe hacerlo. */                              
+       27 +class ElementoFalso {                                         
+       28 +  className = '';                                             
+       29 +  textContent = '';                                           
+       30 +  value = '';                                                 
+       31 +  files: ArchivoFalso[] | null = null;                        
+       32 +  usoInnerHTML = false;                                       
+       33 +  readonly listeners: Record<string, Listener> = {};          
+       34 +  readonly classList = { add() {}, remove() {}, toggle() {}, c
+          +ontains: () => false };                                       
+       35 +                                                              
+       36 +  set innerHTML(_html: string) {                              
+       37 +    this.usoInnerHTML = true;                                 
+       38    }
+       24 -  throw new Error(`la función ${nombre} no cierra sus llaves`)
+          -;                                                             
+       39 +                                                              
+       40 +  addEventListener(tipo: string, listener: Listener): void {  
+       41 +    this.listeners[tipo] = listener;                          
+       42 +  }                                                           
+       43 +                                                              
+       44 +  setAttribute(): void {}                                     
+       45 +  getAttribute(): null {                                      
+       46 +    return null;                                              
+       47 +  }                                                           
+       48 +  reset(): void {}                                            
+       49  }
+       50 
+       51 +interface Panel {                                             
+       52 +  elemento: (selector: string) => ElementoFalso;              
+       53 +  enviarFormulario: () => Promise<void>;                      
+       54 +  subidas: Array<[string, string]>;                           
+       55 +  fetchs: string[];                                           
+       56 +  lectores: number;                                           
+       57 +}                                                             
+       58 +                                                              
+       59 +/** Espera a que se resuelvan las promesas pendientes del pane
+          +l. */                                                         
+       60 +function vaciarPromesas(): Promise<void> {                    
+       61 +  return new Promise((resolver) => setTimeout(resolver, 0));  
+       62 +}                                                             
+       63 +                                                              
+       64 +/**                                                           
+       65 + * Carga admin.js con el DOM falso. `archivo` es lo que el usu
+          +ario eligió (o `null`) y                                      
+       66 + * `respuesta` lo que devuelve `subirImagen`.                 
+       67 + */                                                           
+       68 +function cargarPanel(archivo: ArchivoFalso | null, respuesta: 
+          +() => Promise<unknown>): Panel {                              
+       69 +  const elementos = new Map<string, ElementoFalso>();         
+       70 +  const elemento = (selector: string): ElementoFalso => {     
+       71 +    let el = elementos.get(selector);                         
+       72 +    if (!el) {                                                
+       73 +      el = new ElementoFalso();                               
+       74 +      elementos.set(selector, el);                            
+       75 +    }                                                         
+       76 +    return el;                                                
+       77 +  };                                                          
+       78 +                                                              
+       79 +  const panel: Panel = {                                      
+       80 +    elemento,                                                 
+       81 +    subidas: [],                                              
+       82 +    fetchs: [],                                               
+       83 +    lectores: 0,                                              
+       84 +    enviarFormulario: async () => {                           
+       85 +      const enviar = elemento('#form-upload').listeners.submit
+          +;                                                             
+       86 +      if (!enviar) throw new Error('admin.js no escucha el sub
+          +mit de #form-upload');                                        
+       87 +      enviar({ preventDefault() {} });                        
+       88 +      await vaciarPromesas();                                 
+       89 +    },                                                        
+       90 +  };                                                          
+       91 +                                                              
+       92 +  class FileReaderFalso {                                     
+       93 +    result: string | null = null;                             
+       94 +    onload: (() => void) | null = null;                       
+       95 +    constructor() {                                           
+       96 +      panel.lectores++;                                       
+       97 +    }                                                         
+       98 +    readAsDataURL(leido: ArchivoFalso): void {                
+       99 +      this.result = 'data:image/png;base64,' + leido.contenido
+          +Base64;                                                       
+      100 +      setTimeout(() => this.onload?.(), 0);                   
+      101 +    }                                                         
+      102 +  }                                                           
+      103 +                                                              
+      104 +  const global: Record<string, unknown> = {                   
+      105 +    document: {                                               
+      106 +      readyState: 'complete',                                 
+      107 +      querySelector: elemento,                                
+      108 +      querySelectorAll: () => [],                             
+      109 +      createElement: () => new ElementoFalso(),               
+      110 +      addEventListener() {},                                  
+      111 +    },                                                        
+      112 +    location: { search: '' },                                 
+      113 +    URLSearchParams,                                          
+      114 +    FileReader: FileReaderFalso,                              
+      115 +    // Sin sesión al cargar: el panel se queda en el login has
+          +ta que el test envía el formulario.                           
+      116 +    consultar: () => Promise.resolve({ yo: null }),           
+      117 +    subirImagen: (nombre: string, contenidoBase64: string) => 
+          +{                                                             
+      118 +      panel.subidas.push([nombre, contenidoBase64]);          
+      119 +      return respuesta();                                     
+      120 +    },                                                        
+      121 +    // La subida no debe hacer fetch desde admin.js: queda pen
+          +diente para no responder nada.                                
+      122 +    fetch: (url: string) => {                                 
+      123 +      panel.fetchs.push(url);                                 
+      124 +      return new Promise(() => {});                           
+      125 +    },                                                        
+      126 +    setTimeout,                                               
+      127 +    Promise,                                                  
+      128 +    JSON,                                                     
+      129 +    Error,                                                    
+      130 +  };                                                          
+      131 +  global.window = global;                                     
+      132 +                                                              
+      133 +  if (archivo) elemento('#archivo-subida').files = [archivo]; 
+      134 +  vm.runInContext(CODIGO, vm.createContext(global));          
+      135 +  return panel;                                               
+      136 +}                                                             
+      137 +                                                              
+      138 +const PNG: ArchivoFalso = { name: 'foto.png', contenidoBase64:
+          + 'iVBORw0KGgoAAAANSUhEUg==' };                                
+      139 +                                                              
+      140 +/** Error como el que rechaza `subirImagen` (contracts/cliente
+          +-subida.md, "Errores"). */                                    
+      141 +function errorDeSubida(codigo: string, mensaje: string): Error
+          + {                                                            
+      142 +  const err = new Error(mensaje) as Error & { codigo: string; 
+          +errores: unknown[] };                                         
+      143 +  err.name = 'ErrorGraphQL';                                  
+      144 +  err.codigo = codigo;                                        
+      145 +  err.errores = [];                                           
+      146 +  return err;                                                 
+      147 +}                                                             
+      148 +                                                              
+      149  describe('Formulario "Subir imagen"', () => {
+       28 -  it('CA-21: subirArchivo llama postJSON(\'/admin/imagenes\', 
+          -…) y admin.js ya no menciona subir-archivo', () => {          
+       29 -    expect(cuerpoDe('subirArchivo')).toMatch(/postJSON\(\s*'\/
+          -admin\/imagenes'\s*,/);                                       
+       30 -    expect(ADMIN_JS).not.toMatch(/subir-archivo/);            
+      150 +  it('CA-21: le pasa a subirImagen el nombre del archivo y el 
+          +base64 sin el prefijo data:', async () => {                   
+      151 +    const panel = cargarPanel(PNG, () => Promise.resolve({ url
+          +: '/uploads/3f2b.png' }));                                    
+      152 +                                                              
+      153 +    await panel.enviarFormulario();                           
+      154 +                                                              
+      155 +    expect(panel.subidas).toEqual([[PNG.name, PNG.contenidoBas
+          +e64]]);                                                       
+      156    });
+      157 
+       33 -  it('CA-21: postJSON pasa por api(), que agrega X-CSRF-Token 
+          -en los métodos que no son GET', () => {                       
+       34 -    expect(cuerpoDe('postJSON')).toMatch(/return\s+api\(\s*url
+          -\s*,\s*\{[^}]*method:\s*'POST'/);                             
+       35 -    const api = cuerpoDe('api');                              
+       36 -    expect(api).toMatch(/\['GET',\s*'HEAD',\s*'OPTIONS'\]\.ind
+          -exOf\(metodo\)\s*===\s*-1/);                                  
+       37 -    expect(api).toMatch(/fetch\(API \+ '\/csrf-token'\)/);    
+       38 -    expect(api).toMatch(/'X-CSRF-Token':\s*data\.token/);     
+      158 +  it('CA-21: la subida no hace fetch desde admin.js (lo hace g
+          +raphql.js)', async () => {                                    
+      159 +    const panel = cargarPanel(PNG, () => Promise.resolve({ url
+          +: '/uploads/3f2b.png' }));                                    
+      160 +                                                              
+      161 +    await panel.enviarFormulario();                           
+      162 +                                                              
+      163 +    expect(panel.fetchs).toEqual([]);                         
+      164    });
+      165 
+       41 -  it('CA-21: si la subida sale bien, muestra la url devuelta',
+          - () => {                                                      
+       42 -    expect(cuerpoDe('subirArchivo')).toMatch(/feedback\(caja,\
+          -s*'Archivo subido a ' \+ resp\.data\.url,\s*true\)/);         
+      166 +  it('CA-21: si la subida sale bien, muestra la dirección devu
+          +elta como mensaje de éxito', async () => {                    
+      167 +    const panel = cargarPanel(PNG, () => Promise.resolve({ men
+          +saje: 'ok', url: '/uploads/3f2b.png', bytes: 68 }));          
+      168 +                                                              
+      169 +    await panel.enviarFormulario();                           
+      170 +                                                              
+      171 +    const caja = panel.elemento('#upload-feedback');          
+      172 +    expect(caja.textContent).toBe('Archivo subido a /uploads/3
+          +f2b.png');                                                    
+      173 +    expect(caja.className).toContain('is-ok');                
+      174    });
+      175 
+       45 -  it('CA-22: si !resp.ok, muestra el error del servidor con fe
+          -edback(…, false)', () => {                                    
+       46 -    const cuerpo = cuerpoDe('subirArchivo');                  
+       47 -    expect(cuerpo).toMatch(                                   
+       48 -      /if \(!resp\.ok\) \{\s*feedback\(caja,[^;]*resp\.data\.e
+          -rror[^;]*,\s*false\);\s*return;\s*\}/                         
+       49 -    );                                                        
+      176 +  it.each([                                                   
+      177 +    ['BAD_USER_INPUT', 'Solo se aceptan imágenes PNG.'],      
+      178 +    ['FORBIDDEN', 'No tenés permisos para esta operación.'],  
+      179 +    ['RED', 'No se pudo conectar con el servidor.'],          
+      180 +    ['BAD_USER_INPUT', 'error desconocido'],                  
+      181 +  ])('CA-22: si subirImagen rechaza con %s, muestra "No se pud
+          +o subir: <mensaje>" como error', async (codigo, mensaje) => { 
+      182 +    const panel = cargarPanel(PNG, () => Promise.reject(errorD
+          +eSubida(codigo, mensaje)));                                   
+      183 +                                                              
+      184 +    await panel.enviarFormulario();                           
+      185 +                                                              
+      186 +    const caja = panel.elemento('#upload-feedback');          
+      187 +    expect(caja.textContent).toBe('No se pudo subir: ' + mensa
+          +je);                                                          
+      188 +    expect(caja.className).toContain('is-error');             
+      189    });
+      190 
+       52 -  it('CA-23: sin archivo, avisa "Elegí un archivo primero." y 
+          -sale antes de new FileReader()', () => {                      
+       53 -    const cuerpo = cuerpoDe('subirArchivo');                  
+       54 -    const aviso = /if \(!input\.files \|\| !input\.files\[0\]\
+          -) \{\s*feedback\(caja, 'Elegí un archivo primero\.', false\);\
+          -s*return;\s*\}/.exec(cuerpo);                                 
+       55 -    expect(aviso).not.toBeNull();                             
+       56 -    expect(aviso!.index).toBeLessThan(cuerpo.indexOf('new File
+          -Reader()'));                                                  
+      191 +  it('CA-23: sin archivo, pide que elija uno y no lee ni envía
+          + nada', async () => {                                         
+      192 +    const panel = cargarPanel(null, () => Promise.resolve({ ur
+          +l: '/uploads/3f2b.png' }));                                   
+      193 +                                                              
+      194 +    await panel.enviarFormulario();                           
+      195 +                                                              
+      196 +    const caja = panel.elemento('#upload-feedback');          
+      197 +    expect(caja.textContent).toBe('Elegí un archivo primero.')
+          +;                                                             
+      198 +    expect(caja.className).toContain('is-error');             
+      199 +    expect(panel.lectores).toBe(0);                           
+      200 +    expect(panel.subidas).toEqual([]);                        
+      201 +    expect(panel.fetchs).toEqual([]);                         
+      202    });
+      203 
+       59 -  it('CA-24: feedback asigna textContent y admin.js no usa inn
+          -erHTML', () => {                                              
+       60 -    const cuerpo = cuerpoDe('feedback');                      
+       61 -    expect(cuerpo).toMatch(/el\.textContent\s*=\s*mensaje;/); 
+       62 -    expect(ADMIN_JS).not.toMatch(/innerHTML|outerHTML|insertAd
+          -jacentHTML|document\.write/);                                 
+      204 +  it.each([                                                   
+      205 +    ['el error', () => Promise.reject(errorDeSubida('BAD_USER_
+          +INPUT', '<img src=x onerror=alert(1)>')), 'No se pudo subir: '
+          +],                                                            
+      206 +    ['la dirección', () => Promise.resolve({ url: '<img src=x 
+          +onerror=alert(1)>' }), 'Archivo subido a '],                  
+      207 +  ])('CA-24: %s con HTML se muestra como texto, sin innerHTML'
+          +, async (_caso, respuesta, prefijo) => {                      
+      208 +    const panel = cargarPanel(PNG, respuesta);                
+      209 +                                                              
+      210 +    await panel.enviarFormulario();                           
+      211 +                                                              
+      212 +    const caja = panel.elemento('#upload-feedback');          
+      213 +    expect(caja.textContent).toBe(prefijo + '<img src=x onerro
+          +r=alert(1)>');                                                
+      214 +    expect(caja.usoInnerHTML).toBe(false);                    
+      215    });
+      216  });
+
+● Corro el rojo (los dos archivos nuevos más los tests del PR #14) y el
+  typecheck:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Fallan 30 y pasan 22. Reviso que cada uno falle por la conducta que falta y no
+  porque el arnés se rompa:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Las comprobaciones fallan como se esperaba: en el panel nunca se llama a
+  subirImagen y la caja de feedback queda vacía, mientras CA-23 y los 21 tests
+  del PR #14 siguen en verde. Guardo la evidencia (T017) y hago el commit en
+  rojo. · summary
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Commit en rojo hecho: b201435. Paso al verde. Primera edición de src/: el
+  comentario de cabecera de graphql.js.
+● Update(src/public/js/graphql.js)
+  ⎿  Added 12 lines
+      22     - `operationName` es el nombre de la primera operación fuera
+           de las llaves:
+      23       el documento puede tener comentarios, comas y fragmentos a
+          ntes.
+      24     - El `message` de un error se muestra siempre con textConten
+          t.
+      25 +                                                               
+      26 +   También expone la subida de imágenes del panel (042), que es
+         + REST y no GraphQL:                                            
+      27 +                                                               
+      28 +     subirImagen(nombre, contenidoBase64) -> Promise<{ mensaje,
+         + url, bytes }>                                                 
+      29 +                                                               
+      30 +   Contrato: specs/042-imagenes/contracts/cliente-subida.md    
+      31 +   - Pide GET /api/csrf-token y sube por POST /api/admin/imagen
+         +es con el token                                                
+      32 +     en X-CSRF-Token. No valida el archivo: eso lo decide el se
+         +rvidor.                                                        
+      33 +   - Rechaza con el mismo ErrorGraphQL que `consultar`: 'RED' s
+         +i no se pudo                                                   
+      34 +     hablar con el servidor o la respuesta no es JSON; si el es
+         +tado no es 2xx,                                                
+      35 +     el `error` del cuerpo y un `codigo` según el estado (CODIG
+         +O_POR_ESTADO).                                                 
+      36 +   - No toca el DOM ni lee archivos: eso queda en admin.js.    
+      37     ============================================================
+          ================= */
+      38  (function (global) {
+      39    'use strict';
+
+● Segunda edición: la función subirImagen, en el mismo IIFE y sin tocar
+  consultar:
+
+● Update(src/public/js/graphql.js)
+  ⎿  Added 46 lines
+      126      });
+      127    }
+      128 
+      129 +  /* --------------------------------------------- subida de i
+          +mágenes (042) */                                              
+      130 +  var CSRF = '/api/csrf-token';                               
+      131 +  var SUBIDA = '/api/admin/imagenes';                         
+      132 +                                                              
+      133 +  // Estado HTTP de una ruta REST → el mismo `codigo` que usar
+          +ía GraphQL.                                                   
+      134 +  // Cualquier otro estado no 2xx es INTERNAL_SERVER_ERROR.   
+      135 +  var CODIGO_POR_ESTADO = {                                   
+      136 +    400: 'BAD_USER_INPUT',                                    
+      137 +    413: 'BAD_USER_INPUT',                                    
+      138 +    401: 'UNAUTHENTICATED',                                   
+      139 +    403: 'FORBIDDEN',                                         
+      140 +    404: 'NOT_FOUND',                                         
+      141 +    429: 'TOO_MANY_REQUESTS',                                 
+      142 +  };                                                          
+      143 +                                                              
+      144 +  // Pide una ruta REST y resuelve con su cuerpo JSON. Si el e
+          +stado no es 2xx,                                              
+      145 +  // rechaza con el `error` del cuerpo (o `mensajePorDefecto` 
+          +si no es texto).                                              
+      146 +  function pedirJSON(url, init, mensajePorDefecto) {          
+      147 +    return fetch(url, init).then(function (respuesta) {       
+      148 +      return respuesta.json().then(function (cuerpo) {        
+      149 +        return { ok: respuesta.ok, estado: respuesta.status, c
+          +uerpo: cuerpo };                                              
+      150 +      }, function () {                                        
+      151 +        throw errorDeRed();                                   
+      152 +      });                                                     
+      153 +    }, function () {                                          
+      154 +      throw errorDeRed();                                     
+      155 +    }).then(function (r) {                                    
+      156 +      if (r.ok) return r.cuerpo;                              
+      157 +      var mensaje = r.cuerpo && typeof r.cuerpo.error === 'str
+          +ing' ? r.cuerpo.error : mensajePorDefecto;                    
+      158 +      throw errorLocal(CODIGO_POR_ESTADO[r.estado] || 'INTERNA
+          +L_SERVER_ERROR', mensaje);                                    
+      159 +    });                                                       
+      160 +  }                                                           
+      161 +                                                              
+      162 +  function subirImagen(nombre, contenidoBase64) {             
+      163 +    return pedirJSON(CSRF, { credentials: 'same-origin' }, 'No
+          + se pudo obtener el token CSRF.')                             
+      164 +      .then(function (datos) {                                
+      165 +        return pedirJSON(SUBIDA, {                            
+      166 +          method: 'POST',                                     
+      167 +          headers: { 'Content-Type': 'application/json', 'X-CS
+          +RF-Token': (datos && datos.token) || '' },                    
+      168 +          credentials: 'same-origin',                         
+      169 +          body: JSON.stringify({ nombre: nombre, contenidoBase
+          +64: contenidoBase64 }),                                       
+      170 +        }, 'error desconocido');                              
+      171 +      });                                                     
+      172 +  }                                                           
+      173 +                                                              
+      174    global.consultar = consultar;
+      175 +  global.subirImagen = subirImagen;                           
+      176  })(window);
+
+● Tercera edición: subirArchivo en admin.js envía con subirImagen en lugar de
+  postJSON (no toco api(), postJSON ni putJSON):
+
+● Update(src/public/js/admin.js)
+  ⎿  Added 4 lines, removed 10 lines
+      349 
+      350      lector.onload = function () {
+      351        var base64 = String(lector.result).split(',')[1] || '';
+      352 -      postJSON('/admin/imagenes', {                           
+      353 -        nombre: archivo.name,                                 
+      354 -        contenidoBase64: base64,                              
+      355 -      }).then(function (resp) {                               
+      356 -        if (!resp.ok) {                                       
+      357 -          feedback(caja, 'No se pudo subir: ' + (resp.data.err
+          -or || 'error desconocido'), false);                           
+      358 -          return;                                             
+      359 -        }                                                     
+      360 -        feedback(caja, 'Archivo subido a ' + resp.data.url, tr
+          -ue);                                                          
+      361 -      });                                                     
+      352 +      // graphql.js pide el token CSRF y sube (specs/042-image
+          +nes/contracts/cliente-subida.md).                             
+      353 +      window.subirImagen(archivo.name, base64)                
+      354 +        .then(function (resultado) { feedback(caja, 'Archivo s
+          +ubido a ' + resultado.url, true); })                          
+      355 +        .catch(function (err) { feedback(caja, 'No se pudo sub
+          +ir: ' + err.message, false); });                              
+      356      };
+      357 
+      358      lector.readAsDataURL(archivo);
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Los 52 tests pasan y el typecheck no da errores; en admin.js, fetch( solo
+  queda dentro de api(). Ahora voy a añadir una línea al contrato de la 010
+  (T024). · summary
+
+● Update(specs/010-catalogo-filtros/contracts/cliente-graphql.md)
+  ⎿  Added 4 lines
+      21  window.consultar(operacion, variables)
+      22  ```
+      23 
+      24 +`graphql.js` expone también `window.subirImagen(nombre, conteni
+         +doBase64)`, la subida de                                       
+      25 +imágenes del panel (spec 042), que rechaza con el mismo `ErrorG
+         +raphQL` y no cambia                                            
+      26 +`consultar`. Su contrato está en `specs/042-imagenes/contracts/
+         +cliente-subida.md`.                                            
+      27 +                                                               
+      28  | Parámetro | Tipo | Regla |
+      29  |---|---|---|
+      30  | `operacion` | string | Documento GraphQL **con nombre** (`que
+          ry Productos(...)`). Tiene que ser una constante del archivo de
+           la pantalla; nunca se arma concatenando datos del usuario. Pue
+          de tener comentarios (`#`), comas y fragmentos antes o después
+          de la operación. |
+
+● Quedó entre el bloque de la firma y la tabla de parámetros de consultar, así
+  que corta la sección. La muevo al final de "API", antes de "Uso típico":
+
+● Update(specs/010-catalogo-filtros/contracts/cliente-graphql.md)
+  ⎿  Removed 4 lines
+      21  window.consultar(operacion, variables)
+      22  ```
+      23 
+      24 -`graphql.js` expone también `window.subirImagen(nombre, conteni
+         -doBase64)`, la subida de                                       
+      25 -imágenes del panel (spec 042), que rechaza con el mismo `ErrorG
+         -raphQL` y no cambia                                            
+      26 -`consultar`. Su contrato está en `specs/042-imagenes/contracts/
+         -cliente-subida.md`.                                            
+      27 -                                                               
+      24  | Parámetro | Tipo | Regla |
+      25  |---|---|---|
+      26  | `operacion` | string | Documento GraphQL **con nombre** (`que
+          ry Productos(...)`). Tiene que ser una constante del archivo de
+           la pantalla; nunca se arma concatenando datos del usuario. Pue
+          de tener comentarios (`#`), comas y fragmentos antes o después
+          de la operación. |
+
+● Update(specs/010-catalogo-filtros/contracts/cliente-graphql.md)
+  ⎿  Added 4 lines
+      51  - `consultar` nunca toca el DOM. Cada pantalla decide cómo most
+          rar el error (con
+      52    `textContent`) y conserva su estado: carrito, formulario y fi
+          ltros.
+      53 
+      54 +- `graphql.js` expone también `window.subirImagen(nombre, conte
+         +nidoBase64)`, la subida de                                     
+      55 +  imágenes del panel (spec 042). Rechaza con el mismo `ErrorGra
+         +phQL` y no cambia                                              
+      56 +  `consultar`. Su contrato está en `specs/042-imagenes/contract
+         +s/cliente-subida.md`.                                          
+      57 +                                                               
+      58  ## Uso típico
+      59 
+      60  ```js
+
+● Ahora la batería completa: typecheck, Vitest completo, check:security y, en
+  Docker, los heredados (test:legacy y test:seguridad, que incluye
+  subidas-regresion por T007).
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● El panel ya sube con subirImagen y todo está en verde, también los heredados
+  en Docker. Hice el commit en rojo (b201435). El verde no está commiteado: lo
+  hago cuando me digas.
+
+  Rojo
+
+  Los tests prueban conducta. Ninguno mira si una función se importa o se
+  nombra:
+  - tests/unit/front/graphql-subida.test.ts (nuevo): carga graphql.js en vm, sin
+    document y con un fetch falso que responde según la URL. Comprueba:
+    - CA-21: que pida el token, después haga el POST con X-CSRF-Token,
+      Content-Type y credentials correctos, mande el cuerpo exacto y resuelva
+      con el 200.
+    - CA-22: cada estado HTTP con su codigo, el mensaje "error desconocido", RED
+      y las fallas al pedir el token.
+    - CA-24: que funcione sin DOM.
+  - tests/unit/front/admin-subida.test.ts (reescrito): ejecuta admin.js con un
+    DOM falso, envía #form-upload y mira qué recibe subirImagen, que admin.js no
+    haga fetch y qué texto y clase quedan en #upload-feedback. Para CA-24,
+    asignar innerHTML queda registrado y el test falla.
+
+  Resultado del rojo: 30 fallan y 22 pasan. Fallan porque window.subirImagen no
+  existía y porque admin.js seguía subiendo por api() (llamaba a
+  fetch('/api/csrf-token') y la caja quedaba vacía). Pasan CA-23 (es
+  conservación) y los 21 tests del PR #14. La salida está en
+  evidencia/imagenes/rojo-panel.txt.
+
+  Ediciones de src/
+
+  src/public/js/graphql.js: en el comentario de cabecera agregué la firma de
+  subirImagen y su contrato. En el mismo IIFE, sin tocar consultar:
+  var CSRF = '/api/csrf-token';
+  var SUBIDA = '/api/admin/imagenes';
+  var CODIGO_POR_ESTADO = { 400: 'BAD_USER_INPUT', 413: 'BAD_USER_INPUT', 401:
+  'UNAUTHENTICATED',
+    403: 'FORBIDDEN', 404: 'NOT_FOUND', 429: 'TOO_MANY_REQUESTS' };
+
+  function pedirJSON(url, init, mensajePorDefecto) {
+    return fetch(url, init).then(function (respuesta) {
+      return respuesta.json().then(function (cuerpo) {
+        return { ok: respuesta.ok, estado: respuesta.status, cuerpo: cuerpo };
+      }, function () { throw errorDeRed(); });
+    }, function () { throw errorDeRed(); }).then(function (r) {
+      if (r.ok) return r.cuerpo;
+      var mensaje = r.cuerpo && typeof r.cuerpo.error === 'string' ?
+  r.cuerpo.error : mensajePorDefecto;
+      throw errorLocal(CODIGO_POR_ESTADO[r.estado] || 'INTERNAL_SERVER_ERROR',
+  mensaje);
+    });
+  }
+
+  function subirImagen(nombre, contenidoBase64) {
+    return pedirJSON(CSRF, { credentials: 'same-origin' }, 'No se pudo obtener 
+  el token CSRF.')
+      .then(function (datos) {
+        return pedirJSON(SUBIDA, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': (datos
+  && datos.token) || '' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ nombre: nombre, contenidoBase64:
+  contenidoBase64 }),
+        }, 'error desconocido');
+      });
+  }
+  …
+  global.subirImagen = subirImagen;
+
+  src/public/js/admin.js (subirArchivo): api(), postJSON y putJSON quedan como
+  estaban.
+  -      postJSON('/admin/imagenes', { nombre: archivo.name, contenidoBase64: 
+  base64 })
+  -        .then(function (resp) { if (!resp.ok) { feedback(…resp.data.error || 
+  'error desconocido'…); return; }
+  -          feedback(caja, 'Archivo subido a ' + resp.data.url, true); });
+  +      // graphql.js pide el token CSRF y sube 
+  (specs/042-imagenes/contracts/cliente-subida.md).
+  +      window.subirImagen(archivo.name, base64)
+  +        .then(function (resultado) { feedback(caja, 'Archivo subido a ' + 
+  resultado.url, true); })
+  +        .catch(function (err) { feedback(caja, 'No se pudo subir: ' + 
+  err.message, false); });
+
+  Contrato de la 010 (T024): sumé al final de la sección "API" un punto que dice
+  que graphql.js expone también window.subirImagen y que su contrato está en
+  specs/042-imagenes/contracts/cliente-subida.md. T024 pide coordinar esa línea
+  con quien lleva el PR #14.
+
+  Verde
+
+  ┌────────────────────────────────────┬────────────────────────────────────┐
+  │              Comando               │               Total                │
+  ├────────────────────────────────────┼────────────────────────────────────┤
+  │ npm run typecheck                  │ 0 errores                          │
+  ├────────────────────────────────────┼────────────────────────────────────┤
+  │ npx vitest run                     │ 27 archivos, 319/319               │
+  ├────────────────────────────────────┼────────────────────────────────────┤
+  │ test:legacy (Docker)               │ 35/35                              │
+  ├────────────────────────────────────┼────────────────────────────────────┤
+  │ test:seguridad (Docker)            │ Vitest 56/56 y heredada 30/30      │
+  ├────────────────────────────────────┼────────────────────────────────────┤
+  │ subidas-regresion.test.ts (Docker) │ 6/6                                │
+  ├────────────────────────────────────┼────────────────────────────────────┤
+  │ npm run check:security             │ 44/44 controles críticos, ningún ✘ │
+  └────────────────────────────────────┴────────────────────────────────────┘
+
+  Antes de correr en Docker reinicié app y comprobé que el contenedor tuviera
+  los mismos archivos que tu máquina. En admin.js, fetch( aparece solo dentro de
+  api().
+
+  Pendiente
+
+  - Commit del verde: sería feat: 042 el panel sube con subirImagen (verde) con
+    los dos archivos de src/ y el contrato de la 010. ¿Lo hago, o preferís que
+    el contrato vaya en el commit docs: de T024?
+  - Diferencia con la spec: T016 y R9 dicen que admin-subida.test.ts "lee
+    admin.js como texto", y T017 espera que CA-24 pase en rojo. Con tests por
+    conducta, CA-24 falló en rojo, porque el mensaje viene de subirImagen. Según
+    las notas de tasks.md, eso se corrige en la spec con un commit propio. Si
+    querés, actualizo T016, T017 y R9.
+  - Sin hacer: los pasos a mano y las capturas de T019, y las otras dos partes
+    de T024 (INFORME-SEGURIDAD.md y informe/SEGURIDAD-GRAPHQL.md), que quedan
+    para el commit docs:.
+
+✻ Cooked for 4m 28s · done 22:52
+
+❯ Hacé tres commits separados, en este orden, y mostrame el git add de cada uno 
+  antes de commitear:                                                           
+  1. feat: 042 el panel sube con subirImagen (verde) — solo                     
+  src/public/js/graphql.js, src/public/js/admin.js y la evidencia del verde si  
+  la generaste.                                                                 
+  2. docs: 042 contrato de la 010 menciona subirImagen (T024) — solo            
+  specs/010-catalogo-filtros/contracts/cliente-graphql.md.                      
+  3. spec: 042 tests del panel por conducta — actualizá T016, T017 y R9 para    
+  que digan que admin-subida.test.ts ejecuta admin.js en vm con DOM falso, y    
+  que CA-24 falló en rojo porque el mensaje viene de subirImagen. No toques     
+  tests ni src/.                                                                
+     No hagas push.                                                             
+
+● Commit 1: preparo solo los dos archivos de src/. No generé evidencia del verde
+  en evidencia/ (los logs quedaron en el scratchpad), así que no va ninguna.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● En el stage están solo graphql.js y admin.js; el contrato de la 010 queda
+  afuera. Commiteo:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Commit 1 hecho (03022b9). Para el commit 2 el stage tiene solo el contrato de
+  la 010, con esas 4 líneas. Commiteo:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Commit 2 hecho (604d35a). Para el commit 3 edito a mano la descripción de
+  admin-subida.test.ts en T016, el resultado esperado en T017 y el punto "Test"
+  de R9. No cambio ningún número de CA:
+
+● Update(specs/042-imagenes/tasks.md)
+  ⎿  Added 14 lines, removed 9 lines
+      227        `contracts/cliente-subida.md`);
+      228      - **CA-24**: lo cumple el contexto sin `document`: si `sub
+           irImagen` tocara el DOM, el
+      229        test fallaría.
+      230 -  - `tests/unit/front/admin-subida.test.ts`: lee `src/public/j
+          -s/admin.js` como texto, como                                  
+      231 -    `tests/unit/front/admin-panel.test.ts`. Casos:            
+      232 -    - **CA-21**: el cuerpo de `subirArchivo` llama `subirImage
+          -n(`; en `admin.js` no aparecen                                
+      233 -      `subir-archivo` ni `/admin/imagenes`;                   
+      234 -    - **CA-22**: el `catch` de `subirImagen` llama `feedback(c
+          -aja, 'No se pudo subir: ' +                                   
+      235 -      err.message, false)`;                                   
+      236 -    - **CA-23**: sin archivo, llama `feedback` con "Elegí un a
+          -rchivo primero." y sale antes de                              
+      237 -      `new FileReader()`;                                     
+      238 -    - **CA-24**: `feedback` asigna `textContent` y `admin.js` 
+          -no usa `innerHTML`.                                           
+      230 +  - `tests/unit/front/admin-subida.test.ts`: ejecuta `src/publ
+          +ic/js/admin.js` en un contexto                                
+      231 +    `vm` con un DOM falso (sin jsdom): cada selector devuelve 
+          +un elemento falso que guarda sus                              
+      232 +    listeners, `className` y `textContent`, y registra si se l
+          +e asigna `innerHTML`.                                         
+      233 +    `FileReader`, `subirImagen`, `consultar` y `fetch` son fal
+          +sos y registran sus llamadas. El                              
+      234 +    test dispara el `submit` de `#form-upload` y mira lo que h
+          +ace el panel. Casos:                                          
+      235 +    - **CA-21**: `subirImagen` recibe el nombre del archivo y 
+          +el base64 sin el prefijo `data:`;                             
+      236 +      `admin.js` no hace `fetch` para subir; con el 200, `#upl
+          +oad-feedback` muestra                                         
+      237 +      "Archivo subido a <url>" como éxito;                    
+      238 +    - **CA-22**: si `subirImagen` rechaza, `#upload-feedback` 
+          +muestra                                                       
+      239 +      "No se pudo subir: <err.message>" como error;           
+      240 +    - **CA-23**: sin archivo, muestra "Elegí un archivo primer
+          +o." y no crea `FileReader`, no                                
+      241 +      llama `subirImagen` ni hace `fetch`;                    
+      242 +    - **CA-24**: un error o una dirección con HTML se muestran
+          + como texto en `textContent` y                                
+      243 +      no se asigna `innerHTML`.                               
+      244  - [ ] T017 [US5] Correr `npx vitest run tests/unit/front/graph
+           ql-subida.test.ts
+      245    tests/unit/front/admin-subida.test.ts tests/unit/graphql-cli
+           ente.test.ts` y confirmar:
+      246    - fallan CA-21 y CA-22 de los dos archivos nuevos, porque `s
+           ubirImagen` no existe;
+
+● Update(specs/042-imagenes/tasks.md)
+  ⎿  Added 6 lines, removed 2 lines
+      243        no se asigna `innerHTML`.
+      244  - [ ] T017 [US5] Correr `npx vitest run tests/unit/front/graph
+           ql-subida.test.ts
+      245    tests/unit/front/admin-subida.test.ts tests/unit/graphql-cli
+           ente.test.ts` y confirmar:
+      246 -  - fallan CA-21 y CA-22 de los dos archivos nuevos, porque `s
+          -ubirImagen` no existe;                                        
+      247 -  - CA-23 y CA-24 de `admin-subida.test.ts` pasan (conservació
+          -n);                                                           
+      246 +  - fallan CA-21 y CA-22 de los dos archivos nuevos, porque `s
+          +ubirImagen` no existe y                                       
+      247 +    `admin.js` todavía sube por `api()`;                      
+      248 +  - CA-24 también falla en los dos archivos: en `admin-subida.
+          +test.ts`, porque el mensaje que                               
+      249 +    se muestra viene de `subirImagen`, que el panel todavía no
+          + llama, así que                                               
+      250 +    `#upload-feedback` queda vacío;                           
+      251 +  - CA-23 de `admin-subida.test.ts` pasa (conservación);      
+      252    - los tests del PR #14 siguen en verde.
+      253 
+      254    Guardar en `evidencia/imagenes/rojo-panel.txt`. Commit:
+
+● Update(specs/042-imagenes/research.md)
+  ⎿  Added 9 lines, removed 4 lines
+      156      `document` y con `fetch` falso, como `tests/unit/graphql-c
+           liente.test.ts` del PR #14.
+      157      Cubre CA-21 (token, POST a `/api/admin/imagenes`, cuerpo y
+            resultado con `url`), CA-22
+      158      (`message` y `codigo` del rechazo, y `RED`) y CA-24 (no to
+           ca el DOM).
+      159 -  - `tests/unit/front/admin-subida.test.ts` lee `admin.js` com
+          -o texto, como                                                 
+      160 -    `tests/unit/front/admin-panel.test.ts`. Cubre CA-21 (`subi
+          -rArchivo` llama `subirImagen(`;                               
+      161 -    no quedan `subir-archivo` ni `/admin/imagenes` en `admin.j
+          -s`), CA-22 (el `catch` muestra                                
+      162 -    `err.message` con `feedback(…, false)`), CA-23 y CA-24.   
+      159 +  - `tests/unit/front/admin-subida.test.ts` ejecuta `admin.js`
+          + en un contexto `vm` con un                                   
+      160 +    DOM falso: elementos que guardan listeners, `className` y 
+          +`textContent` y registran si                                  
+      161 +    se les asigna `innerHTML`, más `FileReader`, `subirImagen`
+          +, `consultar` y `fetch` falsos.                               
+      162 +    Dispara el `submit` del formulario y prueba la conducta, n
+          +o el texto del archivo:                                       
+      163 +    CA-21 (qué recibe `subirImagen`, que no haya `fetch` en `a
+          +dmin.js` y el mensaje de                                      
+      164 +    éxito), CA-22 (el mensaje de error con `err.message`), CA-
+          +23 (sin archivo no lee ni                                     
+      165 +    envía) y CA-24 (el HTML se muestra como texto, sin `innerH
+          +TML`). En el rojo, CA-24                                      
+      166 +    falló junto con CA-21 y CA-22, porque el mensaje que muest
+          +ra el panel viene de                                          
+      167 +    `subirImagen`.                                            
+      168  - **Alternativas**:
+      169    - dejar la subida en `postJSON` (rechazada en la review del
+           PR #18: mantenía una violación
+      170      que esta spec puede sacar);
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● El stage del commit 3 tiene solo tasks.md y research.md de la 042; no hay nada
+  de tests/ ni de src/. Commiteo:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Hice los tres commits en el orden que pediste y no hice push.
+
+  434091b spec: 042 tests del panel por conducta
+  604d35a docs: 042 contrato de la 010 menciona subirImagen (T024)
+  03022b9 feat: 042 el panel sube con subirImagen (verde)
+  b201435 test: 042 el panel sube con subirImagen (rojo)
+
+  Lo que entró en cada uno:
+  1. feat (verde): git add src/public/js/graphql.js src/public/js/admin.js. Va
+     sin evidencia, porque no había generado ningún archivo del verde en
+     evidencia/; las salidas quedaron solo en el scratchpad.
+  2. docs (T024): git add 
+     specs/010-catalogo-filtros/contracts/cliente-graphql.md, que agrega el
+     punto sobre window.subirImagen y remite al contrato de la 042.
+  3. spec: git add specs/042-imagenes/tasks.md specs/042-imagenes/research.md.
+     No toqué tests/ ni src/, y los CA conservan sus números.
+     - T016: admin-subida.test.ts ejecuta admin.js en vm con un DOM falso. Cada
+       CA describe ahora lo que hace el panel, no lo que dice el código.
+     - T017: CA-24 falla en rojo porque el mensaje viene de subirImagen. Solo
+       CA-23 pasa como conservación.
+     - R9: el punto "Test" dice lo mismo que T016 y T017.
+
+  La rama queda 4 commits adelante de origin/feat/castellini-042-imagenes, sin
+  cambios sin commitear. Como estos commits van encima de lo que ya pusheaste,
+  alcanza con un push normal, sin --force-with-lease.
+
+✻ Churned for 33s · done 22:54
+❯ Seguí con T024, solo la parte de documentación:                               
+  - INFORME-SEGURIDAD.md e informe/SEGURIDAD-GRAPHQL.md: agregá lo de la 042    
+  (ruta /api/admin/imagenes, subirImagen en graphql.js, CSRF) SOLO dentro de mi 
+  sección "Administración (Nicolás Castellini)". No modifiques títulos ni       
+  secciones de otros integrantes.                                               
+  - Antes de editar, mostrame dónde vas a insertar.                             
+  - Al final: git diff --stat y commit "docs: 042 informe de la subida de       
+  imágenes (T024)". No hagas push.                                              
+
+  Searched for 1 pattern, ran 2 shell commands (ctrl+o to expand)
+
+● Answered Claude's questions:
+  ⎿  · INFORME-SEGURIDAD.md no tiene ninguna sección "Administración (Nicolás 
+     Castellini)". Tus secciones ahí son "Cross-Site Scripting (XSS)" (línea 
+     273, Responsable: Castellini). Los lugares que pide T024 (después de las 
+     líneas 751 y 759, VUL-12, ruta vieja /api/admin/subir-archivo) están en 
+     "CSRF y validación de entrada", que es de Strizzi, Román. ¿Qué hago con 
+     INFORME-SEGURIDAD.md? → No tocarlo (Recommended)
+     · En informe/SEGURIDAD-GRAPHQL.md, dentro de "# Administración (Nicolás 
+     Castellini)" (líneas 75–133), propongo dos inserciones: (A) en "## Menos 
+     superficie: rutas REST quitadas (opción B)", un párrafo después de "Cómo lo
+     probamos" (línea 127) que diga que en la 042 se quitó POST 
+     /api/admin/subir-archivo, con los tests que verifican su 404 
+     (imagenes-ruta-vieja.test.ts CA-19/CA-20 y subidas-regresion.test.ts 
+     CA-19); (B) al final (después de la línea 133) un subtítulo nuevo "## 
+     Subida de imágenes: /api/admin/imagenes (spec 042)" con la ruta nueva, 
+     subirImagen en graphql.js, el token CSRF en X-CSRF-Token y su comprobación 
+     del origen, y los tests (imagenes-permisos CA-13 a CA-18, graphql-subida y 
+     admin-subida). No cambio ningún título existente. ¿Va así? → A y B 
+     (Recommended)
+
+● Elegiste A y B en informe/SEGURIDAD-GRAPHQL.md y no tocar
+  INFORME-SEGURIDAD.md. Inserción A, dentro de "Menos superficie", entre "Cómo
+  lo probamos" y "Tests heredados":
+
+● Update(informe/SEGURIDAD-GRAPHQL.md)
+  ⎿  Added 2 lines
+      126 
+      127  **Cómo lo probamos.** `tests/permisos-regresion.test.ts` ('las
+            rutas REST de administración ya no existen (404)') entra como
+            admin, con token CSRF, y comprueba 404 en las siete rutas de
+           usuarios y reportes; `tests/seguridad.test.ts` ('la ruta REST
+           POST /api/admin/probar-conexion ya no existe (404)') hace lo m
+           ismo con `POST /api/admin/probar-conexion`.
+      128 
+      129 +**Spec 042.** También se quitó `POST /api/admin/subir-archivo`
+          +: la subida de imágenes pasó a `POST /api/admin/imagenes` (ver
+          + la sección siguiente). `tests/integration/imagenes-ruta-vieja
+          +.test.ts` entra como admin con token CSRF y comprueba que la r
+          +uta vieja responde 404 "Ruta no encontrada." sin guardar ningú
+          +n archivo (CA-19), y que un cuerpo de más de 1 MB enviado ahí 
+          +responde 413, porque el límite de 3 MB quedó solo en la ruta n
+          +ueva (CA-20). Con la base real, `tests/subidas-regresion.test.
+          +ts` ('CA-19: con sesión admin, POST /api/admin/subir-archivo r
+          +esponde 404') hace la misma comprobación.                     
+      130 +                                                              
+      131  **Tests heredados.** Los casos del TP4 que usaban esas rutas s
+           e pasaron a GraphQL uno por uno, y los que probaban la capacid
+           ad quitada se eliminaron con su justificación. Las dos tablas
+           (migrados y eliminados) están en [`evidencia/administracion/mi
+           gracion-rest.md`](../evidencia/administracion/migracion-rest.m
+           d).
+      132 
+      133  **Costo y límites.**
+
+● Antes de escribir B, compruebo en src/ los límites y los controles de CSRF y
+  de origen que voy a citar:
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+● Confirmé los límites: 3 MB solo en /api/admin/imagenes y 1 MB en el resto, con
+  CSRF y origen en protegerCsrf, rol admin vía requiereRol y PNG de hasta 2 MB.
+  Ahora inserto el bloque B al final de mi sección. · summary
+
+● Update(informe/SEGURIDAD-GRAPHQL.md)
+  ⎿  Added 11 lines
+      133  **Costo y límites.**
+      134  - Un admin ya no puede resetear la contraseña de alguien que l
+           a olvidó. Hoy eso requiere acceso a la base, y sería una funci
+           onalidad nueva con su propia spec (por ejemplo, un reseteo que
+            obligue a cambiarla en el próximo login).
+      135  - El cierre de sesiones al cambiar de rol se hace sobre las se
+           siones en memoria del proceso. Con más de una instancia habría
+            que guardar las sesiones en un almacenamiento compartido.
+      136 +                                                              
+      137 +## Subida de imágenes: `/api/admin/imagenes` (spec 042)       
+      138 +                                                              
+      139 +**Qué es.** La subida de imágenes es una de las dos rutas REST
+          + que deja la consigna. En la 042 cambió de ruta y el panel dej
+          +ó de subir por su propio `fetch`.                             
+      140 +                                                              
+      141 +**Qué hicimos.**                                              
+      142 +- **Ruta nueva**: `POST /api/admin/imagenes` en lugar de `POST
+          + /api/admin/subir-archivo`, con el mismo handler. Sigue acepta
+          +ndo solo PNG válidos de hasta 2 MB, guarda con un nombre UUID 
+          +generado en el servidor y nunca usa el nombre recibido como ru
+          +ta. El límite de 3 MB del cuerpo JSON se aplica solo a esta ru
+          +ta; el resto de `/api` queda en 1 MB.                         
+      143 +- **`subirImagen` en `graphql.js`**: el panel sube con `window
+          +.subirImagen(nombre, contenidoBase64)`, así `graphql.js` sigue
+          + siendo el único archivo del front que hace la petición. La fu
+          +nción no toca el DOM y rechaza con el mismo `ErrorGraphQL` que
+          + `consultar`. `admin.js` muestra el resultado y los errores co
+          +n `textContent` (contrato en `specs/042-imagenes/contracts/cli
+          +ente-subida.md`).                                             
+      144 +- **CSRF**: `subirImagen` pide `GET /api/csrf-token` y manda e
+          +l token en `X-CSRF-Token`. La ruta pasa por `protegerCsrf`, qu
+          +e también rechaza un `Origin` de otro sitio, y por `requiereRo
+          +l` de admin. La sesión y el rol se controlan antes que el arch
+          +ivo, así que un pedido sin permiso nunca recibe un 400 que rev
+          +ele algo de la validación.                                    
+      145 +                                                              
+      146 +**Cómo lo probamos.** `tests/seguridad/imagenes-permisos.test.
+          +ts`: sin sesión → 401 (CA-13); cliente, mozo y barista → 403 (
+          +CA-14); admin sin token o con token falso → 403 "Token CSRF in
+          +válido o ausente." (CA-15); token pedido antes del login → 403
+          + (CA-16); `Origin` de otro sitio → 403 "Origen de petición no 
+          +permitido." (CA-17); con un archivo inválido siguen siendo 401
+          +/403 y nunca 400 (CA-18), y en ningún caso queda un archivo nu
+          +evo. Del lado del front, `tests/unit/front/graphql-subida.test
+          +.ts` prueba `subirImagen` sin `document` (token, `X-CSRF-Token
+          +`, cuerpo y errores), y `tests/unit/front/admin-subida.test.ts
+          +` ejecuta el panel con un DOM falso y comprueba que un mensaje
+          + con HTML se muestra como texto (CA-21 a CA-24).              
+      147  - `probarConexion` sigue lanzando un proceso por pedido. Lo ac
+           ota el tiempo límite y que solo puede usarla un admin, pero no
+            tiene un límite propio de frecuencia.
+          \ No newline at end of file
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● La inserción B quedó en medio de la lista "Costo y límites": después hay otro
+  punto (probarConexion …) que no había leído. La paso al final de esa lista:
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Update(informe/SEGURIDAD-GRAPHQL.md)
+  ⎿  Added 1 line, removed 2 lines
+      143  - **`subirImagen` en `graphql.js`**: el panel sube con `window
+           .subirImagen(nombre, contenidoBase64)`, así `graphql.js` sigue
+            siendo el único archivo del front que hace la petición. La fu
+           nción no toca el DOM y rechaza con el mismo `ErrorGraphQL` que
+            `consultar`. `admin.js` muestra el resultado y los errores co
+           n `textContent` (contrato en `specs/042-imagenes/contracts/cli
+           ente-subida.md`).
+      144  - **CSRF**: `subirImagen` pide `GET /api/csrf-token` y manda e
+           l token en `X-CSRF-Token`. La ruta pasa por `protegerCsrf`, qu
+           e también rechaza un `Origin` de otro sitio, y por `requiereRo
+           l` de admin. La sesión y el rol se controlan antes que el arch
+           ivo, así que un pedido sin permiso nunca recibe un 400 que rev
+           ele algo de la validación.
+      145 
+      146 -**Cómo lo probamos.** `tests/seguridad/imagenes-permisos.test.
+          -ts`: sin sesión → 401 (CA-13); cliente, mozo y barista → 403 (
+          -CA-14); admin sin token o con token falso → 403 "Token CSRF in
+          -válido o ausente." (CA-15); token pedido antes del login → 403
+          - (CA-16); `Origin` de otro sitio → 403 "Origen de petición no 
+          -permitido." (CA-17); con un archivo inválido siguen siendo 401
+          -/403 y nunca 400 (CA-18), y en ningún caso queda un archivo nu
+          -evo. Del lado del front, `tests/unit/front/graphql-subida.test
+          -.ts` prueba `subirImagen` sin `document` (token, `X-CSRF-Token
+          -`, cuerpo y errores), y `tests/unit/front/admin-subida.test.ts
+          -` ejecuta el panel con un DOM falso y comprueba que un mensaje
+          - con HTML se muestra como texto (CA-21 a CA-24).              
+      147 -- `probarConexion` sigue lanzando un proceso por pedido. Lo ac
+          -ota el tiempo límite y que solo puede usarla un admin, pero no
+          - tiene un límite propio de frecuencia.                        
+          \ No newline at end of file
+      146 +**Cómo lo probamos.** `tests/seguridad/imagenes-permisos.test.
+          +ts`: sin sesión → 401 (CA-13); cliente, mozo y barista → 403 (
+          +CA-14); admin sin token o con token falso → 403 "Token CSRF in
+          +válido o ausente." (CA-15); token pedido antes del login → 403
+          + (CA-16); `Origin` de otro sitio → 403 "Origen de petición no 
+          +permitido." (CA-17); con un archivo inválido siguen siendo 401
+          +/403 y nunca 400 (CA-18), y en ningún caso queda un archivo nu
+          +evo. Del lado del front, `tests/unit/front/graphql-subida.test
+          +.ts` prueba `subirImagen` sin `document` (token, `X-CSRF-Token
+          +`, cuerpo y errores), y `tests/unit/front/admin-subida.test.ts
+          +` ejecuta el panel con un DOM falso y comprueba que un mensaje
+          + con HTML se muestra como texto (CA-21 a CA-24).              
+          \ No newline at end of file
+
+● Update(informe/SEGURIDAD-GRAPHQL.md)
+  ⎿  Added 1 line
+      133  **Costo y límites.**
+      134  - Un admin ya no puede resetear la contraseña de alguien que l
+           a olvidó. Hoy eso requiere acceso a la base, y sería una funci
+           onalidad nueva con su propia spec (por ejemplo, un reseteo que
+            obligue a cambiarla en el próximo login).
+      135  - El cierre de sesiones al cambiar de rol se hace sobre las se
+           siones en memoria del proceso. Con más de una instancia habría
+            que guardar las sesiones en un almacenamiento compartido.
+      136 +- `probarConexion` sigue lanzando un proceso por pedido. Lo ac
+          +ota el tiempo límite y que solo puede usarla un admin, pero no
+          + tiene un límite propio de frecuencia.                        
+      137 
+      138  ## Subida de imágenes: `/api/admin/imagenes` (spec 042)
+      139 
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● El "1 deletion" de git diff --stat corresponde a probarConexion, que cambió
+  solo por el salto de línea final que ahora tiene. Voy a commitear únicamente
+  ese archivo. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Hice el commit 749ff33 docs: 042 informe de la subida de imágenes (T024), que
+  solo cambia informe/SEGURIDAD-GRAPHQL.md. No hice push; la rama queda 1 commit
+  adelante del remoto.
+
+   informe/SEGURIDAD-GRAPHQL.md | 15 ++++++++++++++-
+   1 file changed, 14 insertions(+), 1 deletion(-)
+
+  Qué agregué, todo dentro de "# Administración (Nicolás Castellini)":
+  - A, en "Menos superficie: rutas REST quitadas": un párrafo "Spec 042". Dice
+    que se quitó POST /api/admin/subir-archivo y que la subida pasó a
+    /api/admin/imagenes. Cita los tests que comprueban el 404 y el 413:
+    imagenes-ruta-vieja.test.ts (CA-19 y CA-20) y subidas-regresion.test.ts
+    (CA-19).
+  - B, al final de la sección: un subtítulo nuevo, "## Subida de imágenes:
+    /api/admin/imagenes (spec 042)". Explica la ruta nueva con sus límites (PNG
+    de hasta 2 MB, cuerpo de 3 MB solo en esa ruta) y que el panel sube con
+    subirImagen desde graphql.js. También cubre el token CSRF en X-CSRF-Token,
+    el rechazo de un Origin de otro sitio y el control de rol antes de validar
+    el archivo. Al final van los tests: imagenes-permisos (CA-13 a CA-18),
+    graphql-subida y admin-subida. Antes de escribir comprobé en src/ los
+    límites, los mensajes y el middleware que cito.
+
+  Al principio puse la parte B en medio de la lista "Costo y límites", porque no
+  había leído su último punto (probarConexion). La moví para que quede después
+  de esa lista, que está completa en su lugar.
+
+  El "1 deletion" del stat es esa misma línea de probarConexion: el texto no
+  cambió. Antes era la última del archivo y no tenía salto de línea final; ahora
+  lo tiene.
+
+  No modifiqué ningún título existente ni secciones de otros integrantes, y no
+  quité nada.
+
+  INFORME-SEGURIDAD.md no se tocó, como elegiste, porque no tiene una sección
+  tuya de Administración. Queda pendiente la nota de T024 después de las líneas
+  751 y 759 (VUL-12, ruta vieja). Está en la sección de Román, así que habría
+  que coordinarla con él.
+
+✻ Cooked for 1m 18s · done 23:00

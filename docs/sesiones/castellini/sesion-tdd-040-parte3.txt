@@ -1,0 +1,1516 @@
+ ▐▛███▛█   Claude Code v2.1.352
+▝▜██████▀  Opus 5.5 with medium effort · Claude Pro
+ ▝▝   ▝▝   ~\Desktop\TP_5\cafeteria-origen
+
+
+❯ Estamos en feat/castellini-040-administracion. Se mergeó la review de la spec 
+  040 y se agregó el CA-32 (usuario con nombre NULL devuelve nombre '' sin      
+  errors). Fijate si ya hay un test en tests/ que cubra ese caso. Si no existe, 
+  escribilo en tests/resolvers/administracion.test.ts con el nombre empezando   
+  por "CA-32:", corrélo y mostrame el resultado. Ya va a pasar porque el        
+  resolver tiene usuario.nombre ?? '': no toques src/. No hagas commit sin que  
+  te lo pida.                                                                   
+
+  Searched for 3 patterns, read 2 files (ctrl+o to expand)
+
+● No hay ningún test de CA-32 en tests/: solo aparece en la spec, en
+  data-model.md, en tasks.md y en el resolver. Lo agrego al bloque usuarios:
+
+● Update(tests\resolvers\administracion.test.ts)
+  ⎿  Added 17 lines
+       89      expect(json).not.toContain('password');
+       90      expect(json).not.toContain('$2a$');
+       91    });
+       92 +                                                              
+       93 +  it("CA-32: un usuario con nombre NULL en la base llega con n
+          +ombre '' sin errors, y los demás completos", async () => {    
+       94 +    const filas: UsuarioPublico[] = FILAS.map((fila) => (fila.
+          +id === 3 ? { ...fila, nombre: null } : fila));                
+       95 +    vi.mocked(usuarios.listar).mockResolvedValue(filas);      
+       96 +                                                              
+       97 +    const resultado = await ejecutar(servidor, USUARIOS, {}, c
+          +ontextoAdmin());                                              
+       98 +                                                              
+       99 +    expect(resultado.errors).toBeUndefined();                 
+      100 +    expect(resultado.data).toEqual({                          
+      101 +      usuarios: [                                             
+      102 +        { id: '1', usuario: 'admin', nombre: 'Ana Admin', rol:
+          + 'ADMIN' },                                                   
+      103 +        { id: '2', usuario: 'barista', nombre: 'Bruno Barista'
+          +, rol: 'BARISTA' },                                           
+      104 +        { id: '3', usuario: 'mozo', nombre: '', rol: 'MOZO' },
+      105 +        { id: '4', usuario: 'cliente', nombre: 'Carlos Cliente
+          +', rol: 'CLIENTE' },                                          
+      106 +      ],                                                      
+      107 +    });                                                       
+      108 +  });                                                         
+      109  });
+      110 
+      111  describe('cambiarRol', () => {
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● No había ningún test de CA-32. El caso solo aparecía en spec.md,
+  data-model.md, tasks.md y en el resolver
+  (src/graphql/resolvers/Usuario.ts:24). Lo escribí en
+  tests/resolvers/administracion.test.ts, dentro del describe('usuarios'), y
+  pasa:
+
+   Test Files  1 passed (1)
+        Tests  21 passed (21)
+
+  Antes el archivo tenía 20 tests, así que el que se suma es el de CA-32. npm 
+  run typecheck también termina sin errores.
+
+  Qué hace el test (CA-32: un usuario con nombre NULL en la base llega con 
+  nombre '' sin errors, y los demás completos):
+  - Usa las mismas cuatro filas que CA-1, pero el usuario 3 (mozo) trae nombre: 
+    null. No hizo falta forzar el tipo porque Usuario.nombre ya es string | null
+    en src/tipos.ts.
+  - Comprueba que errors es undefined y que data tiene los cuatro usuarios: el 3
+    con nombre: '' y el resto completos, como pide la spec.
+
+  Este test entró en verde y no en rojo, porque el resolver ya tenía ?? ''. Si
+  querés que el historial lo muestre así, el mensaje del commit no debería ser
+  test(rojo). No toqué src/ ni hice commit.
+
+✻ Worked for 40s · done 7:17 PM
+
+❯ Corré npx vitest run completo y si da todo verde hacé el commit con el        
+  mensaje "test: 040 usuario sin nombre (CA-32)" y en el cuerpo: "Test agregado 
+  por la review del PR #13. Pasa de entrada porque el resolver ya devolvía      
+  usuario.nombre ?? '' desde la fase de lista de usuarios; no hubo rojo." más   
+  el trailer Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>. No hagas  
+  push.                                                                         
+
+  Committed 2e7c6ea, ran 1 shell command (ctrl+o to expand)
+
+● La suite completa de npx vitest run dio todo verde: 17 archivos y 204 tests
+  pasaron. Con eso hice el commit 2e7c6ea en feat/castellini-040-administracion,
+  con el título, el cuerpo y el trailer Co-Authored-By tal como los pasaste.
+
+  El commit solo incluye tests/resolvers/administracion.test.ts (+17 líneas),
+  que era el único archivo modificado. No hice push.
+
+✻ Worked for 22s · done 7:19 PM
+
+❯ git push                                                                      
+
+  Pushed to feat/castellini-040-administracion (ctrl+o to expand)
+
+● Ya está pusheado: feat/castellini-040-administracion avanzó en el remoto de
+  aae22c6 a 2e7c6ea. Ese commit trae el test de CA-32.
+
+✻ Baked for 8s · done 7:19 PM
+
+❯ Arrancá la fase 8 de specs/040-administracion/tasks.md (prueba de conexión)   
+  con TDD, siguiendo AGENTS.md. Primero escribí solo los tests de la fase,      
+  corrélos y mostrame que fallan por comportamiento (no por imports o tipos).   
+  No toques src/ hasta que te lo diga y no hagas commit sin que te lo pida.     
+
+  Searched for 2 patterns, read 1 file, ran 4 shell commands (ctrl+o to expand)
+
+● Ya leí la fase 8 en tasks.md, R6, los esqueletos de src/ y los tests
+  heredados. Ahora reviso dos detalles más (cómo responde 404 la app y los
+  helpers de GraphQL) y después escribo los tests.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Ahora escribo los tests. Primero T046, el bloque validarHost:
+
+● Update(tests\unit\graphql\validacion-admin.test.ts)
+  ⎿  Added 1 line, removed 1 line
+      1  /** 040 · validación de entrada (Zod) de las operaciones de admi
+         nistración. */
+      2  import { describe, expect, it } from 'vitest';
+      3 
+      4 -import { validarIdUsuario, validarRango } from '../../../src/gra
+        -phql/validacion-admin';                                         
+      4 +import { validarHost, validarIdUsuario, validarRango } from '../
+        +../../src/graphql/validacion-admin';                            
+      5 
+      6  function falla(validar: () => unknown) {
+      7    try {
+
+● Update(tests\unit\graphql\validacion-admin.test.ts)
+  ⎿  Added 18 lines
+      77      expect(error?.mensaje).toBe('"desde" no puede ser posterior
+           a "hasta".');
+      78    });
+      79  });
+      80 +                                                               
+      81 +describe('validarHost', () => {                                
+      82 +  it.each(['127.0.0.1', 'localhost', 'db'])('CA-21: acepta "%s"
+         + y lo devuelve tal cual', (host) => {                          
+      83 +    expect(validarHost(host)).toBe(host);                      
+      84 +  });                                                          
+      85 +                                                               
+      86 +  it.each(['8.8.8.8', 'db; cat /etc/passwd', 'localhost && ls',
+         + 'DB', ' localhost', ''])(                                     
+      87 +    'CA-21: rechaza "%s" con BAD_USER_INPUT y un mensaje que no
+         + repite el valor',                                             
+      88 +    (host) => {                                                
+      89 +      const error = falla(() => validarHost(host));            
+      90 +                                                               
+      91 +      expect(error?.codigo).toBe('BAD_USER_INPUT');            
+      92 +      expect(error?.mensaje).toBeTruthy();                     
+      93 +      // Un texto vacío está contenido en cualquier mensaje: so
+         +lo se revisan los no vacíos.                                   
+      94 +      if (host.trim()) expect(error?.mensaje).not.toContain(hos
+         +t.trim());                                                     
+      95 +    }                                                          
+      96 +  );                                                           
+      97 +});                                                            
+
+● Corrijo un detalle: " localhost".trim() es un host válido, y un mensaje que
+  liste los permitidos lo contendría. En ese caso no se puede exigir que el
+  mensaje no lo repita:
+
+● Update(tests\unit\graphql\validacion-admin.test.ts)
+  ⎿  Added 5 lines, removed 2 lines
+       90 
+       91        expect(error?.codigo).toBe('BAD_USER_INPUT');
+       92        expect(error?.mensaje).toBeTruthy();
+       93 -      // Un texto vacío está contenido en cualquier mensaje: s
+          -olo se revisan los no vacíos.                                 
+       94 -      if (host.trim()) expect(error?.mensaje).not.toContain(ho
+          -st.trim());                                                   
+       93 +      // Se revisa el valor recibido salvo que, sin espacios, 
+          +sea un host permitido: el                                     
+       94 +      // mensaje puede nombrar la lista ("127.0.0.1, localhost
+          + o db").                                                      
+       95 +      if (host.trim() && !['127.0.0.1', 'localhost', 'db'].inc
+          +ludes(host.trim())) {                                         
+       96 +        expect(error?.mensaje).not.toContain(host);           
+       97 +      }                                                       
+       98      }
+       99    );
+      100  });
+
+● Ahora T047, el servicio con spawn simulado:
+
+● Write(tests\unit\servicios\conexion.test.ts)
+  ⎿  Wrote 103 lines to tests\unit\servicios\conexion.test.ts
+       1 /**
+       2  * 040 · `probarConexion` (research R6) con `spawn` simulado: nu
+         nca se ejecuta `ping` de verdad.
+       3  * El proceso falso es un `EventEmitter` con `kill`; el tiempo l
+         ímite se prueba con timers falsos.
+       4  */
+       5 import type { ChildProcess } from 'node:child_process';
+       6 import { spawn } from 'node:child_process';
+       7 import { EventEmitter } from 'node:events';
+       8 import { afterEach, beforeEach, describe, expect, it, vi } from
+     … +96 lines (~3 KB) (ctrl+o to expand)
+
+● Ahora T049, el bloque del resolver:
+
+● Update(tests\resolvers\administracion.test.ts)
+  ⎿  Added 1 line
+       5  import type { Contexto } from '../../src/graphql/contexto';
+       6  import { crearServidorApollo } from '../../src/graphql/servidor
+          ';
+       7  import { destruirSesionesDeUsuario } from '../../src/middleware
+          /sesion';
+       8 +import * as conexion from '../../src/services/conexion.service'
+         +;                                                              
+       9  import * as reportes from '../../src/services/reportes.service'
+          ;
+      10  import type { ReporteOrigen, ResumenVentas } from '../../src/se
+          rvices/reportes.service';
+      11  import * as usuarios from '../../src/services/usuarios.service'
+          ;
+
+● Update(tests\resolvers\administracion.test.ts)
+  ⎿  Added 1 line
+      24    'query ResumenVentas { resumenVentas { facturacion pedidos ti
+          cketPromedio masVendido { productoId nombre unidades } unidades
+          PorTipo { tipo unidades } } }';
+      25  const CAMBIAR_ROL =
+      26    'mutation CambiarRol($usuarioId: ID!, $rol: Rol!) { cambiarRo
+          l(usuarioId: $usuarioId, rol: $rol) { id usuario nombre rol } }
+          ';
+      27 +const PROBAR_CONEXION = 'mutation ProbarConexion($host: String!
+         +) { probarConexion(host: $host) }';                            
+      28 
+      29  /** Fila como la devuelve `usuarios.listar()`: id numérico y ro
+          l en minúscula. */
+      30  function filaDeBase(id: number, username: string, rol: Rol, nom
+          bre: string): UsuarioPublico {
+
+● Update(tests\resolvers\administracion.test.ts)
+  ⎿  Added 32 lines
+      305      });
+      306    });
+      307  });
+      308 +                                                              
+      309 +describe('probarConexion', () => {                            
+      310 +  it('CA-19: si el servicio da true, el admin recibe true y el
+          + servicio recibe el host tal cual', async () => {             
+      311 +    vi.mocked(conexion.probarConexion).mockResolvedValue(true)
+          +;                                                             
+      312 +                                                              
+      313 +    const resultado = await ejecutar(servidor, PROBAR_CONEXION
+          +, { host: 'localhost' }, contextoAdmin());                    
+      314 +                                                              
+      315 +    expect(resultado.errors).toBeUndefined();                 
+      316 +    expect(resultado.data).toEqual({ probarConexion: true }); 
+      317 +    expect(conexion.probarConexion).toHaveBeenCalledTimes(1); 
+      318 +    expect(conexion.probarConexion).toHaveBeenCalledWith('loca
+          +lhost');                                                      
+      319 +  });                                                         
+      320 +                                                              
+      321 +  it('CA-20: si el servicio da false, el admin recibe false si
+          +n errors', async () => {                                      
+      322 +    vi.mocked(conexion.probarConexion).mockResolvedValue(false
+          +);                                                            
+      323 +                                                              
+      324 +    const resultado = await ejecutar(servidor, PROBAR_CONEXION
+          +, { host: 'db' }, contextoAdmin());                           
+      325 +                                                              
+      326 +    expect(resultado.errors).toBeUndefined();                 
+      327 +    expect(resultado.data).toEqual({ probarConexion: false });
+      328 +    expect(conexion.probarConexion).toHaveBeenCalledWith('db')
+          +;                                                             
+      329 +  });                                                         
+      330 +                                                              
+      331 +  it('CA-21: host "db; ls" es BAD_USER_INPUT, no repite el val
+          +or y el servicio no se llama', async () => {                  
+      332 +    const resultado = await ejecutar(servidor, PROBAR_CONEXION
+          +, { host: 'db; ls' }, contextoAdmin());                       
+      333 +                                                              
+      334 +    expect(codigoDe(resultado)).toBe('BAD_USER_INPUT');       
+      335 +    expect(resultado.data ?? null).toBeNull();                
+      336 +    expect(JSON.stringify(resultado)).not.toContain('db; ls');
+      337 +    expect(conexion.probarConexion).not.toHaveBeenCalled();   
+      338 +  });                                                         
+      339 +});                                                           
+● Ahora T048, los heredados. Primero los dos de inyección en
+  tests/seguridad.test.ts, más el del 404:
+
+  Read 1 file (ctrl+o to expand)
+
+● Update(tests\seguridad.test.ts)
+  ⎿  Added 35 lines, removed 16 lines
+      587      await limpiarDatosDePrueba();
+      588    });
+      589 
+      590 -  test('el endpoint de conexión NO ejecuta el comando inyectad
+          -o', async () => {                                             
+      590 +  test('probarConexion NO ejecuta el comando inyectado (CA-21,
+          + CA-22)', async () => {                                       
+      591      await crearUsuarioDePrueba('sec_cmd', 'Sec_Clave_2024!', '
+           admin');
+      592      const { cookies } = await autenticar('sec_cmd', 'Sec_Clave
+           _2024!');
+      593 -    const info = await obtenerTokenCsrf(conSesion(cookies));  
+      594 -    const http = conSesion(unirCookies(cookies, info ? info.co
+          -okies : ''));                                                 
+      593 
+      594      const marcador = 'INYECCION_DETECTADA';
+      597 -    const res = await http                                    
+      598 -      .post('/api/admin/probar-conexion', { host: `127.0.0.1; 
+          -echo ${marcador}` })                                          
+      599 -      .set('X-CSRF-Token', info ? info.token : '');           
+      595 +    const res = await postGraphQL(request(app), MUTACION_PROBA
+          +R_CONEXION, {                                                 
+      596 +      host: `127.0.0.1; echo ${marcador}`,                    
+      597 +    }).set('Cookie', cookies);                                
+      598 
+      601 -    const salida = `${res.body.salida || ''}\n${res.body.error
+          - || ''}`;                                                     
+      599 +    assert.equal(                                             
+      600 +      res.body.errors?.[0]?.extensions?.code,                 
+      601 +      'BAD_USER_INPUT',                                       
+      602 +      `Un host fuera de la lista blanca no se rechazó como BAD
+          +_USER_INPUT: ${res.text.slice(0, 200)}`                       
+      603 +    );                                                        
+      604      assert.ok(
+      603 -      !salida.includes(marcador),                             
+      604 -      `El comando inyectado se ejecutó y devolvió "${marcador}
+          -". Usá spawn() con argumentos separados y shell:false, ` +    
+      605 -        'y validá el host contra una lista blanca.'           
+      605 +      !res.text.includes(marcador),                           
+      606 +      `El comando inyectado se ejecutó o la respuesta repite "
+          +${marcador}". Validá el host contra la lista blanca ` +       
+      607 +        'y usá spawn() con argumentos separados y shell:false,
+          + sin devolver la salida.'                                     
+      608      );
+      609    });
+      610 
+      609 -  test('el endpoint de conexión NO ejecuta un segundo comando 
+          -encadenado', async () => {                                    
+      611 +  test('probarConexion NO ejecuta un segundo comando encadenad
+          +o (CA-21, CA-22)', async () => {                              
+      612      await crearUsuarioDePrueba('sec_cmd2', 'Sec_Clave_2024!',
+           'admin');
+      613      const { cookies } = await autenticar('sec_cmd2', 'Sec_Clav
+           e_2024!');
+      614 +                                                              
+      615 +    const res = await postGraphQL(request(app), MUTACION_PROBA
+          +R_CONEXION, { host: '127.0.0.1 && id' }).set(                 
+      616 +      'Cookie',                                               
+      617 +      cookies                                                 
+      618 +    );                                                        
+      619 +                                                              
+      620 +    assert.equal(                                             
+      621 +      res.body.errors?.[0]?.extensions?.code,                 
+      622 +      'BAD_USER_INPUT',                                       
+      623 +      `Un host fuera de la lista blanca no se rechazó como BAD
+          +_USER_INPUT: ${res.text.slice(0, 200)}`                       
+      624 +    );                                                        
+      625 +    assert.ok(!res.text.includes('uid='), `El comando "id" se 
+          +ejecutó dentro del servidor: ${res.text.slice(0, 200)}`);     
+      626 +  });                                                         
+      627 +                                                              
+      628 +  test('la ruta REST POST /api/admin/probar-conexion ya no exi
+          +ste (404)', async () => {                                     
+      629 +    await crearUsuarioDePrueba('sec_cmd3', 'Sec_Clave_2024!', 
+          +'admin');                                                     
+      630 +    const { cookies } = await autenticar('sec_cmd3', 'Sec_Clav
+          +e_2024!');                                                    
+      631      const info = await obtenerTokenCsrf(conSesion(cookies));
+      632      const http = conSesion(unirCookies(cookies, info ? info.co
+           okies : ''));
+      633 
+      634      const res = await http
+      616 -      .post('/api/admin/probar-conexion', { host: '127.0.0.1 &
+          -& id' })                                                      
+      635 +      .post('/api/admin/probar-conexion', { host: '127.0.0.1' 
+          +})                                                            
+      636        .set('X-CSRF-Token', info ? info.token : '');
+      637 
+      619 -    const salida = `${res.body.salida || ''}\n${res.body.error
+          - || ''}`;                                                     
+      620 -    assert.ok(                                                
+      621 -      !salida.includes('uid='),                               
+      622 -      `El comando "id" se ejecutó dentro del servidor: ${salid
+          -a}`                                                           
+      638 +    assert.equal(                                             
+      639 +      res.status,                                             
+      640 +      404,                                                    
+      641 +      `La prueba de conexión sigue disponible por REST (status
+          + ${res.status}): debe usarse solo la mutación probarConexion.`
+      642      );
+      643    });
+      644  });
+
+● Update(tests\seguridad.test.ts)
+  ⎿  Added 3 lines
+      55  /** Cuerpo JSON de una petición. */
+      56  type Cuerpo = Record<string, unknown>;
+      57 
+      58 +/** 040: la prueba de conexión es una mutación de GraphQL (la r
+         +uta REST desaparece). */                                       
+      59 +const MUTACION_PROBAR_CONEXION = 'mutation ProbarConexion($host
+         +: String!) { probarConexion(host: $host) }';                   
+      60 +                                                               
+      61  /** Cualquier cliente HTTP que sepa hacer un GET (agente o `con
+          Sesion`). */
+      62  interface ClienteGet {
+      63    get(url: string): PromiseLike<request.Response>;
+
+● Ahora el caso de permisos en tests/permisos-regresion.test.ts:
+
+● Update(tests\permisos-regresion.test.ts)
+  ⎿  Added 4 lines, removed 1 line
+      44        const { http, id } = await entrar(`sec_p_${rol}`, rol);
+      45        assert.equal((await http.get('/api/admin/usuarios')).stat
+          us, 403);
+      46        assert.equal((await putConToken(http, `/api/admin/usuario
+          s/${id}`, { rol: 'admin' })).status, 403);
+      47 -      assert.equal((await postConToken(http, '/api/admin/probar
+         --conexion', {})).status, 403);                                 
+      47 +      // 040 (CA-24): la prueba de conexión es la mutación prob
+         +arConexion, con un host válido.                                
+      48 +      const conexion = await postGraphQL(http, MUTACION_PROBAR_
+         +CONEXION, { host: '127.0.0.1' });                              
+      49 +      assert.equal(conexion.body.errors?.[0]?.extensions?.code,
+         + 'FORBIDDEN', `rol ${rol}`);                                   
+      50 +      assert.equal(conexion.body.data ?? null, null, `rol ${rol
+         +}`);                                                           
+      51        assert.equal(await rolDe(id), rol);
+      52      }
+      53      assert.equal((await agente().get('/api/admin/usuarios')).st
+          atus, 401);
+
+● Update(tests\permisos-regresion.test.ts)
+  ⎿  Added 1 line
+      12    login,
+      13    patchConToken,
+      14    postConToken,
+      15 +  postGraphQL,                                                 
+      16    prepararBase,
+      17    productoPorNombre,
+      18    putConToken,
+
+● Update(tests\permisos-regresion.test.ts)
+  ⎿  Added 1 line
+      22 
+      23  const CLAVE = 'Sec_Clave_2024!';
+      24  const NUEVA = 'Otra_Clave_2025!';
+      25 +const MUTACION_PROBAR_CONEXION = 'mutation ProbarConexion($host
+         +: String!) { probarConexion(host: $host) }';                   
+      26 
+      27  async function entrar(username: string, rol: Rol): Promise<{ ht
+          tp: Agente; id: number }> {
+      28    const { id } = await crearUsuarioDePrueba(username, CLAVE, ro
+          l);
+
+● Ya escribí los tests. Corro el typecheck (descartar errores de tipos e
+  imports) y los tres archivos de Vitest:
+
+  Ran 1 shell command · 1 failed (ctrl+o to expand)
+
+● El typecheck está limpio, así que los dos fallos de ENOENT y "una sola vez"
+  vienen de conducta y no de tipos. Como emit('error') sin listener lanza la
+  excepción, agrego antes una comprobación de spawn para que el rojo sea una
+  aserción clara. · summary
+
+● Update(tests\unit\servicios\conexion.test.ts)
+  ⎿  Added 2 lines, removed 1 line
+      58 
+      59    it('CA-20: si el proceso no se puede lanzar (ENOENT), resuelv
+          e false sin lanzar error', async () => {
+      60      const resultado = probarConexion('db');
+      61 +    // El proceso se lanza en el acto y el servicio escucha `er
+         +ror` (sin listener, emit lanzaría).                            
+      62 +    expect(spawn).toHaveBeenCalledTimes(1);                    
+      63      proceso.emit('error', Object.assign(new Error('spawn ping E
+          NOENT'), { code: 'ENOENT' }));
+      64 
+      65      await expect(resultado).resolves.toBe(false);
+      64 -    expect(spawn).toHaveBeenCalledTimes(1);                    
+      66    });
+      67 
+      68    it('CA-20: sin respuesta en el tiempo límite, resuelve false 
+          y mata el proceso', async () => {
+
+● Update(tests\unit\servicios\conexion.test.ts)
+  ⎿  Added 1 line
+      85    it('CA-20: resuelve una sola vez: lo que pasa después del pri
+          mer resultado no lo cambia', async () => {
+      86      vi.useFakeTimers();
+      87      const resultado = probarConexion('localhost');
+      88 +    expect(spawn).toHaveBeenCalledTimes(1);                    
+      89      proceso.emit('close', 0);
+      90      proceso.emit('error', new Error('tarde'));
+      91      proceso.emit('close', 1);
+
+  Ran 2 shell commands · 2 failed (ctrl+o to expand)
+
+● Ahora los 17 fallos son AssertionError de conducta. Pruebo los heredados de
+  T048, que necesitan PostgreSQL:
+
+  Did not run 1 call (ctrl+o to expand)
+  ⎿  $ $o = node --import tsx --test --test-concurrency=1 tests/seguridad.test.ts tests/permisos-regresion.test.ts 2>&1 | Out-String -Width 220; $o -split "`n" | Where-Object { $_ -match 'not ok|^# (tests|pass|fail)|ECONNREFUSED|conexi|probar|sólo un admin|404' } | Select-Object -First 40
+  ⎿  Interrupted · What should Claude do instead?
+
+❯ Esos tests no corren desde Windows: el puerto de la base no está publicado    
+  (SQLI-04). Los heredados se corren dentro de Docker. Fijate en package.json   
+  qué script incluye seguridad.test.ts y permisos-regresion.test.ts, y en       
+  docker-compose.yml si la carpeta tests está montada en el contenedor; si no   
+  lo está, primero hay que reconstruir con docker compose up -d --build.        
+  Después corré esos scripts con docker compose exec app npm run <script> y     
+  mostrame qué falla.                                                           
+
+  Ran 1 shell command, wrote 1 memory (ctrl+o to expand)
+
+● El volumen de tests ya está montado en el contenedor, así que no hace falta
+  reconstruir. Ahora compruebo que esté levantado y ejecuto test:seguridad. 
+  · summary
+
+  Ran 2 shell commands · 1 failed (ctrl+o to expand)
+
+● test:seguridad falla solo en los 3 tests nuevos (27 de 30 pasan). Ahora
+  test:todo, que es el script que incluye permisos-regresion.test.ts:
+
+  Ran 1 shell command · 1 failed (ctrl+o to expand)
+
+● Todos los fallos son de conducta: el typecheck pasa, así que ninguno viene de
+  imports ni de tipos. Pero permisos-regresion.test.ts todavía no corrió.
+
+  No hizo falta reconstruir, porque docker-compose.yml ya monta
+  ./tests:/app/tests en el contenedor. Las salidas completas quedaron en C:\User
+  s\nicol\AppData\Local\Temp\claude\s\406561088658\scratchpad\test-seguridad.txt
+  y C:\Users\nicol\AppData\Local\Temp\claude\s\406561088658\scratchpad\test-tod
+  o.txt.
+
+  docker compose exec app npm run test:seguridad: en la parte de Vitest pasan
+  los 4 archivos. En la heredada pasan 27 de 30, y fallan justo los 3 tests
+  nuevos de T048:
+  - Los dos de inyección (127.0.0.1; echo … y 127.0.0.1 && id): esperaban
+    BAD_USER_INPUT y llega INTERNAL_SERVER_ERROR. El resolver todavía hace throw
+    new Error('No implementado').
+  - Ruta REST borrada: esperaba 404 y llega 200, porque POST 
+    /api/admin/probar-conexion sigue existiendo.
+
+  docker compose exec app npm run test:todo: en Vitest fallan 3 de 18 archivos,
+  con los 17 tests rojos de abajo (lo mismo que en Windows). El script encadena
+  con &&, así que al fallar Vitest nunca llega a la parte heredada y
+  permisos-regresion.test.ts no corre. Para verlo antes del verde habría que
+  correrlo solo con docker compose exec app node --import tsx --test 
+  --test-concurrency=1 tests/permisos-regresion.test.ts. No lo corrí porque me
+  pediste usar los scripts; si querés, lo corro. Calculo que va a pasar ya
+  ahora: el resolver llama a exigirRol antes que nada, así que los roles no
+  admin reciben FORBIDDEN.
+
+  Los 17 rojos de Vitest:
+  - validarHost (T046), 6 fallos: los 6 hosts inválidos no se rechazan, porque
+    el esqueleto devuelve la entrada tal cual.
+  - Servicio de conexión (T047), 8 fallos: nunca llama a spawn y siempre
+    devuelve false, así que CA-19 da false y el de tiempo límite termina antes
+    de los 3000 ms. Al principio dos de estos fallaban con una excepción del
+    emit('error') sin nadie escuchando. Les agregué la comprobación de que se
+    llamó a spawn antes de emitir, y ahora fallan con un AssertionError claro.
+  - Resolver (T049), 3 fallos: INTERNAL_SERVER_ERROR en lugar de true, false o
+    BAD_USER_INPUT.
+
+  Tests nuevos que ya pasan en verde:
+  - validarHost acepta los 3 hosts válidos (el esqueleto devuelve todo).
+  - El servicio con un host fuera de la lista da false sin llamar a spawn.
+
+  Para el verde, un detalle: tests/resolvers/administracion.test.ts simula
+  entero conexion.service con vi.mock, y Vitest deja vacíos los arrays
+  exportados. Si validarHost arma su lista a partir de HOSTS_PERMITIDOS, en esos
+  tests rechazaría todos los hosts. Conviene que tenga su propia lista o que el
+  mock conserve la constante.
+
+  No toqué src/ ni hice commit. Guardé en memoria que los tests heredados con
+  base se corren dentro de Docker.
+
+✻ Baked for 1m 23s · done 7:36 PM
+
+❯ Hacé el commit del rojo solo con los archivos de tests/ que modificaste, con  
+  el mensaje "test: 040 prueba de conexión (rojo)" y en el cuerpo: "Migra los   
+  tests heredados de la ruta REST probar-conexion a la mutación probarConexion. 
+  Los casos de permisos-regresion no se ven en rojo porque exigirRol ya         
+  existía; se verifican en el verde." más el trailer Co-Authored-By: Claude     
+  Opus 5.5 <noreply@anthropic.com>. No hagas push.                              
+
+  Committed ea21865, ran 1 shell command (ctrl+o to expand)
+
+● Hice el commit ea21865 en feat/castellini-040-administracion, con el mensaje,
+  el cuerpo y el trailer Co-Authored-By que pediste. El árbol quedó limpio y no
+  hice push.
+
+  Entraron solo estos 5 archivos de tests/, que eran los únicos modificados:
+  - tests/permisos-regresion.test.ts
+  - tests/resolvers/administracion.test.ts
+  - tests/seguridad.test.ts
+  - tests/unit/graphql/validacion-admin.test.ts
+  - tests/unit/servicios/conexion.test.ts (nuevo)
+
+  No marqué T046–T050 como hechas en specs/040-administracion/tasks.md. Si
+  querés, las tildo en un commit aparte.
+
+✻ Crunched for 9s · done 7:37 PM
+
+❯ Ahora el verde de la fase 8: implementá en src/ lo mínimo para que pasen esos 
+  tests, siguiendo tasks.md y research R6. La lista de hosts permitidos tiene   
+  que vivir en validacion-admin.ts (no en conexion.service), como detectaste.   
+  spawn sin shell, con stdio ignorado y tiempo límite. Borrá la ruta REST POST  
+  /api/admin/probar-conexion. No modifiques ningún test. Después corré          
+  typecheck, npx vitest run completo y dentro de Docker test:seguridad y        
+  permisos-regresion, y mostrame los resultados antes de hacer commit.          
+
+  Searched for 4 patterns (ctrl+o to expand)
+
+● El checklist check:security busca spawn en admin.routes.ts, y al borrar la
+  ruta eso puede cambiar. Lo reviso:
+
+  Searched for 1 pattern, read 1 file, ran 1 shell command (ctrl+o to expand)
+
+● Ya tengo el contexto. check:security tiene dos controles críticos (CMD-02 y
+  CMD-03) que buscan en admin.routes.ts, así que al borrar la ruta quedarán en
+  ✘; como tocar scripts/ queda fuera de lo pedido, lo dejo y lo corro al final.
+  Ahora implemento, empezando por validacion-admin.ts. · summary
+● Update(src\graphql\validacion-admin.ts)
+  ⎿  Added 2 lines, removed 4 lines
+       3   * research R2). Un error de Zod se convierte en BAD_USER_INPUT
+           con un mensaje
+       4   * que nombra el dato y nunca repite el valor recibido.
+       5   *
+       6 - * `validarIdUsuario` (US2) y `validarRango` (US3) ya validan. 
+         -`validarHost`                                                  
+       7 - * sigue siendo un esqueleto que devuelve la entrada; se implem
+         -enta en US5 con                                                
+       8 - * su test en rojo antes.                                      
+       6 + * Acá vive también la lista blanca de hosts de `probarConexion
+         +`: el servicio la                                              
+       7 + * importa de este módulo para volver a comprobarla (defensa en
+         + profundidad).                                                 
+       8   */
+       9  import { z } from 'zod';
+      10 
+      12 -import type { HostPermitido } from '../services/conexion.servic
+         -e';                                                            
+      11  import type { RangoFechas } from '../services/reportes.service'
+          ;
+      12  import { errorDesdeZod } from './errores';
+      13 
+
+● Update(src\graphql\validacion-admin.ts)
+  ⎿  Added 16 lines, removed 1 line
+      69    return resultado.data;
+      70  }
+      71 
+      72 +/** Únicos destinos que se pueden probar. Comparación exacta: s
+         +in `trim` ni mayúsculas. */                                    
+      73 +export const HOSTS_PERMITIDOS = ['127.0.0.1', 'localhost', 'db'
+         +] as const;                                                    
+      74 +                                                               
+      75 +export type HostPermitido = (typeof HOSTS_PERMITIDOS)[number]; 
+      76 +                                                               
+      77 +/** `true` si el texto es exactamente uno de los hosts permitid
+         +os. */                                                         
+      78 +export function esHostPermitido(host: string): host is HostPerm
+         +itido {                                                        
+      79 +  return (HOSTS_PERMITIDOS as readonly string[]).includes(host)
+         +;                                                              
+      80 +}                                                              
+      81 +                                                               
+      82 +/** El mensaje nunca repite el valor recibido. */              
+      83 +export const HostSchema = z.string().refine(esHostPermitido, 'E
+         +l servidor no está en la lista permitida.');                   
+      84 +                                                               
+      85  /** Host de `probarConexion`: uno de la lista blanca, comparaci
+          ón exacta. */
+      86  export function validarHost(entrada: string): HostPermitido {
+      74 -  return entrada as HostPermitido;                             
+      87 +  const resultado = HostSchema.safeParse(entrada);             
+      88 +  if (!resultado.success) throw errorDesdeZod(resultado.error);
+      89 +  return resultado.data as HostPermitido;                      
+      90  }
+
+● Ahora el servicio:
+
+● Write(src\services\conexion.service.ts)
+  ⎿  Added 30 lines, removed 7 lines
+       1  /**
+       2   * Prueba de conexión con un servidor interno (040, research R6
+          ).
+       3   *
+       4 - * Esqueleto: la conducta (spawn de `ping` sin shell, sin leer 
+         -la salida y con                                                
+       5 - * tiempo límite) se implementa en la US5 con su test en rojo a
+         -ntes.                                                          
+       4 + * Ejecuta siempre el mismo comando fijo, `ping -c 1 <host>`, s
+         +in shell y sin                                                 
+       5 + * leer la salida (`stdio: 'ignore'`), así que nada de lo que i
+         +mprima puede                                                   
+       6 + * llegar a la respuesta. Solo se devuelve si hubo conexión o n
+         +o.                                                             
+       7   */
+       8 +import { spawn } from 'node:child_process';                    
+       9 
+       8 -/** Únicos destinos que se pueden probar. Comparación exacta. *
+         -/                                                              
+       9 -export const HOSTS_PERMITIDOS = ['127.0.0.1', 'localhost', 'db'
+         -] as const;                                                    
+      10 +import { esHostPermitido, type HostPermitido } from '../graphql
+         +/validacion-admin';                                            
+      11 
+      11 -export type HostPermitido = (typeof HOSTS_PERMITIDOS)[number]; 
+      12 +export type { HostPermitido };                                 
+      13 
+      14  /** Tiempo máximo que se espera la respuesta de `ping`. */
+      15  export const TIEMPO_LIMITE_MS = 3000;
+      16 
+      17  /** `true` si el host responde; `false` si no, si falla o si se
+           pasa el tiempo. */
+      17 -export async function probarConexion(_host: HostPermitido): Pro
+         -mise<boolean> {                                                
+      18 -  return false;                                                
+      18 +export function probarConexion(host: HostPermitido): Promise<bo
+         +olean> {                                                       
+      19 +  // Defensa en profundidad: el resolver ya validó, pero acá ta
+         +mpoco se ejecuta nada fuera de la lista.                       
+      20 +  if (!esHostPermitido(host)) return Promise.resolve(false);   
+      21 +                                                               
+      22 +  return new Promise((resolve) => {                            
+      23 +    const proceso = spawn('ping', ['-c', '1', host], { shell: f
+         +alse, stdio: 'ignore' });                                      
+      24 +    let resuelto = false;                                      
+      25 +                                                               
+      26 +    const terminar = (hayConexion: boolean) => {               
+      27 +      if (resuelto) return;                                    
+      28 +      resuelto = true;                                         
+      29 +      clearTimeout(limite);                                    
+      30 +      resolve(hayConexion);                                    
+      31 +    };                                                         
+      32 +                                                               
+      33 +    const limite = setTimeout(() => {                          
+      34 +      proceso.kill();                                          
+      35 +      terminar(false);                                         
+      36 +    }, TIEMPO_LIMITE_MS);                                      
+      37 +                                                               
+      38 +    // Por ejemplo ENOENT si la imagen no tiene `ping`.        
+      39 +    proceso.on('error', () => terminar(false));                
+      40 +    proceso.on('close', (codigo) => terminar(codigo === 0));   
+      41 +  });                                                          
+      42  }
+
+● Update(src\graphql\resolvers\Mutation.ts)
+  ⎿  Added 3 lines, removed 2 lines
+      62      return usuario;
+      63    },
+      64 
+      65 -  probarConexion: (_padre, _args, ctx) => {                    
+      65 +  /** Solo dice si hubo conexión: nunca devuelve la salida del 
+         +comando. */                                                    
+      66 +  probarConexion: async (_padre, { host }, ctx) => {           
+      67      exigirRol(ctx, 'admin');
+      67 -    throw new Error('No implementado');                        
+      68 +    return conexion.probarConexion(validarHost(host));         
+      69    },
+      70  };
+
+● Update(src\graphql\resolvers\Mutation.ts)
+  ⎿  Added 1 line
+      1  import { destruirSesionesDeUsuario } from '../../middleware/sesi
+         on';
+      2 +import * as conexion from '../../services/conexion.service';    
+      3  import * as usuarios from '../../services/usuarios.service';
+      4  import type { UsuarioSesion } from '../../tipos';
+      5  import { exigirRol } from '../autorizacion';
+
+● Update(src\graphql\resolvers\Mutation.ts)
+  ⎿  Added 1 line, removed 1 line
+       6  import { errorGraphQL } from '../errores';
+       7  import type { MutationResolvers } from '../generated/tipos';
+       8  import { devolverIntentoDeLogin, reservarIntentoDeLogin } from
+          '../rate-limit-login';
+       9 -import { validarIdUsuario } from '../validacion-admin';        
+       9 +import { validarHost, validarIdUsuario } from '../validacion-ad
+         +min';                                                          
+      10  import { validarLogin } from '../validacion-sesion';
+      11  import { ENUM_A_ROL } from './Usuario';
+      12 
+
+● Ahora borro la ruta REST, el HOSTS_PERMITIDOS local y el import { spawn } de
+  admin.routes.ts:
+
+● Update(src\routes\admin.routes.ts)
+  ⎿  Removed 1 line
+      2  import fs from 'fs';
+      3  import path from 'path';
+      4  import { randomUUID } from 'crypto';
+      5 -import { spawn } from 'child_process';                          
+      5 
+      6  import config from '../config';
+      7  import * as catalogo from '../services/catalogo.service';
+
+● Update(src\routes\admin.routes.ts)
+  ⎿  Removed 6 lines
+      16 
+      17  const router = express.Router();
+      18 
+      19 -const HOSTS_PERMITIDOS = new Set<string>([                     
+      20 -  '127.0.0.1',                                                 
+      21 -  'localhost',                                                 
+      22 -  'db',                                                        
+      23 -]);                                                            
+      24 -                                                               
+      19  /**
+      20   * Rutas del panel de administración.
+      21   *
+
+● Update(src\routes\admin.routes.ts)
+  ⎿  Removed 52 lines
+      186  });
+      187 
+      188  /**
+      189 - * POST /api/admin/probar-conexion                            
+      190 - *                                                            
+      191 - * Corrección: validar el host contra una LISTA BLANCA y ejecu
+          -tar el proceso                                                
+      192 - * con `spawn('ping', ['-c', '3', host], { shell: false })`, s
+          -in pasar por el                                               
+      193 - * shell.                                                     
+      194 - */                                                           
+      195 -router.post('/probar-conexion', (req, res) => {               
+      196 -  const { host } = req.body || {};                            
+      197 -                                                              
+      198 -  if (typeof host !== 'string' || !HOSTS_PERMITIDOS.has(host))
+          - {                                                            
+      199 -    return res.status(400).json({ error: 'Host no permitido.' 
+          -});                                                           
+      200 -  }                                                           
+      201 -                                                              
+      202 -  const args = ['-c', '3', host];                             
+      203 -  const proc = spawn('ping', args, { shell: false });         
+      204 -                                                              
+      205 -  let stdout = '';                                            
+      206 -  let stderr = '';                                            
+      207 -  let respondido = false;                                     
+      208 -                                                              
+      209 -  const responder = (payload: { comando: string; salida: strin
+          -g; error: string | null }) => {                               
+      210 -    if (respondido) return;                                   
+      211 -    respondido = true;                                        
+      212 -    res.json(payload);                                        
+      213 -  };                                                          
+      214 -                                                              
+      215 -  proc.stdout.on('data', (chunk) => {                         
+      216 -    stdout += chunk.toString();                               
+      217 -  });                                                         
+      218 -                                                              
+      219 -  proc.stderr.on('data', (chunk) => {                         
+      220 -    stderr += chunk.toString();                               
+      221 -  });                                                         
+      222 -                                                              
+      223 -  proc.on('error', (err) => {                                 
+      224 -    responder({                                               
+      225 -      comando: `ping ${args.join(' ')}`,                      
+      226 -      salida: stdout,                                         
+      227 -      error: stderr || err.message,                           
+      228 -    });                                                       
+      229 -  });                                                         
+      230 -                                                              
+      231 -  proc.on('close', (code) => {                                
+      232 -    responder({                                               
+      233 -      comando: `ping ${args.join(' ')}`,                      
+      234 -      salida: stdout,                                         
+      235 -      error: stderr || (code !== 0 && code !== null ? `Proceso
+          - finalizó con código ${code}` : null),                        
+      236 -    });                                                       
+      237 -  });                                                         
+      238 -});                                                           
+      239 -                                                              
+      240 -/**                                                           
+      189   * POST /api/admin/subir-archivo
+      190   *
+      191   * -----------------------------------------------------------
+           ------------------
+
+● Ya está la implementación. Corro typecheck y la suite completa de Vitest:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Typecheck sin errores y Vitest en verde (18 archivos, 225 tests). Ahora los
+  heredados dentro de Docker:
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Todo en verde. Por último corro check:security para confirmar lo que anticipé:
+
+  Ran 1 shell command · 1 failed (ctrl+o to expand)
+
+● Aparece también SQLI-01, que no esperaba. Veo qué archivo marca:
+
+  Searched for 1 pattern, ran 2 shell commands · 1 failed (ctrl+o to expand)
+
+● La fase 8 quedó en verde: pasan el typecheck, todo Vitest y los dos heredados
+  en Docker. Pero check:security queda con 3 controles críticos en ✘, así que
+  todavía no se cumple lo que AGENTS.md pide antes de un PR. No hice commit.
+
+  Resultados:
+
+  ┌──────────────────────────────────────────────┬──────────────────────────┐
+  │                   Comando                    │        Resultado         │
+  ├──────────────────────────────────────────────┼──────────────────────────┤
+  │ npm run typecheck                            │ sin errores              │
+  ├──────────────────────────────────────────────┼──────────────────────────┤
+  │ npx vitest run                               │ 18 archivos, 225 tests,  │
+  │                                              │ todos pasan              │
+  ├──────────────────────────────────────────────┼──────────────────────────┤
+  │ docker compose exec app npm run              │ Vitest 4/4; heredados    │
+  │ test:seguridad                               │ 30/30, incluidos los 2   │
+  │                                              │ de inyección y el 404    │
+  ├──────────────────────────────────────────────┼──────────────────────────┤
+  │ docker compose exec app node --import tsx    │ 5/5                      │
+  │ --test tests/permisos-regresion.test.ts      │                          │
+  ├──────────────────────────────────────────────┼──────────────────────────┤
+  │ npm run check:security                       │ ✘ 3 controles críticos   │
+  │                                              │ (41/44)                  │
+  └──────────────────────────────────────────────┴──────────────────────────┘
+
+  Cambios en src/ (4 archivos, ningún test modificado):
+  - validacion-admin.ts: acá viven ahora la lista HOSTS_PERMITIDOS, el tipo
+    HostPermitido, esHostPermitido y HostSchema. validarHost compara exacto y,
+    si el host no está en la lista, da BAD_USER_INPUT con "El servidor no está
+    en la lista permitida.", sin repetir el valor.
+  - conexion.service.ts: vuelve a comprobar la lista importándola de
+    validacion-admin y ejecuta spawn('ping', ['-c', '1', host], { shell: false, 
+    stdio: 'ignore' }) con un tiempo límite de 3 s; si se vence, mata el proceso
+    con kill(). Resuelve una sola vez: true solo si close llega con código 0.
+    Para el test sigue exportando el tipo HostPermitido.
+  - Mutation.ts: probarConexion hace exigirRol → validarHost →
+    conexion.probarConexion(host).
+  - admin.routes.ts: borré POST /probar-conexion, el HOSTS_PERMITIDOS local y el
+    import { spawn }.
+
+  Los ✘ de check:security:
+  - CMD-02 (spawn) y CMD-03 (lista blanca): salen de este cambio. Las dos reglas
+    todavía buscan en src/routes/admin.routes.ts, que es lo que T054 manda
+    borrar. El arreglo es apuntarlas en scripts/check-security.ts a
+    src/services/conexion.service.ts y a src/graphql/validacion-admin.ts, como
+    prevé T068 para las rutas que se quitan. No lo hice porque scripts/ quedaba
+    fuera de lo que pediste.
+  - SQLI-01: ya estaba antes de esta fase, porque no toqué reportes.service.ts.
+    Marca '${ZONA_CAFETERIA}' en las líneas 166 y 168 de la consulta de ventas
+    por origen. Es una constante y no un dato del usuario, pero la regla rechaza
+    cualquier ${...} dentro de SQL. Se arregla pasando la zona como parámetro
+    ($3).
+
+  El front: src/public/js/admin.js todavía llama a la ruta REST que borré, así
+  que la sección Herramientas del panel no anda hasta T061. Es lo que anticipa
+  el checkpoint de tasks.md: no abrir el PR en el medio.
+
+  Si querés, ajusto CMD-02/CMD-03 en el script, en este commit o en uno aparte,
+  y después hago el commit feat: 040 prueba de conexión (verde).
+
+✻ Cogitated for 2m 28s · done 7:46 PM
+
+❯ Hacé 3 commits separados, mostrándome los resultados antes de cada uno. 1)    
+  Commit del verde con solo los 4 archivos de src/ de esta fase: "feat: 040     
+  prueba de conexión (verde)". 2) Arreglá SQLI-01 pasando ZONA_CAFETERIA como   
+  parámetro en reportes.service.ts, sin tocar tests; corré npx vitest run y     
+  test:legacy en Docker, y commit "refactor: 040 zona horaria como parámetro en 
+  ventas por origen (SQLI-01)". 3) Reapuntá CMD-02 y CMD-03 en                  
+  scripts/check-security.ts a conexion.service.ts y validacion-admin.ts sin     
+  bajar la exigencia de los controles; corré check:security y commit "chore:    
+  040 check:security apunta CMD-02/03 a la mutación". Todos con el trailer      
+  Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>. No hagas push.       
+
+● Commit 1. Ya te mostré los resultados del verde: typecheck limpio, Vitest
+  225/225, test:seguridad 30/30 y permisos-regresion 5/5. Commiteo solo los 4
+  archivos de src/:
+
+  Committed a8c14f3 (ctrl+o to expand)
+
+● Commit 2: SQLI-01. Leo cómo se arma y se ejecuta la consulta:
+
+  Searched for 2 patterns (ctrl+o to expand)
+
+● El test unitario reportes-normalizacion revisa los parámetros de db.query. Leo
+  qué exige exactamente, para no romperlo sin tocarlo:
+
+  Read 2 files (ctrl+o to expand)
+
+● Antes de tocar reportes.service.ts reviso un problema: el test
+  reportes-normalizacion.test.ts:142 exige que la zona horaria quede como
+  constante en el SQL y no como parámetro, así que pasarla como $4 lo rompería y
+  no puedo modificar tests. Mantendré la zona en el SQL, tal como decidió
+  research R1. · summary
+
+● Answered Claude's questions:
+  ⎿  · Para SQLI-01 pediste pasar ZONA_CAFETERIA como parámetro en 
+     reportes.service.ts, pero el test existente 
+     reportes-normalizacion.test.ts:142 (research R1) exige que la zona sea una 
+     constante dentro del texto SQL y NO un parámetro, y no puedo tocar tests. 
+     ¿Cómo sigo con el commit 2? → Literal en el SQL (Recommended)
+● Uso el literal. ZONA_CAFETERIA solo aparecía en esta consulta, así que saco la
+  constante para que no quede sin uso:
+
+● Update(src\services\reportes.service.ts)
+  ⎿  Added 4 lines, removed 3 lines
+      145  /** Orígenes del reporte, en el orden en que se muestran. */
+      146  const ORIGENES: readonly Variedad[] = ['Brasil', 'Colombia', '
+           Etiopía'];
+      147 
+      148 -/** Zona de la cafetería: constante, nunca un valor del client
+          -e (research R1). */                                           
+      149 -const ZONA_CAFETERIA = 'America/Argentina/Buenos_Aires';      
+      150 -                                                              
+      148  /**
+      149   * Unidades y facturado por producto de cada origen. Las fecha
+           s viajan como
+      150   * parámetros ($1, $2; `null` = sin límite) y se interpretan c
+           omo días de la
+      151   * zona de la cafetería: "hasta" cuenta el día completo. Lo fa
+           cturado usa el
+      152   * precio al que se vendió (`precio_unitario`), no el actual.
+      153 + *                                                            
+      154 + * La zona de la cafetería (America/Argentina/Buenos_Aires) va
+          + escrita como                                                 
+      155 + * literal en el texto SQL: es fija, nunca un valor del client
+          +e (research R1), y                                            
+      156 + * así el SQL no tiene ninguna interpolación `${...}` (SQLI-01
+          +).                                                            
+      157   */
+      158  const SQL_VENTAS_POR_ORIGEN = `
+      159    SELECT pr.variedad, pr.nombre,
+
+● Update(src\services\reportes.service.ts)
+  ⎿  Added 2 lines, removed 2 lines
+      164      JOIN productos pr ON pr.id = pi.producto_id
+      165     WHERE pr.variedad = ANY($3::text[])
+      166       AND ($1::date IS NULL
+      167 -          OR p.creado_en >= ($1::date)::timestamp AT TIME ZONE
+          - '${ZONA_CAFETERIA}')                                         
+      167 +          OR p.creado_en >= ($1::date)::timestamp AT TIME ZONE
+          + 'America/Argentina/Buenos_Aires')                            
+      168       AND ($2::date IS NULL
+      169 -          OR p.creado_en < ($2::date + 1)::timestamp AT TIME Z
+          -ONE '${ZONA_CAFETERIA}')                                      
+      169 +          OR p.creado_en < ($2::date + 1)::timestamp AT TIME Z
+          +ONE 'America/Argentina/Buenos_Aires')                         
+      170     GROUP BY pr.variedad, pr.id, pr.nombre`;
+      171 
+      172  interface FilaVentaOrigen {
+
+  Ran 1 shell command · 1 failed (ctrl+o to expand)
+
+● Typecheck y los 225 tests de Vitest pasan, igual que los 35 de test:legacy en
+  Docker. Ahora ajusto la palabra del mensaje del commit, porque la zona ya no
+  se pasa como parámetro sino literal. · summary
+
+  Committed 881ffd1 (ctrl+o to expand)
+
+● Commit 3. Primero veo cómo evalúa el script un control presente con varios
+  archivos (si alcanza con uno o tienen que estar todos):
+
+  Searched for 1 pattern, read 1 file (ctrl+o to expand)
+
+● Un control cuenta como presente si el patrón aparece en cualquiera de sus
+  archivos, ignorando comentarios. Ahora CMD-02 exigirá spawn con shell: false y
+  argumentos en array, y CMD-03 apunta a validacion-admin.ts. · summary
+
+● Update(scripts\check-security.ts)
+  ⎿  Added 5 lines, removed 3 lines
+      510      id: 'CMD-02',
+      511      categoria: 'Inyección de comandos',
+      512      titulo: 'El comando se ejecuta sin shell y con argumentos 
+           separados',
+      513 -    detalle: 'Usar spawn("ping", ["-c", "3", host], { shell: f
+          -alse }).',                                                    
+      513 +    detalle:                                                  
+      514 +      'La mutación probarConexion usa spawn("ping", ["-c", "1"
+          +, host], { shell: false, stdio: "ignore" }) ' +               
+      515 +      'en src/services/conexion.service.ts: comando fijo, argu
+          +mentos en un array y sin shell.',                             
+      516      tipo: 'presente',
+      515 -    archivos: ['src/routes/admin.routes.ts'],                 
+      516 -    patron: /spawn\s*\(|execFile\s*\(/,                       
+      517 +    archivos: ['src/services/conexion.service.ts'],           
+      518 +    patron: /(?:spawn|execFile)\s*\(\s*['"]ping['"]\s*,\s*\[[^
+          +\]]*\]\s*,\s*\{[^}]*\bshell\s*:\s*false\b/,                   
+      519      critico: true,
+      520    },
+      521    {
+
+● Update(scripts\check-security.ts)
+  ⎿  Added 3 lines, removed 2 lines
+      523      categoria: 'Inyección de comandos',
+      524      titulo: 'El host se valida contra una lista blanca',
+      525      detalle:
+      526 -      'Sólo se permite consultar a los servidores de proveedor
+          - conocidos: el resto se rechaza.',                            
+      526 +      'Sólo se permite consultar a los servidores de proveedor
+          + conocidos: el resto se rechaza. ' +                          
+      527 +      'La lista vive en src/graphql/validacion-admin.ts (valid
+          +arHost) y el servicio la vuelve a comprobar.',                
+      528      tipo: 'presente',
+      528 -    archivos: ['src/routes/admin.routes.ts'],                 
+      529 +    archivos: ['src/graphql/validacion-admin.ts'],            
+      530      patron: /whitelist|lista blanca|permitidos|HOSTS|validos/i
+           ,
+      531      critico: true,
+      532    },
+
+● Corro check:security. Además pruebo el patrón nuevo de CMD-02 contra variantes
+  que deberían fallar, para confirmar que es más exigente que antes:
+
+  Ran 1 shell command · 1 failed (ctrl+o to expand)
+
+● check:security da 44/44. La prueba del patrón falló por cómo PowerShell le
+  pasa las comillas a node -e; la corro desde un archivo en el scratchpad:
+
+  Made 1 scratchpad edit +10, ran 1 shell command (ctrl+o to expand)
+
+● Los 44 controles críticos de check:security pasan, incluidos SQLI-01 y CMD-01
+  a CMD-03. Ahora commiteo el cambio del patrón de CMD-02, que solo acepta el
+  spawn del servicio. · summary
+
+  Committed 4731498 (ctrl+o to expand)
+
+● Los 3 commits están hechos en feat/castellini-040-administracion, todos con el
+  trailer Co-Authored-By. El árbol quedó limpio y no hice push.
+
+  Commit: a8c14f3 feat: 040 prueba de conexión (verde)
+  Contenido: los 4 archivos de src/ de la fase 8
+  Resultados antes de commitear: typecheck limpio; Vitest 225/225;
+    test:seguridad 30/30 y permisos-regresion 5/5 en Docker
+  ────────────────────────────────────────
+  Commit: 881ffd1 refactor: 040 zona horaria literal en ventas por origen
+    (SQLI-01)
+  Contenido: src/services/reportes.service.ts
+  Resultados antes de commitear: typecheck limpio; Vitest 225/225; test:legacy
+    en Docker 35/35; SQLI-01 en ✔
+  ────────────────────────────────────────
+  Commit: 4731498 chore: 040 check:security apunta CMD-02/03 a la mutación
+  Contenido: scripts/check-security.ts
+  Resultados antes de commitear: check:security con los 44 controles críticos
+    en ✔
+
+  Commit 2: la zona quedó escrita como literal en el SQL y no como parámetro,
+  como elegiste. Por eso cambié el mensaje de "como parámetro" a "literal", para
+  que el historial no diga algo falso. Si preferís tu texto original, lo
+  corrijo con un git commit --amend mientras no esté pusheado.
+
+  Commit 3:
+  - CMD-03: mismo patrón, ahora apuntando a src/graphql/validacion-admin.ts.
+  - CMD-02: apunta a src/services/conexion.service.ts y además quedó más
+    estricto. Antes alcanzaba con cualquier spawn(; ahora exige spawn('ping', 
+    [...], { ... shell: false ... }). Lo probé contra cinco variantes inválidas
+    (shell: true, sin opciones, comando armado en un texto, exec y una llamada
+    genérica con shell: true) y las rechaza todas.
+
+  Quedan pendientes:
+  - Marcar T046–T055 en tasks.md.
+  - T061: admin.js todavía llama a la ruta REST que se borró, así que la sección
+    Herramientas del panel no anda hasta la fase 9.
+
+✻ Worked for 1m 57s · done 7:52 PM
+
+❯ Marcá como hechas en specs/040-administracion/tasks.md solo las tareas de la  
+  fase 8 que efectivamente se completaron (no la T061 de la fase 9) y hacé el   
+  commit "docs: 040 tareas de la fase 8 completadas" con el trailer             
+  Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>. No hagas push.       
+
+  Recalled 1 memory (ctrl+o to expand)
+
+● Las 10 tareas de la fase 8, T046–T055, ya están completas: tests, commit del
+  rojo, implementación, borrado de la ruta y commit del verde. Ahora edito las
+  specs a mano con Edit, una tarea por vez, porque tu memoria lo pide. · summary
+
+● Update(specs\040-administracion\tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      187 
+      188  ### Tests (rojo)
+      189 
+      190 -- [ ] T046 [P] [US5] En `tests/unit/graphql/validacion-admin.t
+          -est.ts`, bloque `validarHost`: **CA-21** acepta exactamente `1
+          -27.0.0.1`, `localhost` y `db`; rechaza `8.8.8.8`, `db; cat /et
+          -c/passwd`, `localhost && ls`, `DB`, `" localhost"` y `""` con 
+          -`BAD_USER_INPUT` y un mensaje que no repite el valor          
+      190 +- [x] T046 [P] [US5] En `tests/unit/graphql/validacion-admin.t
+          +est.ts`, bloque `validarHost`: **CA-21** acepta exactamente `1
+          +27.0.0.1`, `localhost` y `db`; rechaza `8.8.8.8`, `db; cat /et
+          +c/passwd`, `localhost && ls`, `DB`, `" localhost"` y `""` con 
+          +`BAD_USER_INPUT` y un mensaje que no repite el valor          
+      191  - [ ] T047 [P] [US5] Crear `tests/unit/servicios/conexion.test
+           .ts` (`vi.mock('node:child_process')` con un `EventEmitter` ti
+           pado, sin `any`): **CA-19** `close` con código 0 → `true`; **C
+           A-22** `spawn` recibió exactamente `('ping', ['-c', '1', host]
+           , { shell: false, stdio: 'ignore' })`; **CA-20** código 1 → `f
+           alse`, evento `error` `ENOENT` → `false`, sin respuesta en 300
+           0 ms (`vi.useFakeTimers()`) → `false` y `kill()` llamado, y re
+           suelve una sola vez; **CA-21** un host fuera de la lista (forz
+           ado con `as`) → `false` sin llamar a `spawn`
+      192  - [ ] T048 [P] [US5] Pasar a GraphQL los tests heredados (con
+           base) de `POST /api/admin/probar-conexion`, sin perder casos:
+           en `tests/seguridad.test.ts`, los dos de inyección de comandos
+            (`127.0.0.1; echo <marcador>` y `127.0.0.1 && id`) mandan `mu
+           tation ProbarConexion` a `POST /graphql` con sesión admin y ve
+           rifican `BAD_USER_INPUT` y que la respuesta no contiene el mar
+           cador ni `uid=` (**CA-21**, **CA-22**); en `tests/permisos-reg
+           resion.test.ts` ('sólo un admin usa el panel'), el caso de `pr
+           obar-conexion` pasa a `probarConexion` → `FORBIDDEN` para cada
+            rol no admin (**CA-24**). Agregar en `tests/seguridad.test.ts
+           `: con sesión admin, `POST /api/admin/probar-conexion` respond
+           e 404 (la ruta ya no existe)
+      193  - [ ] T049 [US5] En `tests/resolvers/administracion.test.ts`,
+           bloque `describe('probarConexion')`: **CA-19** el servicio da
+           `true` → `true`; **CA-20** da `false` → `false` sin `errors`;
+           **CA-21** `host: "db; ls"` → `BAD_USER_INPUT` y el servicio no
+            se llama
+
+● Update(specs\040-administracion\tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      188  ### Tests (rojo)
+      189 
+      190  - [x] T046 [P] [US5] En `tests/unit/graphql/validacion-admin.t
+           est.ts`, bloque `validarHost`: **CA-21** acepta exactamente `1
+           27.0.0.1`, `localhost` y `db`; rechaza `8.8.8.8`, `db; cat /et
+           c/passwd`, `localhost && ls`, `DB`, `" localhost"` y `""` con
+           `BAD_USER_INPUT` y un mensaje que no repite el valor
+      191 -- [ ] T047 [P] [US5] Crear `tests/unit/servicios/conexion.test
+          -.ts` (`vi.mock('node:child_process')` con un `EventEmitter` ti
+          -pado, sin `any`): **CA-19** `close` con código 0 → `true`; **C
+          -A-22** `spawn` recibió exactamente `('ping', ['-c', '1', host]
+          -, { shell: false, stdio: 'ignore' })`; **CA-20** código 1 → `f
+          -alse`, evento `error` `ENOENT` → `false`, sin respuesta en 300
+          -0 ms (`vi.useFakeTimers()`) → `false` y `kill()` llamado, y re
+          -suelve una sola vez; **CA-21** un host fuera de la lista (forz
+          -ado con `as`) → `false` sin llamar a `spawn`                  
+      191 +- [x] T047 [P] [US5] Crear `tests/unit/servicios/conexion.test
+          +.ts` (`vi.mock('node:child_process')` con un `EventEmitter` ti
+          +pado, sin `any`): **CA-19** `close` con código 0 → `true`; **C
+          +A-22** `spawn` recibió exactamente `('ping', ['-c', '1', host]
+          +, { shell: false, stdio: 'ignore' })`; **CA-20** código 1 → `f
+          +alse`, evento `error` `ENOENT` → `false`, sin respuesta en 300
+          +0 ms (`vi.useFakeTimers()`) → `false` y `kill()` llamado, y re
+          +suelve una sola vez; **CA-21** un host fuera de la lista (forz
+          +ado con `as`) → `false` sin llamar a `spawn`                  
+      192  - [ ] T048 [P] [US5] Pasar a GraphQL los tests heredados (con
+           base) de `POST /api/admin/probar-conexion`, sin perder casos:
+           en `tests/seguridad.test.ts`, los dos de inyección de comandos
+            (`127.0.0.1; echo <marcador>` y `127.0.0.1 && id`) mandan `mu
+           tation ProbarConexion` a `POST /graphql` con sesión admin y ve
+           rifican `BAD_USER_INPUT` y que la respuesta no contiene el mar
+           cador ni `uid=` (**CA-21**, **CA-22**); en `tests/permisos-reg
+           resion.test.ts` ('sólo un admin usa el panel'), el caso de `pr
+           obar-conexion` pasa a `probarConexion` → `FORBIDDEN` para cada
+            rol no admin (**CA-24**). Agregar en `tests/seguridad.test.ts
+           `: con sesión admin, `POST /api/admin/probar-conexion` respond
+           e 404 (la ruta ya no existe)
+      193  - [ ] T049 [US5] En `tests/resolvers/administracion.test.ts`,
+           bloque `describe('probarConexion')`: **CA-19** el servicio da
+           `true` → `true`; **CA-20** da `false` → `false` sin `errors`;
+           **CA-21** `host: "db; ls"` → `BAD_USER_INPUT` y el servicio no
+            se llama
+      194  - [ ] T050 [US5] Confirmar el rojo por conducta. Commit `test:
+            040 prueba de conexión (rojo)`
+
+● Update(specs\040-administracion\tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      189 
+      190  - [x] T046 [P] [US5] En `tests/unit/graphql/validacion-admin.t
+           est.ts`, bloque `validarHost`: **CA-21** acepta exactamente `1
+           27.0.0.1`, `localhost` y `db`; rechaza `8.8.8.8`, `db; cat /et
+           c/passwd`, `localhost && ls`, `DB`, `" localhost"` y `""` con
+           `BAD_USER_INPUT` y un mensaje que no repite el valor
+      191  - [x] T047 [P] [US5] Crear `tests/unit/servicios/conexion.test
+           .ts` (`vi.mock('node:child_process')` con un `EventEmitter` ti
+           pado, sin `any`): **CA-19** `close` con código 0 → `true`; **C
+           A-22** `spawn` recibió exactamente `('ping', ['-c', '1', host]
+           , { shell: false, stdio: 'ignore' })`; **CA-20** código 1 → `f
+           alse`, evento `error` `ENOENT` → `false`, sin respuesta en 300
+           0 ms (`vi.useFakeTimers()`) → `false` y `kill()` llamado, y re
+           suelve una sola vez; **CA-21** un host fuera de la lista (forz
+           ado con `as`) → `false` sin llamar a `spawn`
+      192 -- [ ] T048 [P] [US5] Pasar a GraphQL los tests heredados (con 
+          -base) de `POST /api/admin/probar-conexion`, sin perder casos: 
+          -en `tests/seguridad.test.ts`, los dos de inyección de comandos
+          - (`127.0.0.1; echo <marcador>` y `127.0.0.1 && id`) mandan `mu
+          -tation ProbarConexion` a `POST /graphql` con sesión admin y ve
+          -rifican `BAD_USER_INPUT` y que la respuesta no contiene el mar
+          -cador ni `uid=` (**CA-21**, **CA-22**); en `tests/permisos-reg
+          -resion.test.ts` ('sólo un admin usa el panel'), el caso de `pr
+          -obar-conexion` pasa a `probarConexion` → `FORBIDDEN` para cada
+          - rol no admin (**CA-24**). Agregar en `tests/seguridad.test.ts
+          -`: con sesión admin, `POST /api/admin/probar-conexion` respond
+          -e 404 (la ruta ya no existe)                                  
+      192 +- [x] T048 [P] [US5] Pasar a GraphQL los tests heredados (con 
+          +base) de `POST /api/admin/probar-conexion`, sin perder casos: 
+          +en `tests/seguridad.test.ts`, los dos de inyección de comandos
+          + (`127.0.0.1; echo <marcador>` y `127.0.0.1 && id`) mandan `mu
+          +tation ProbarConexion` a `POST /graphql` con sesión admin y ve
+          +rifican `BAD_USER_INPUT` y que la respuesta no contiene el mar
+          +cador ni `uid=` (**CA-21**, **CA-22**); en `tests/permisos-reg
+          +resion.test.ts` ('sólo un admin usa el panel'), el caso de `pr
+          +obar-conexion` pasa a `probarConexion` → `FORBIDDEN` para cada
+          + rol no admin (**CA-24**). Agregar en `tests/seguridad.test.ts
+          +`: con sesión admin, `POST /api/admin/probar-conexion` respond
+          +e 404 (la ruta ya no existe)                                  
+      193  - [ ] T049 [US5] En `tests/resolvers/administracion.test.ts`,
+           bloque `describe('probarConexion')`: **CA-19** el servicio da
+           `true` → `true`; **CA-20** da `false` → `false` sin `errors`;
+           **CA-21** `host: "db; ls"` → `BAD_USER_INPUT` y el servicio no
+            se llama
+      194  - [ ] T050 [US5] Confirmar el rojo por conducta. Commit `test:
+            040 prueba de conexión (rojo)`
+      195 
+
+● Update(specs\040-administracion\tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      190  - [x] T046 [P] [US5] En `tests/unit/graphql/validacion-admin.t
+           est.ts`, bloque `validarHost`: **CA-21** acepta exactamente `1
+           27.0.0.1`, `localhost` y `db`; rechaza `8.8.8.8`, `db; cat /et
+           c/passwd`, `localhost && ls`, `DB`, `" localhost"` y `""` con
+           `BAD_USER_INPUT` y un mensaje que no repite el valor
+      191  - [x] T047 [P] [US5] Crear `tests/unit/servicios/conexion.test
+           .ts` (`vi.mock('node:child_process')` con un `EventEmitter` ti
+           pado, sin `any`): **CA-19** `close` con código 0 → `true`; **C
+           A-22** `spawn` recibió exactamente `('ping', ['-c', '1', host]
+           , { shell: false, stdio: 'ignore' })`; **CA-20** código 1 → `f
+           alse`, evento `error` `ENOENT` → `false`, sin respuesta en 300
+           0 ms (`vi.useFakeTimers()`) → `false` y `kill()` llamado, y re
+           suelve una sola vez; **CA-21** un host fuera de la lista (forz
+           ado con `as`) → `false` sin llamar a `spawn`
+      192  - [x] T048 [P] [US5] Pasar a GraphQL los tests heredados (con
+           base) de `POST /api/admin/probar-conexion`, sin perder casos:
+           en `tests/seguridad.test.ts`, los dos de inyección de comandos
+            (`127.0.0.1; echo <marcador>` y `127.0.0.1 && id`) mandan `mu
+           tation ProbarConexion` a `POST /graphql` con sesión admin y ve
+           rifican `BAD_USER_INPUT` y que la respuesta no contiene el mar
+           cador ni `uid=` (**CA-21**, **CA-22**); en `tests/permisos-reg
+           resion.test.ts` ('sólo un admin usa el panel'), el caso de `pr
+           obar-conexion` pasa a `probarConexion` → `FORBIDDEN` para cada
+            rol no admin (**CA-24**). Agregar en `tests/seguridad.test.ts
+           `: con sesión admin, `POST /api/admin/probar-conexion` respond
+           e 404 (la ruta ya no existe)
+      193 -- [ ] T049 [US5] En `tests/resolvers/administracion.test.ts`, 
+          -bloque `describe('probarConexion')`: **CA-19** el servicio da 
+          -`true` → `true`; **CA-20** da `false` → `false` sin `errors`; 
+          -**CA-21** `host: "db; ls"` → `BAD_USER_INPUT` y el servicio no
+          - se llama                                                     
+      193 +- [x] T049 [US5] En `tests/resolvers/administracion.test.ts`, 
+          +bloque `describe('probarConexion')`: **CA-19** el servicio da 
+          +`true` → `true`; **CA-20** da `false` → `false` sin `errors`; 
+          +**CA-21** `host: "db; ls"` → `BAD_USER_INPUT` y el servicio no
+          + se llama                                                     
+      194  - [ ] T050 [US5] Confirmar el rojo por conducta. Commit `test:
+            040 prueba de conexión (rojo)`
+      195 
+      196  ### Implementación (verde)
+
+● Update(specs\040-administracion\tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      191  - [x] T047 [P] [US5] Crear `tests/unit/servicios/conexion.test
+           .ts` (`vi.mock('node:child_process')` con un `EventEmitter` ti
+           pado, sin `any`): **CA-19** `close` con código 0 → `true`; **C
+           A-22** `spawn` recibió exactamente `('ping', ['-c', '1', host]
+           , { shell: false, stdio: 'ignore' })`; **CA-20** código 1 → `f
+           alse`, evento `error` `ENOENT` → `false`, sin respuesta en 300
+           0 ms (`vi.useFakeTimers()`) → `false` y `kill()` llamado, y re
+           suelve una sola vez; **CA-21** un host fuera de la lista (forz
+           ado con `as`) → `false` sin llamar a `spawn`
+      192  - [x] T048 [P] [US5] Pasar a GraphQL los tests heredados (con
+           base) de `POST /api/admin/probar-conexion`, sin perder casos:
+           en `tests/seguridad.test.ts`, los dos de inyección de comandos
+            (`127.0.0.1; echo <marcador>` y `127.0.0.1 && id`) mandan `mu
+           tation ProbarConexion` a `POST /graphql` con sesión admin y ve
+           rifican `BAD_USER_INPUT` y que la respuesta no contiene el mar
+           cador ni `uid=` (**CA-21**, **CA-22**); en `tests/permisos-reg
+           resion.test.ts` ('sólo un admin usa el panel'), el caso de `pr
+           obar-conexion` pasa a `probarConexion` → `FORBIDDEN` para cada
+            rol no admin (**CA-24**). Agregar en `tests/seguridad.test.ts
+           `: con sesión admin, `POST /api/admin/probar-conexion` respond
+           e 404 (la ruta ya no existe)
+      193  - [x] T049 [US5] En `tests/resolvers/administracion.test.ts`,
+           bloque `describe('probarConexion')`: **CA-19** el servicio da
+           `true` → `true`; **CA-20** da `false` → `false` sin `errors`;
+           **CA-21** `host: "db; ls"` → `BAD_USER_INPUT` y el servicio no
+            se llama
+      194 -- [ ] T050 [US5] Confirmar el rojo por conducta. Commit `test:
+          - 040 prueba de conexión (rojo)`                               
+      194 +- [x] T050 [US5] Confirmar el rojo por conducta. Commit `test:
+          + 040 prueba de conexión (rojo)`                               
+      195 
+      196  ### Implementación (verde)
+      197 
+
+● Update(specs\040-administracion\tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      195 
+      196  ### Implementación (verde)
+      197 
+      198 -- [ ] T051 [US5] En `src/graphql/validacion-admin.ts`, impleme
+          -ntar `HostSchema` y `validarHost` (data-model.md `HostPermitid
+          -o`)                                                           
+      198 +- [x] T051 [US5] En `src/graphql/validacion-admin.ts`, impleme
+          +ntar `HostSchema` y `validarHost` (data-model.md `HostPermitid
+          +o`)                                                           
+      199  - [ ] T052 [US5] Implementar `probarConexion` en `src/services
+           /conexion.service.ts` como en research R6
+      200  - [ ] T053 [US5] En `src/graphql/resolvers/Mutation.ts`, `prob
+           arConexion`: `exigirRol` → `validarHost` → `conexion.probarCon
+           exion(host)`
+      201  - [ ] T054 [US5] En `src/routes/admin.routes.ts`, borrar `POST
+            /probar-conexion`, el `HOSTS_PERMITIDOS` local y el `import {
+            spawn }`
+
+● Update(specs\040-administracion\tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      196  ### Implementación (verde)
+      197 
+      198  - [x] T051 [US5] En `src/graphql/validacion-admin.ts`, impleme
+           ntar `HostSchema` y `validarHost` (data-model.md `HostPermitid
+           o`)
+      199 -- [ ] T052 [US5] Implementar `probarConexion` en `src/services
+          -/conexion.service.ts` como en research R6                     
+      199 +- [x] T052 [US5] Implementar `probarConexion` en `src/services
+          +/conexion.service.ts` como en research R6                     
+      200  - [ ] T053 [US5] En `src/graphql/resolvers/Mutation.ts`, `prob
+           arConexion`: `exigirRol` → `validarHost` → `conexion.probarCon
+           exion(host)`
+      201  - [ ] T054 [US5] En `src/routes/admin.routes.ts`, borrar `POST
+            /probar-conexion`, el `HOSTS_PERMITIDOS` local y el `import {
+            spawn }`
+      202  - [ ] T055 [US5] T046–T049 en verde. Commit `feat: 040 prueba
+           de conexión (verde)`
+● Update(specs\040-administracion\tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      197 
+      198  - [x] T051 [US5] En `src/graphql/validacion-admin.ts`, impleme
+           ntar `HostSchema` y `validarHost` (data-model.md `HostPermitid
+           o`)
+      199  - [x] T052 [US5] Implementar `probarConexion` en `src/services
+           /conexion.service.ts` como en research R6
+      200 -- [ ] T053 [US5] En `src/graphql/resolvers/Mutation.ts`, `prob
+          -arConexion`: `exigirRol` → `validarHost` → `conexion.probarCon
+          -exion(host)`                                                  
+      200 +- [x] T053 [US5] En `src/graphql/resolvers/Mutation.ts`, `prob
+          +arConexion`: `exigirRol` → `validarHost` → `conexion.probarCon
+          +exion(host)`                                                  
+      201  - [ ] T054 [US5] En `src/routes/admin.routes.ts`, borrar `POST
+            /probar-conexion`, el `HOSTS_PERMITIDOS` local y el `import {
+            spawn }`
+      202  - [ ] T055 [US5] T046–T049 en verde. Commit `feat: 040 prueba
+           de conexión (verde)`
+      203 
+
+● Update(specs\040-administracion\tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      198  - [x] T051 [US5] En `src/graphql/validacion-admin.ts`, impleme
+           ntar `HostSchema` y `validarHost` (data-model.md `HostPermitid
+           o`)
+      199  - [x] T052 [US5] Implementar `probarConexion` en `src/services
+           /conexion.service.ts` como en research R6
+      200  - [x] T053 [US5] En `src/graphql/resolvers/Mutation.ts`, `prob
+           arConexion`: `exigirRol` → `validarHost` → `conexion.probarCon
+           exion(host)`
+      201 -- [ ] T054 [US5] En `src/routes/admin.routes.ts`, borrar `POST
+          - /probar-conexion`, el `HOSTS_PERMITIDOS` local y el `import {
+          - spawn }`                                                     
+      201 +- [x] T054 [US5] En `src/routes/admin.routes.ts`, borrar `POST
+          + /probar-conexion`, el `HOSTS_PERMITIDOS` local y el `import {
+          + spawn }`                                                     
+      202  - [ ] T055 [US5] T046–T049 en verde. Commit `feat: 040 prueba
+           de conexión (verde)`
+      203 
+      204  **Checkpoint**: las cinco operaciones existen y están probadas
+           . Entre T054 y T061 la sección
+
+● Update(specs\040-administracion\tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      199  - [x] T052 [US5] Implementar `probarConexion` en `src/services
+           /conexion.service.ts` como en research R6
+      200  - [x] T053 [US5] En `src/graphql/resolvers/Mutation.ts`, `prob
+           arConexion`: `exigirRol` → `validarHost` → `conexion.probarCon
+           exion(host)`
+      201  - [x] T054 [US5] En `src/routes/admin.routes.ts`, borrar `POST
+            /probar-conexion`, el `HOSTS_PERMITIDOS` local y el `import {
+            spawn }`
+      202 -- [ ] T055 [US5] T046–T049 en verde. Commit `feat: 040 prueba 
+          -de conexión (verde)`                                          
+      202 +- [x] T055 [US5] T046–T049 en verde. Commit `feat: 040 prueba 
+          +de conexión (verde)`                                          
+      203 
+      204  **Checkpoint**: las cinco operaciones existen y están probadas
+           . Entre T054 y T061 la sección
+      205  Herramientas del panel no funciona: no se abre el PR en el med
+           io.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● El diff solo cambia las 10 casillas. Commiteo:
+
+  Committed 11037f2 (ctrl+o to expand)
+
+● Marqué como hechas las tareas T046–T055 de la fase 8 en
+  specs/040-administracion/tasks.md e hice el commit 11037f2 "docs: 040 tareas
+  de la fase 8 completadas", con el trailer Co-Authored-By. No hice push.
+
+  Las diez tareas de la fase estaban completas, así que todas quedaron tildadas.
+  El commit solo cambia esas diez casillas. T061, de la fase 9, sigue sin
+  marcar, igual que el resto de las tareas.
+
+  Una memoria pide editar las specs a mano, así que cambié cada casilla con una
+  edición directa, sin scripts.
+
+✻ Sautéed for 16s · done 7:54 PM

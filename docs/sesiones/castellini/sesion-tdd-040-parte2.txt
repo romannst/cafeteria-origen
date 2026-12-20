@@ -1,0 +1,268 @@
+ ▐▛███▛█   Claude Code v2.1.351
+▝▜██████▀  Opus 5.5 with medium effort · Claude Pro
+ ▝▝   ▝▝   ~\OneDrive\Desktop\TP_Final\cafeteria-origen
+
+
+❯ Seguí con la fase 6 de specs/040-administracion/tasks.md (T028 a T037), en la 
+  rama actual, igual que las fases anteriores: primero los tests (T028 a        
+  T031), confirmá el rojo y commit "test: 040 ventas por origen (rojo)";        
+  después la implementación hasta el verde y commit "feat: 040 ventas por       
+  origen (verde)"; el refactor T037 solo si hace falta. Los tests de Vitest se  
+  corren con npx vitest run y el archivo. Ojo con T031: tests/reportes.test.ts  
+  usa la base real, cuyo puerto no está publicado fuera de Docker, así que se   
+  corre dentro del contenedor con "docker compose up -d --build" (para copiar   
+  el código nuevo) y después "docker compose exec app npm run test:legacy". No  
+  modifiques los tests para que pasen. Todos los commits con el trailer         
+  Co-Authored-By y los archivos agregados uno por uno. Frená al terminar la     
+  fase 6.                                                                       
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Ahora la spec, research, data-model y los tests existentes.
+
+  Ran 6 shell commands (ctrl+o to expand)
+
+● Aviso que en tasks.md la fase 6 es T029–T038 (yo la había numerado T028–T037;
+  el T028 real es el refactor opcional de la fase 5, que no toco). Ahora escribo
+  los cuatro bloques de tests. · summary
+
+● Update(tests\unit\graphql\validacion-admin.test.ts)
+  ⎿  Added 1 line, removed 1 line
+      1  /** 040 · validación de entrada (Zod) de las operaciones de admi
+         nistración. */
+      2  import { describe, expect, it } from 'vitest';
+      3 
+      4 -import { validarIdUsuario } from '../../../src/graphql/validacio
+        -n-admin';                                                       
+      4 +import { validarIdUsuario, validarRango } from '../../../src/gra
+        +phql/validacion-admin';                                         
+      5 
+      6  function falla(validar: () => unknown) {
+      7    try {
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Ahora el test de normalización del servicio (T030).
+
+● Write(tests\unit\servicios\reportes-normalizacion.test.ts)
+  ⎿  Wrote 151 lines to tests\unit\servicios\reportes-normalizacion.test.ts
+       1 /** 040 · armado de filas del servicio de reportes con `src/db` 
+         simulado (sin base de datos). */
+       2 import type { QueryResult, QueryResultRow } from 'pg';
+       3 import { afterEach, describe, expect, it, vi } from 'vitest';
+       4 
+       5 import * as db from '../../../src/db';
+       6 import { ventasPorOrigen } from '../../../src/services/reportes.
+         service';
+       7 
+       8 vi.mock('../../../src/db', () => ({ query: vi.fn(), pool: {} }))
+     … +144 lines (~6 KB) (ctrl+o to expand)
+
+● Ahora el bloque del resolver (T031).
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Ahora los casos con base en tests/reportes.test.ts (T032).
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Rojo por conducta en Vitest (25 fallan; los CA-11 de validarRango pasan ya
+  porque el esqueleto devuelve la entrada). Ahora el heredado dentro de Docker.
+
+  Ran 1 shell command · 1 failed (ctrl+o to expand)
+
+● Los 5 casos con base fallan por No implementado (el before con los inserts
+  anduvo bien) y los otros 28 pasan. Commit del rojo:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Ahora la implementación: validación (T034).
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Ahora el servicio (T035):
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Vitest en verde y typecheck limpio. Ahora la suite completa y el heredado en
+  Docker:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Todo verde (156 Vitest, 33/33 heredados). Reviso también la batería de
+  permisos de Vitest, que toca reportePorOrigen:
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Terminé la fase 6 y está en verde. Hay dos commits nuevos en
+  feat/castellini-040-administracion y paré ahí, como pediste.
+
+  Numeración: en tasks.md la fase 6 va de T029 a T038, no de T028 a T037. Seguí
+  las tareas del archivo: los tests son T029–T032, el caso con base es T032 y el
+  refactor opcional es T038. La T028 real es el refactor opcional de la fase 5
+  y no la toqué.
+
+  76281a6 test: 040 ventas por origen (rojo)
+  - tests/unit/graphql/validacion-admin.test.ts: tests de validarRango (CA-11,
+    CA-13, CA-14).
+  - tests/unit/servicios/reportes-normalizacion.test.ts, nuevo, con src/db
+    simulado. Cubre CA-9, CA-12, CA-15 y CA-31, y comprueba que las fechas
+    viajan como $1/$2, nunca en el texto SQL, y que la zona horaria es una
+    constante del SQL.
+  - tests/resolvers/administracion.test.ts: bloque reportePorOrigen.
+  - tests/reportes.test.ts: casos con base para CA-10, CA-11 y CA-15, que llaman
+    directo al servicio. Para no depender de los pedidos que ya hay en la base,
+    crean un producto de prueba de Etiopía con dos pedidos (2026-12-01 12:00 y
+    2026-12-10 23:30, hora de Argentina) y los borran al terminar.
+  - El rojo falla por la conducta: 25 tests de Vitest y los 5 casos con base,
+    todos por No implementado o por recibir un error distinto del esperado. Los
+    inserts de prueba en la base anduvieron bien. Los casos válidos de
+    validarRango (CA-11) ya pasaban en rojo, porque el esqueleto devolvía la
+    entrada tal cual.
+
+  3fb4821 feat: 040 ventas por origen (verde)
+  - src/graphql/validacion-admin.ts: FechaSchema, RangoSchema y validarRango con
+    Zod, como en research R2.
+  - src/services/reportes.service.ts: ventasPorOrigen hace una sola consulta
+    parametrizada (research R1/R3) y siempre devuelve Brasil, Colombia y
+    Etiopía. El total de cada origen es la suma de su detalle por producto, así
+    que siempre coinciden.
+  - src/graphql/resolvers/Query.ts: reportePorOrigen controla el rol, valida el
+    rango y llama al servicio.
+
+  Verificación
+  - tsc --noEmit pasa sin errores.
+  - npm test: 156 de 156.
+  - npx vitest run tests/seguridad: 41 de 41. La parte heredada con base de npm 
+    run test:seguridad y npm run check:security no las corrí.
+  - Después de docker compose up -d --build, docker compose exec app npm run 
+    test:legacy dio 33 de 33.
+  - No modifiqué ningún test para que pase y agregué los archivos al commit de a
+    uno.
+
+  Refactor T038 (aPesos): no lo hice. Por ahora el redondeo está en un solo
+  lugar; conviene hacerlo en la fase 7, cuando resumenVentas agregue más
+  redondeos.
+
+✻ Worked for 10m 16s · done 12:57 PM
+
+❯ Seguí con la fase 7 de tasks.md (resumen del panel), igual que la fase 6:     
+  primero los tests, confirmá el rojo (Vitest y el heredado en Docker) y commit 
+  "test: 040 resumen del panel (rojo)"; después la implementación hasta el      
+  verde y commit "feat: 040 resumen del panel (verde)". No modifiques los tests 
+  para que pasen. Frená al terminar la fase 7.                                  
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+● Fase 7 = T039–T045. Escribo los tests: normalización (T039), resolver (T040) y
+  heredado con base (T041).
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Error de tipos en mi propio test (el helper resultado sólo aceptaba filas de
+  origen). Lo generalizo antes del commit en rojo, para que el rojo sea por
+  conducta y no por tipos:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Vitest en rojo por conducta (6 fallan, el resto pasa). Ahora el heredado en
+  Docker:
+
+  Ran 4 shell commands · 3 failed (ctrl+o to expand)
+
+● El caso masVendido sin desempate es no determinista: falló en la primera
+  corrida y pasó en las dos siguientes, porque sin pr.id ASC PostgreSQL no
+  garantiza el orden de los empates. Ahora hago commit del rojo; resumenVentas
+  falla siempre por No implementado. · summary
+  Ran 1 shell command (ctrl+o to expand)
+
+● Ahora la implementación (T043–T044). Primero veo cómo tipa codegen el enum y
+  el resolver de resumenVentas:
+
+  Ran 2 shell commands · 1 failed (ctrl+o to expand)
+
+● Como anticipaba data-model.md, productoId es número en el servicio, pero el
+  tipo generado espera string. Voy a nombrar ese tipo, añadirlo a mappers y
+  regenerar. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● El typecheck pasa, pero falta la traducción del enum en runtime para que
+  Apollo serialice 'espresso' como EXPRESO. Voy a añadir TipoProducto.ts con un
+  archivo por tipo, como pide AGENTS.md. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Vitest en verde. Ahora el heredado en Docker; lo corro tres veces para
+  asegurar que el desempate ya no depende del azar:
+
+  No result recorded for 1 call (ctrl+o to expand)
+  ⎿  $ cd "C:/Users/praline/OneDrive/Desktop/TP_Final/cafeteria-origen" && docker compose up -d --build 2>&1 | tail -1 && for i in 1 2 3; do docker compose exec -T app npm run test:legacy 2>&1 | grep -E "^# (tests|pass|fail)|not ok" | tr '\n' ' '; echo; done
+  ⎿  Interrupted · What should Claude do instead?
+
+❯ El build en Docker es lento en esta PC. Corré el heredado una sola vez con:   
+  docker compose exec -T app npm run test:legacy (el contenedor ya tiene el     
+  código si el build terminó; si no, hacé solo docker compose up -d --build y   
+  después una corrida).                                                         
+
+● Mi comando anterior se rechazó antes de arrancar, así que el build no se hizo.
+  Hago solo docker compose up -d --build y después una única corrida:
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● 35 de 35 en verde. Commit del verde, archivo por archivo:
+
+  Ran 2 shell commands, wrote 1 memory (ctrl+o to expand)
+
+● La fase 7 (T039–T045) está terminada y en verde. Hay dos commits nuevos en
+  feat/castellini-040-administracion y paré ahí.
+
+  d24661c test: 040 resumen del panel (rojo)
+  - tests/unit/servicios/reportes-normalizacion.test.ts: bloque resumenVentas
+    con CA-16, CA-17 y CA-18. La base simulada responde según el texto SQL de
+    cada consulta.
+  - tests/resolvers/administracion.test.ts: bloque resumenVentas (CA-16 y
+    CA-17).
+  - tests/reportes.test.ts: casos de CA-18 con la base real. Crean dos productos
+    empatados en 1.000.000 unidades, para que queden primeros aunque la base ya
+    tenga pedidos, y los borran al terminar.
+  - Antes del commit corregí un error de tipos en un helper de mi propio test.
+    Así el rojo falla por la conducta y no por un tipo.
+  - Rojo: fallaron 6 tests de Vitest y 2 de los heredados.
+  - El caso de reportes.masVendido directo no es determinista en rojo. Sin el
+    desempate por id, PostgreSQL no garantiza el orden de los empates: falló en
+    la primera corrida y pasó en las dos siguientes. El caso de resumenVentas
+    falló siempre.
+
+  e5ad93d feat: 040 resumen del panel (verde)
+  - src/services/reportes.service.ts: masVendido desempata con ORDER BY unidades
+    DESC, pr.id ASC. resumenVentas() llama en paralelo a las cuatro consultas
+    que ya existían y pasa todo a enteros. unidadesPorTipo siempre trae los tres
+    tipos en orden, con 0 cuando un tipo no tiene ventas.
+  - src/graphql/resolvers/Query.ts: resumenVentas controla el rol y llama al
+    servicio.
+  - Agregué dos cosas que no figuraban en las tareas:
+    - Mapper de codegen: en codegen.ts sumé ProductoMasVendido → 
+      ProductoMasVendidoResumen y regeneré generated/tipos.ts con npm run 
+      codegen. En el servicio productoId es número y el tipo generado espera
+      texto (ID). Data-model.md ya decía que el servicio lo devuelve como número
+      y GraphQL lo pasa a ID; el mapper lo hace sin as y sin any.
+    - src/graphql/resolvers/TipoProducto.ts, nuevo, registrado en index.ts:
+      enumValues solo cambia los tipos. Para que la respuesta diga EXPRESO en
+      lugar de espresso, Apollo necesita además este resolver del enum.
+
+  Verificación
+  - tsc --noEmit pasa sin errores.
+  - npm test: 162 de 162.
+  - npx vitest run tests/seguridad: 41 de 41.
+  - Heredado en Docker: hice un build y una sola corrida, con 35 de 35. Guardé
+    en memoria que en esta PC el heredado se corre una sola vez y el build se
+    hace solo si hace falta.
+  - No corrí la parte heredada de test:seguridad ni check:security.
+  - No modifiqué ningún test para que pase.
+
+  El refactor aPesos que había quedado de la fase 6 (T038) tampoco lo hice.
+  Ahora los redondeos están repartidos entre ventasPorOrigen y resumenVentas,
+  así que sería un buen momento si lo querés.
+
+✻ Churned for 4m 48s · done 1:29 PM

@@ -1,0 +1,1088 @@
+ ▐▛███▛█   Claude Code v2.1.353
+▝▜██████▀  Opus 5.5 with medium effort · Claude Pro
+ ▝▝   ▝▝   ~/Escritorio/TP_5/cafeteria-origen
+
+
+❯ Estoy en feat/castellini-042-imagenes, que sale de                            
+  feat/castellini-040-administracion (PR #15) y tiene mergeada la spec 042.     
+  Seguí specs/042-imagenes/tasks.md con TDD según AGENTS.md: primero los tests  
+  en rojo, corrélos (los heredados en Docker, con docker compose restart app    
+  antes) y mostrame que fallan por comportamiento. Los tests de conservación    
+  que nacen en verde se prueban rompiendo el código a propósito como dice el    
+  plan, sin commitear ese código roto. No toques src/ hasta que te lo diga y no 
+  hagas commit sin que te lo pida.                                              
+
+  Searched for 1 pattern, ran 4 shell commands, recalled 2 memories (ctrl+o to expand)
+
+● Sigo leyendo el código existente (tests de sesión HTTP, helpers y la
+  validación PNG) antes de escribir los helpers y los tests en rojo; todavía no
+  modifiqué nada.
+
+  Listed 1 directory, ran 5 shell commands (ctrl+o to expand)
+
+● Línea de base en verde (typecheck, 203 tests, 44/44 en check:security y 41 +
+  30 en test:seguridad dentro de Docker). Ahora la guardo y escribo los helpers
+  (T003/T004).
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+● Escribo los helpers (T003 y T004).
+
+● Write(tests/helpers-png.ts)
+  ⎿  Wrote 126 lines to tests/helpers-png.ts
+       1 /**
+       2  * 042 · PNG de prueba armados byte a byte (firma, bloques con s
+         u CRC).
+       3  *
+       4  *   crc32(datos)            CRC de un bloque PNG
+       5  *   bloque(tipo, datos)     largo + tipo + datos + CRC
+       6  *   pngDePrueba(opciones)   PNG completo; por defecto 1×1 RGBA
+         de 8 bits, válido
+       7  *   aBase64(buffer)         base64 estricto, como lo manda el p
+         anel
+     … +119 lines (ctrl+o to expand)
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Write(tests/helpers-imagenes.ts)
+  ⎿  Wrote 100 lines to tests/helpers-imagenes.ts
+       1 /**
+       2  * 042 · helpers para probar la subida de imágenes con Supertest
+          sobre la app real
+       3  * (`src/app.ts`), sin base de datos. Siguen a `tests/integratio
+         n/sesion-http.test.ts`.
+       4  *
+       5  *   agenteCon(rol | null)          agente con sesión del rol (l
+         ogin por POST /graphql) o sin sesión
+       6  *   tokenCsrf(agente)              token de GET /api/csrf-token
+          para la sesión (o visitante) del agente
+     … +94 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Checkpoint de la fase 2 en verde. Ahora los tests de la fase 3 (T005, T006) y
+  del panel (T016).
+
+● Write(tests/integration/imagenes-subida-http.test.ts)
+  ⎿  Wrote 105 lines to tests/integration/imagenes-subida-http.test.ts
+       1 /** 042 · US1: la subida funciona en POST /api/admin/imagenes (C
+         A-1 a CA-4). */
+       2 import fs from 'node:fs';
+       3 import path from 'node:path';
+       4 import { afterAll, beforeEach, describe, expect, it, vi } from '
+         vitest';
+       5 
+       6 const { UPLOADS, uuid } = await vi.hoisted(async () => {
+       7   const fs = await import('node:fs');
+       8   const os = await import('node:os');
+     … +97 lines (ctrl+o to expand)
+
+● Write(tests/integration/imagenes-ruta-vieja.test.ts)
+  ⎿  Wrote 69 lines to tests/integration/imagenes-ruta-vieja.test.ts
+       1 /** 042 · US4: la ruta vieja deja de existir y el tope ampliado 
+         vale solo para la nueva (CA-19, CA-20). */
+       2 import fs from 'node:fs';
+       3 import { afterAll, beforeEach, describe, expect, it, vi } from '
+         vitest';
+       4 
+       5 const { UPLOADS } = await vi.hoisted(async () => {
+       6   const fs = await import('node:fs');
+       7   const os = await import('node:os');
+       8   const path = await import('node:path');
+     … +61 lines (ctrl+o to expand)
+
+● Update(tests/integration/imagenes-ruta-vieja.test.ts)
+  ⎿  Removed 4 lines
+      62      }
+      63      expect(archivosEn(UPLOADS)).toEqual(antes);
+      64    });
+      65 -                                                               
+      66 -  it('CA-20: la ruta nueva es la única con el tope ampliado', (
+         -) => {                                                         
+      67 -    expect(RUTA_IMAGENES).toBe('/api/admin/imagenes');         
+      68 -  });                                                          
+      65  });
+
+● Update(tests/integration/imagenes-ruta-vieja.test.ts)
+  ⎿  Added 1 line, removed 1 line
+      15 
+      16  import { reiniciarLimitesDeLogin } from '../../src/graphql/rate
+          -limit-login';
+      17  import * as usuarios from '../../src/services/usuarios.service'
+          ;
+      18 -import { RUTA_IMAGENES, RUTA_VIEJA, agenteCon, archivosEn, cuen
+         -taDePrueba, subir } from '../helpers-imagenes';                
+      18 +import { RUTA_VIEJA, agenteCon, archivosEn, cuentaDePrueba, sub
+         +ir } from '../helpers-imagenes';                               
+      19  import { aBase64, pngDePrueba } from '../helpers-png';
+      20 
+      21  const MB = 1024 * 1024;
+
+● Ahora el test del panel (T016).
+
+● Write(tests/unit/front/admin-subida.test.ts)
+  ⎿  Wrote 64 lines to tests/unit/front/admin-subida.test.ts
+      1 /**
+      2  * 042 · US5: el formulario "Subir imagen" del panel usa la ruta
+        nueva (CA-21 a CA-24).
+      3  *
+      4  * Como `admin-panel.test.ts`, lee `src/public/js/admin.js` como
+        texto: Vitest corre sin DOM
+      5  * (research R9). Se extrae el cuerpo de cada función por llaves
+        balanceadas.
+      6  */
+      7 import fs from 'node:fs';
+     … +57 lines (ctrl+o to expand)
+
+  Searched for 1 pattern, read 2 files (ctrl+o to expand)
+
+● Update(tests/seguridad.test.ts)
+  ⎿  Added 2 lines, removed 2 lines
+      410      const contenido = Buffer.from('<script>alert(1)</script>')
+           .toString('base64');
+      411 
+      412      const res = await http
+      413 -      .post('/api/admin/subir-archivo', { nombre: 'prueba.html
+          -', contenidoBase64: contenido })                              
+      413 +      .post('/api/admin/imagenes', { nombre: 'prueba.html', co
+          +ntenidoBase64: contenido })                                   
+      414        .set('X-CSRF-Token', token);
+      415 
+      416      if (res.status === 200) {
+     ...
+      432      // Path traversal: el nombre del cliente no puede escribir
+            fuera de uploads.
+      433      const nombreMalicioso = '../../pwned-prueba.html';
+      434      await http
+      435 -      .post('/api/admin/subir-archivo', {                     
+      435 +      .post('/api/admin/imagenes', {                          
+      436          nombre: nombreMalicioso,
+      437          contenidoBase64: contenido,
+      438        })
+
+● Update(tests/subidas-regresion.test.ts)
+  ⎿  Added 8 lines, removed 8 lines
+      57      const login = await iniciarSesion(http, USUARIO, 'Clave_tem
+          poral_regresion!');
+      58      assert.equal(login.status, 200);
+      59      for (const nombre of ['prueba.html', '../../fuera.png']) {
+      60 -      const res = await postConToken(http, '/api/admin/subir-ar
+         -chivo', {                                                      
+      60 +      const res = await postConToken(http, '/api/admin/imagenes
+         +', {                                                           
+      61          nombre, contenidoBase64: Buffer.from('<script>prueba</s
+          cript>').toString('base64'),
+      62        });
+      63        assert.equal(res.status, 400);
+      64      }
+      65 -    const traversal = await postConToken(http, '/api/admin/subi
+         -r-archivo', {                                                  
+      65 +    const traversal = await postConToken(http, '/api/admin/imag
+         +enes', {                                                       
+      66        nombre: '../../foto.png', contenidoBase64: pngMinimo(),
+      67      });
+      68      assert.equal(traversal.status, 400);
+      69 -    const excedido = await postConToken(http, '/api/admin/subir
+         --archivo', {                                                   
+      69 +    const excedido = await postConToken(http, '/api/admin/image
+         +nes', {                                                        
+      70        nombre: 'grande.png',
+      71        contenidoBase64: Buffer.alloc(2 * 1024 * 1024 + 1).toStri
+          ng('base64'),
+      72      });
+     ...
+      82      const autenticado = await tokenCsrf(http);
+      83      assert.notEqual(autenticado, anonimo);
+      84      const invalido = { nombre: 'prueba.html', contenidoBase64:
+          'YQ==' };
+      85 -    assert.equal((await http.post('/api/admin/subir-archivo')  
+      85 +    assert.equal((await http.post('/api/admin/imagenes')       
+      86        .set('X-CSRF-Token', anonimo!).send(invalido)).status, 40
+          3);
+      87 -    assert.equal((await http.post('/api/admin/subir-archivo')  
+      87 +    assert.equal((await http.post('/api/admin/imagenes')       
+      88        .set('X-CSRF-Token', autenticado!).send(invalido)).status
+          , 400);
+      89      for (const id of ['abc', '0', '-1', '1.5', '2147483648']) {
+      90        assert.equal((await putConToken(http, `/api/admin/product
+          os/${id}`, {})).status, 400);
+     ...
+      102      const http = agente();
+      103      const login = await iniciarSesion(http, USUARIO, 'Clave_te
+           mporal_regresion!');
+      104      assert.equal(login.status, 200);
+      105 -    const res = await postConToken(http, '/api/admin/subir-arc
+          -hivo', {                                                      
+      105 +    const res = await postConToken(http, '/api/admin/imagenes'
+          +, {                                                           
+      106        nombre: 'foto.png', contenidoBase64: pngMinimo(),
+      107      });
+      108      assert.equal(res.status, 200);
+     ...
+      124        '%%%=', corrupto.toString('base64'),
+      125        Buffer.from('89504e470d0a1a0a', 'hex').toString('base64'
+           ),
+      126      ]) {
+      127 -      assert.equal((await postConToken(http, '/api/admin/subir
+          --archivo', {                                                  
+      127 +      assert.equal((await postConToken(http, '/api/admin/image
+          +nes', {                                                       
+      128          nombre: 'foto.png', contenidoBase64,
+      129        })).status, 400);
+      130      }
+      131      for (const nombre of ['..\\fuera.png', '/tmp/foto.png', 'x
+           '.repeat(121) + '.png']) {
+      132 -      assert.equal((await postConToken(http, '/api/admin/subir
+          --archivo', {                                                  
+      132 +      assert.equal((await postConToken(http, '/api/admin/image
+          +nes', {                                                       
+      133          nombre, contenidoBase64: pngMinimo(),
+      134        })).status, 400);
+      135      }
+
+● Agrego el caso CA-19 en el heredado, después del test que acepta el PNG
+  válido.
+
+● Update(tests/subidas-regresion.test.ts)
+  ⎿  Added 15 lines
+      114      assert.equal(imagen.headers['x-content-type-options'], 'no
+           sniff');
+      115    });
+      116 
+      117 +  it('CA-19: con sesión admin, POST /api/admin/subir-archivo r
+          +esponde 404', async () => {                                   
+      118 +    const http = agente();                                    
+      119 +    assert.equal((await iniciarSesion(http, USUARIO, 'Clave_te
+          +mporal_regresion!')).status, 200);                            
+      120 +    fs.mkdirSync(config.uploadsDir, { recursive: true });     
+      121 +    const antes = fs.readdirSync(config.uploadsDir).sort();   
+      122 +    const res = await postConToken(http, '/api/admin/subir-arc
+          +hivo', {                                                      
+      123 +      nombre: 'foto.png', contenidoBase64: pngMinimo(),       
+      124 +    });                                                       
+      125 +    const nuevos = fs.readdirSync(config.uploadsDir).filter((n
+          +ombre) => !antes.includes(nombre));                           
+      126 +    creados.push(...nuevos);                                  
+      127 +    assert.equal(res.status, 404);                            
+      128 +    assert.deepEqual(res.body, { error: 'Ruta no encontrada.' 
+          +});                                                           
+      129 +    assert.deepEqual(nuevos, []);                             
+      130 +  });                                                         
+      131 +                                                              
+      132    it('rechaza contenido disfrazado, base64 inválido y PNG corr
+           upto', async () => {
+      133      const http = agente();
+      134      assert.equal((await iniciarSesion(http, USUARIO, 'Clave_te
+           mporal_regresion!')).status, 200);
+
+  Ran 5 shell commands (ctrl+o to expand)
+
+● Vitest en rojo solo por conducta (9 fallas: 404/413/400/200 donde se espera
+  otra cosa). Ahora corro los heredados dentro de Docker; el contenedor ya ve la
+  misma copia de los tests (md5 iguales).
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+● Update(tests/helpers-imagenes.ts)
+  ⎿  Added 8 lines, removed 4 lines
+      57    return { id: ID_DE[rol], username: usuario, rol, nombre: `Usu
+          ario ${rol}`, creado_en: new Date() };
+      58  }
+      59 
+      60 -/** Agente sobre la app real; con rol, inicia sesión por GraphQ
+         -L y verifica que entró. */                                     
+      61 -export async function agenteCon(rol: Rol | null): Promise<Agent
+         -e> {                                                           
+      62 -  const agente = request.agent(app);                           
+      63 -  if (rol === null) return agente;                             
+      60 +/** Inicia sesión por GraphQL en un agente que ya existe (CA-16
+         +) y verifica que entró. */                                     
+      61 +export async function iniciarSesion(agente: Agente, rol: Rol): 
+         +Promise<void> {                                                
+      62    const res = await agente
+      63      .post('/graphql')
+      64      .send({ query: LOGIN, variables: { usuario: `${rol}_prueba`
+          , contrasena: CLAVE_PRUEBA } });
+      65    if (res.body?.data?.login?.usuario !== `${rol}_prueba`) {
+      66      throw new Error(`No se pudo iniciar sesión como ${rol}: ${J
+          SON.stringify(res.body)}`);
+      67    }
+      68 +}                                                              
+      69 +                                                               
+      70 +/** Agente sobre la app real; con rol, ya con la sesión iniciad
+         +a. */                                                          
+      71 +export async function agenteCon(rol: Rol | null): Promise<Agent
+         +e> {                                                           
+      72 +  const agente = request.agent(app);                           
+      73 +  if (rol !== null) await iniciarSesion(agente, rol);          
+      74    return agente;
+      75  }
+      76 
+● Update(tests/helpers-imagenes.ts)
+  ⎿  Added 1 line
+      3   * (`src/app.ts`), sin base de datos. Siguen a `tests/integratio
+         n/sesion-http.test.ts`.
+      4   *
+      5   *   agenteCon(rol | null)          agente con sesión del rol (l
+         ogin por POST /graphql) o sin sesión
+      6 + *   iniciarSesion(agente, rol)     login en un agente que ya ex
+        +iste (token pedido antes del login)                             
+      7   *   tokenCsrf(agente)              token de GET /api/csrf-token
+          para la sesión (o visitante) del agente
+      8   *   subir(agente, cuerpo, opc.)    POST a la ruta de subida con
+          X-CSRF-Token y, si se pide, Origin
+      9   *   archivosEn(dir)                archivos de la carpeta, orde
+         nados ([] si no existe)
+
+● Ahora los tres tests de conservación (T012, T014, T020).
+
+● Write(tests/seguridad/imagenes-validacion.test.ts)
+  ⎿  Wrote 151 lines to tests/seguridad/imagenes-validacion.test.ts
+       1 /**
+       2  * 042 · US2: solo se aceptan PNG válidos (CA-5 a CA-12). Test d
+         e conservación: fija la
+       3  * validación que ya existe (FR-004, research R6). Cada rechazo
+         verifica 400, el mensaje de
+       4  * `contracts/imagenes.http.md` y que la carpeta de imágenes no
+         cambió.
+       5  */
+       6 import fs from 'node:fs';
+       7 import { afterAll, beforeEach, describe, expect, it, vi } from '
+     … +145 lines (~7 KB) (ctrl+o to expand)
+
+● Write(tests/seguridad/imagenes-permisos.test.ts)
+  ⎿  Wrote 134 lines to tests/seguridad/imagenes-permisos.test.ts
+       1 /**
+       2  * 042 · US3: solo un admin, y solo desde el propio sitio (CA-13
+          a CA-18). Test de
+       3  * conservación (research R6): orden real de los controles, tope
+          del cuerpo → CSRF →
+       4  * sesión → rol → validación del archivo. En ningún caso se guar
+         da nada.
+       5  */
+       6 import fs from 'node:fs';
+       7 import { afterAll, beforeEach, describe, expect, it, vi } from '
+     … +128 lines (~5 KB) (ctrl+o to expand)
+
+● Write(tests/seguridad/imagenes-servido.test.ts)
+  ⎿  Wrote 38 lines to tests/seguridad/imagenes-servido.test.ts
+       1 /**
+       2  * 042 · US6: lo que ya estaba en la carpeta de imágenes no se e
+         jecuta (CA-25). Test de
+       3  * conservación: fija cómo se sirve /uploads (FR-005).
+       4  */
+       5 import { randomUUID } from 'node:crypto';
+       6 import fs from 'node:fs';
+       7 import path from 'node:path';
+       8 import { afterAll, describe, expect, it, vi } from 'vitest';
+       9 
+     … +29 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Se me acabó el límite de uso, así que corto acá. Están los tests en rojo de la
+  fase 3 y del panel, y fallan por comportamiento. Los tests de conservación
+  están escritos, pero todavía no los probé rompiendo el código: para eso hay
+  que tocar src/. No toqué src/ ni hice ningún commit.
+
+  Rojo de la fase 3 y del panel (T008, T017). npm run typecheck pasa y npm test
+  da 9 fallas sobre 217 tests. Todas fallan por comportamiento, ninguna por
+  compilación:
+
+  ┌──────────────────────┬─────────────────────────┬────────────────────────┐
+  │         Test         │        Se espera        │       Llega hoy        │
+  ├──────────────────────┼─────────────────────────┼────────────────────────┤
+  │ CA-1, CA-2, CA-3     │ 200 en                  │                        │
+  │ (los dos casos),     │ /api/admin/imagenes     │ 404                    │
+  │ CA-4                 │                         │                        │
+  ├──────────────────────┼─────────────────────────┼────────────────────────┤
+  │ CA-19                │ 404 en la ruta vieja    │ 200                    │
+  ├──────────────────────┼─────────────────────────┼────────────────────────┤
+  │ CA-20, PNG de 1,5 MB │ 200                     │ 413 (hoy esa ruta      │
+  │  en la ruta nueva    │                         │ tiene el tope de 1 MB) │
+  ├──────────────────────┼─────────────────────────┼────────────────────────┤
+  │ CA-20, cuerpo de más │                         │                        │
+  │  de 1 MB en la ruta  │ 413                     │ 400                    │
+  │ vieja                │                         │                        │
+  ├──────────────────────┼─────────────────────────┼────────────────────────┤
+  │ CA-21                │ admin.js llama a        │ todavía llama a        │
+  │                      │ /admin/imagenes         │ subir-archivo          │
+  └──────────────────────┴─────────────────────────┴────────────────────────┘
+
+  En el test del panel solo falla CA-21: los otros 5 pasan.
+
+  Heredados en Docker. Hice docker compose restart app y comprobé que el
+  contenedor ve la misma copia de los tests que el host (md5 iguales). En
+  subidas-regresion.test.ts fallan 5 tests: los 4 que ahora apuntan a la ruta
+  nueva reciben 404 en vez de 200/400, y el CA-19 nuevo recibe 200 en vez de
+  404. seguridad.test.ts pasa igual, porque ese test acepta cualquier 4xx y un
+  404 entra.
+
+  Archivos que agregué o cambié:
+  - tests/helpers-png.ts (T003). Lo probé contra imagenPng: acepta y rechaza
+    cada caso como espera la spec, incluidos los bordes de 2 MB y de 4096 px.
+  - tests/helpers-imagenes.ts (T004), con un iniciarSesion extra para CA-16.
+  - Tests T005, T006 y T016.
+  - En los heredados (T007): los cambios de ruta y el caso CA-19.
+  - Evidencia: evidencia/imagenes/linea-base.txt (la línea de base estaba toda
+    en verde), rojo-ruta.txt y rojo-panel.txt.
+
+  Un cambio respecto del plan. En los tests usé vi.hoisted sin await, con
+  process.getBuiltinModule. La forma con await rompía tsc porque el tsconfig es
+  commonjs y no permite await fuera de una función.
+
+  Tests de conservación (T012, T014, T020), escritos pero sin la prueba de 
+  romper el código. Como la ruta nueva todavía no existe, hoy no pueden estar en
+  verde:
+  - imagenes-validacion falla entero, en general con 404. En CA-10 llega 413,
+    por el tope de 1 MB.
+  - imagenes-permisos pasa salvo la segunda parte de CA-16, que espera 400 y
+    recibe 404.
+  - imagenes-servido (CA-25) ya pasa.
+
+  Lo que falta:
+  1. Que me autorices a tocar src/ para T009 y T010, y después correr el verde
+     (T011).
+  2. Las pruebas de romper el código: T013, T015 y T021, revirtiendo cada cambio
+     y sin commitearlo.
+  3. T018 y T019, el cambio en el panel.
+  4. La fase 8. Para T022 hay que reconstruir la imagen de Docker, porque
+     package.json no está montado en el contenedor.
+  5. Los commits, cuando me los pidas.
+
+∷ Usage limit reached · set to continue automatically at 2:30pm
+
+✻ Brewed for 7m 8s · done 13:05
+
+∷ Usage limit has reset · enter to continue
+
+❯ Your claude.ai usage limit has reset. Continue the task you were working on   
+  when the limit was reached; do not repeat work that is already complete.      
+
+● Llegué hasta donde se puede sin tocar src/ ni hacer commits: los tests en rojo
+  de la fase 3 y del panel están escritos y fallan por comportamiento, como te
+  mostré. Todo lo que queda necesita que me autorices a cambiar src/ o a hacer
+  commits.
+
+  Para que me digas cuándo:
+  1. Los commits en rojo: el de la fase 3 (test: 042 subida en 
+     /api/admin/imagenes (rojo)) y el del panel (test: 042 el panel sube por 
+     /api/admin/imagenes (rojo)). Te recomiendo hacerlos antes de tocar src/,
+     para que en el historial el rojo quede antes que el verde. Los tests de
+     conservación quedarían para sus commits propios, después de probarlos
+     rompiendo el código.
+  2. Tocar src/: el cambio de ruta en admin.routes.ts y en app.ts (T009 y T010),
+     y después correr todo en verde, con los heredados en Docker (T011).
+  3. Probar los tests de conservación rompiendo el código (T013, T015 y T021).
+     Cada cambio se revierte antes del siguiente y nada de eso se commitea. Solo
+     tiene sentido una vez que exista la ruta nueva: hoy esos tests ni siquiera
+     pasan, porque reciben 404.
+  4. El panel (T018 y T019), y después la fase 8. Para T022 hay que reconstruir
+     la imagen de Docker, porque package.json no está montado en el contenedor.
+
+  ¿Hago los commits en rojo y sigo con src/?
+
+✻ Sautéed for 7s · done 14:47
+
+❯ Antes de commitear: 1) mostrame en una tabla qué tests fallan y por qué       
+  (tienen que fallar por comportamiento, por ejemplo 404 en la ruta nueva, no   
+  por imports ni tipos); 2) ¿qué test cubre el CA-20? Tiene que probar          
+  comportamiento del servidor, no el valor de una constante. Si está bien, hacé 
+  el commit "test: 042 subida por /api/admin/imagenes (rojo)" solo con tests/   
+  y evidencia/imagenes/linea-base.txt, con el trailer. Mostrame el git add      
+  antes.                                                                        
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Revisé las dos cosas que pediste: todas las fallas son de comportamiento y
+  CA-20 prueba al servidor. Ya preparé el git add, pero todavía no hice el
+  commit.
+
+  1) Qué tests fallan y por qué
+
+  npm run typecheck pasa. Ninguna falla viene de imports ni de tipos: todas son
+  una diferencia entre el código HTTP esperado y el recibido, o una línea de
+  admin.js que todavía no cambió.
+
+  Test: CA-1
+  Archivo: integration/imagenes-subida-http
+  Se espera: 200
+  Llega hoy: 404
+  Por qué: /api/admin/imagenes todavía no existe
+  ────────────────────────────────────────
+  Test: CA-2
+  Archivo: ídem
+  Se espera: 200
+  Llega hoy: 404
+  Por qué: ídem
+  ────────────────────────────────────────
+  Test: CA-3 (dos subidas)
+  Archivo: ídem
+  Se espera: 200
+  Llega hoy: 404
+  Por qué: ídem
+  ────────────────────────────────────────
+  Test: CA-3 (mismo UUID)
+  Archivo: ídem
+  Se espera: 200 en la 1.ª subida
+  Llega hoy: 404
+  Por qué: ídem
+  ────────────────────────────────────────
+  Test: CA-4
+  Archivo: ídem
+  Se espera: 200 en la subida
+  Llega hoy: 404
+  Por qué: ídem
+  ────────────────────────────────────────
+  Test: CA-19
+  Archivo: integration/imagenes-ruta-vieja
+  Se espera: 404 en /api/admin/subir-archivo
+  Llega hoy: 200
+  Por qué: la ruta vieja sigue viva
+  ────────────────────────────────────────
+  Test: CA-20 (PNG de 1,5 MB)
+  Archivo: ídem
+  Se espera: 200
+  Llega hoy: 413
+  Por qué: la ruta nueva no tiene el tope de 3 MB, le toca el de 1 MB
+  ────────────────────────────────────────
+  Test: CA-20 (más de 1 MB)
+  Archivo: ídem
+  Se espera: 413 en la ruta vieja
+  Llega hoy: 400
+  Por qué: el tope de 3 MB sigue en la ruta vieja, así que el cuerpo llega a
+    la validación
+  ────────────────────────────────────────
+  Test: CA-21
+  Archivo: unit/front/admin-subida
+  Se espera: postJSON('/admin/imagenes'
+  Llega hoy: postJSON('/admin/subir-archivo'
+  Por qué: el panel todavía no cambió
+  ────────────────────────────────────────
+  Test: 4 heredados de subida
+  Archivo: subidas-regresion.test.ts (Docker)
+  Se espera: 200/400
+  Llega hoy: 404
+  Por qué: ahora apuntan a la ruta nueva
+  ────────────────────────────────────────
+  Test: CA-19 heredado
+  Archivo: ídem (Docker)
+  Se espera: 404
+  Llega hoy: 200
+  Por qué: la ruta vieja sigue viva
+
+  2) Qué test cubre CA-20
+
+  Lo cubren dos tests en tests/integration/imagenes-ruta-vieja.test.ts, y los
+  dos hacen pedidos reales al servidor:
+  - Línea 46: sube un PNG válido de 1,5 MB (en base64 son unos 2 MB) a
+    /api/admin/imagenes y espera 200, con bytes igual al largo del PNG.
+  - Línea 54: manda un cuerpo de 1,1 MB a /api/admin/subir-archivo y a
+    /api/pedidos. Espera 413 con "La solicitud es demasiado grande." y que no
+    aparezca ningún archivo nuevo.
+
+  Al principio había escrito un tercer test que solo comparaba el valor de
+  RUTA_IMAGENES con un texto. No probaba nada del servidor, así que lo borré
+  antes de correr el rojo.
+
+  git add (preparado, sin commit)
+
+  A  evidencia/imagenes/linea-base.txt
+  A  tests/helpers-imagenes.ts
+  A  tests/helpers-png.ts
+  A  tests/integration/imagenes-ruta-vieja.test.ts
+  A  tests/integration/imagenes-subida-http.test.ts
+  M  tests/seguridad.test.ts
+  M  tests/subidas-regresion.test.ts
+  A  tests/unit/front/admin-subida.test.ts
+
+  Decisión para vos: dejé afuera
+  tests/seguridad/imagenes-{validacion,permisos,servido}.test.ts, aunque están
+  dentro de tests/. Según tasks.md, cada uno va en su propio commit test: 042 … 
+  (conservación), después de probarlo rompiendo el código. Si los meto acá, ese
+  commit en rojo incluye tests que hoy fallan solo porque la ruta nueva no
+  existe. ¿Los dejo afuera, como está, o los sumo?
+
+  Una diferencia menor: tasks.md dice "subida en /api/admin/imagenes" y vos
+  pediste "subida por". Voy a usar tu texto, salvo que me digas otra cosa.
+
+  Si me confirmás, hago:
+
+  git commit -m "test: 042 subida por /api/admin/imagenes (rojo)" -m 
+  "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+
+✻ Crunched for 29s · done 14:48
+
+❯ Dejalos afuera. Antes del commit respondeme en dos líneas: qué tests de este  
+  commit fallan y por qué, y qué test cubre el CA-20 (tiene que probar          
+  comportamiento del servidor, no el valor de una constante). Después hacé el   
+  commit.                                                                       
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● 1. Qué falla y por qué: fallan CA-1 a CA-4 (404 en la ruta nueva, que todavía
+     no existe), CA-19 (200 en la ruta vieja, que sigue viva), CA-21 (el panel
+     todavía llama a subir-archivo) y, en Docker, los 5 tests de subida de
+     subidas-regresion.test.ts (404 o 200 por los mismos motivos). Ninguno falla
+     por imports ni por tipos, y npm run typecheck pasa.
+  2. Qué cubre CA-20: los dos tests CA-20 de
+     tests/integration/imagenes-ruta-vieja.test.ts (líneas 46 y 54), que le
+     mandan pedidos al servidor. Esperan 200 para un PNG de 1,5 MB en
+     /api/admin/imagenes (hoy llega 413) y 413 para un cuerpo de 1,1 MB en
+     /api/admin/subir-archivo y /api/pedidos (en la ruta vieja hoy llega 400).
+     Ninguno compara una constante.
+
+  Hice el commit 8f5f999 test: 042 subida por /api/admin/imagenes (rojo), con el
+  trailer y solo con esos 8 archivos. Quedan sin commitear los tres tests de
+  conservación de tests/seguridad/ y evidencia/imagenes/rojo-{ruta,panel}.txt.
+
+  ¿Sigo con src/?
+
+✻ Sautéed for 9s · done 14:49
+
+❯ Sí, seguí con T009 y T010 en src/                                             
+
+● Update(src/routes/admin.routes.ts)
+  ⎿  Added 1 line, removed 1 line
+      140   * sirve por la ruta controlada en app.ts.
+      141   * -----------------------------------------------------------
+           ------------------
+      142   */
+      143 -router.post('/subir-archivo', (req, res, next) => {           
+      143 +router.post('/imagenes', (req, res, next) => {                
+      144    try {
+      145      const { nombre, contenidoBase64 } = req.body || {};
+      146 
+
+● Update(src/routes/admin.routes.ts)
+  ⎿  Added 3 lines, removed 1 line
+      127  });
+      128 
+      129  /**
+      130 - * POST /api/admin/subir-archivo                              
+      130 + * POST /api/admin/imagenes                                   
+      131   *
+      132 + * 042: antes era POST /api/admin/subir-archivo; esa ruta ya n
+          +o existe (404).                                               
+      133 + *                                                            
+      134   * -----------------------------------------------------------
+           ------------------
+      135   * Línea de base: carga de archivos sin restricciones (OWASP A
+           04:2021).
+      136   * -----------------------------------------------------------
+           ------------------
+
+● Update(src/app.ts)
+  ⎿  Added 1 line, removed 1 line
+      34    })
+      35  );
+      36 
+      37 -app.use('/api/admin/subir-archivo', express.json({ limit: '3mb'
+         - }));                                                          
+      37 +app.use('/api/admin/imagenes', express.json({ limit: '3mb' }));
+      38  app.use(express.json({ limit: '1mb' }));
+      39  app.use(express.urlencoded({ extended: true }));
+      40 
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+● Hice T009 y T010 en src/, y la fase 3 quedó en verde. El único test que sigue
+  fallando es CA-21, del panel, que es lo esperado. No hice commit.
+
+  Cambios (3 líneas y una nota en el comentario):
+  - src/routes/admin.routes.ts:145: router.post('/subir-archivo' pasó a
+    router.post('/imagenes'. En el comentario de arriba agregué que la ruta
+    vieja ya no existe. El cuerpo del handler no lo toqué.
+  - src/app.ts:37: el express.json({ limit: '3mb' }) ahora aplica a
+    '/api/admin/imagenes'.
+
+  Resultados:
+  - npm run typecheck pasa.
+  - Vitest completo, incluidos los tests de conservación sin commitear: pasan
+    272 de 273. Solo falla CA-21, porque el panel todavía llama a subir-archivo
+    (eso es T018). Ahora pasan:
+    - CA-1 a CA-4, CA-19 y los dos tests de CA-20.
+    - El caso de CA-3 con el UUID fijo, lo que confirma que el reemplazo de
+      randomUUID en el test funciona.
+    - Los tests de conservación que antes recibían 404 (validación y la segunda
+      parte de CA-16).
+  - En Docker hice docker compose restart app y comprobé que el contenedor ve
+    los mismos archivos de src/ y tests/ que el host. subidas-regresion.test.ts
+    pasa 6 de 6 y npm run test:seguridad pasa 56 + 30, sin fallas.
+  - npm run check:security: VAL-04 y VAL-05 siguen en ✔ y el total es 44/44.
+
+  Guardé la salida en evidencia/imagenes/verde-ruta.txt, con una nota de que
+  CA-21 queda en rojo a propósito.
+
+  T011 pide el commit feat: 042 subida en /api/admin/imagenes (verde), pero sin
+  pedido tuyo no lo hago. Para que npm test dé todo en verde hace falta T018 (el
+  panel). Los tests de conservación (T013, T015, T021) ahora sí se pueden
+  probar rompiendo el código. ¿Hago el commit verde o sigo con alguna de esas
+  tareas?
+
+✻ Cogitated for 1m 32s · done 14:53
+
+❯ Hacé primero T018 y T019 (la URL nueva en admin.js) y mostrame la edición.    
+  Después corré npm test y, si todo da verde incluido CA-21, hacé un solo       
+  commit "feat: 042 subida por /api/admin/imagenes (verde)" con src/app.ts,     
+  src/routes/admin.routes.ts, src/public/js/admin.js y evidencia/imagenes/, con 
+  el trailer y los totales en el cuerpo. Mostrame el git add antes. Los tests   
+  de conservación (T013, T015, T021) van después.                               
+
+● Update(src/public/js/admin.js)
+  ⎿  Added 1 line, removed 1 line
+      349 
+      350      lector.onload = function () {
+      351        var base64 = String(lector.result).split(',')[1] || '';
+      352 -      postJSON('/admin/subir-archivo', {                      
+      352 +      postJSON('/admin/imagenes', {                           
+      353          nombre: archivo.name,
+      354          contenidoBase64: base64,
+      355        }).then(function (resp) {
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● El comentario que agregué en T009 menciona subir-archivo en src/, y T025 exige
+  que solo aparezca en tests. Lo saco antes del commit:
+● Update(src/routes/admin.routes.ts)
+  ⎿  Removed 2 lines
+      129  /**
+      130   * POST /api/admin/imagenes
+      131   *
+      132 - * 042: antes era POST /api/admin/subir-archivo; esa ruta ya n
+          -o existe (404).                                               
+      133 - *                                                            
+      132   * -----------------------------------------------------------
+           ------------------
+      133   * Línea de base: carga de archivos sin restricciones (OWASP A
+           04:2021).
+      134   * -----------------------------------------------------------
+           ------------------
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Todo en verde, incluido CA-21. Este es el git add:
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Hice T018 y todo dio verde, incluido CA-21, así que hice el commit 7e21184 
+  feat: 042 subida por /api/admin/imagenes (verde). De T019 queda pendiente la
+  prueba a mano en el panel con capturas, que no pude hacer.
+
+  Edición en admin.js (T018):
+  -      postJSON('/admin/subir-archivo', {
+  +      postJSON('/admin/imagenes', {
+
+  Un cambio en src/routes/admin.routes.ts: antes del commit saqué una nota que
+  yo mismo había agregado en el comentario de T009 y que mencionaba
+  subir-archivo. T025 exige que esa ruta solo aparezca en tests. Ahora grep -rn 
+  "subir-archivo" src no encuentra nada.
+
+  git add:
+  A  evidencia/imagenes/rojo-panel.txt
+  A  evidencia/imagenes/rojo-ruta.txt
+  A  evidencia/imagenes/verde-ruta.txt
+  M  src/app.ts
+  M  src/public/js/admin.js
+  M  src/routes/admin.routes.ts
+
+  Totales del cuerpo del commit:
+  - npm run typecheck: pasa.
+  - npm test: 217 de 217 en 18 archivos, incluidos los 6 tests del panel (CA-21
+    a CA-24).
+  - En Docker, después de docker compose restart app: subidas-regresion.test.ts
+    pasa 6 de 6, y npm run test:seguridad pasa 56 de 56 en Vitest y 30 de 30 en
+    node:test.
+  - npm run check:security: 44 de 44, con VAL-04 y VAL-05 en ✔.
+
+  El 56 de test:seguridad incluye los tres tests de conservación, que corren
+  desde la carpeta de trabajo aunque todavía no están commiteados; en
+  verde-ruta.txt lo aclaro.
+
+  De T019 queda pendiente hacer a mano los pasos 1 a 5 de quickstart.md "A mano,
+  en el panel" y guardar las capturas en evidencia/imagenes/capturas/. Desde
+  acá no puedo usar el navegador; si me pasás las capturas, las sumo a la
+  evidencia.
+
+  Lo que sigue son los tests de conservación: T013 (validación), T015 (permisos)
+  y T021 (servido de /uploads). Para cada uno rompo src/ a propósito, lo veo
+  fallar, revierto con git checkout y anoto el resultado en
+  evidencia/imagenes/conservacion.md. ¿Empiezo por T013?
+
+✻ Churned for 1m 29s · done 14:56
+
+❯ Seguí con T013, T015 y T021: para cada archivo de                             
+  tests/seguridad/imagenes-*.test.ts, rompé a propósito la protección que cubre 
+  (por ejemplo, sacar el requiereRol, el límite de 2 MB o la validación PNG),   
+  mostrame que el test falla, revertí el cambio con git checkout del archivo de 
+  src/ y mostrame que git diff src/ queda vacío. Anotá cada prueba en           
+  evidencia/imagenes/conservacion.md. Recién después hacé un commit por         
+  archivo, "test: 042 … (conservación)", solo con ese test, con el trailer.     
+  Mostrame el git add de cada uno.                                              
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Primero confirmo que los tres archivos están en verde con src/ intacto:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● T013 · mutación 1: imagenPng sin pngValido
+
+● Update(src/validacion-archivo.ts)
+  ⎿  Added 1 line, removed 1 line
+      76      return null;
+      77    }
+      78    const datos = Buffer.from(contenido, 'base64');
+      79 -  return datos.length <= MAX_BYTES && pngValido(datos) ? datos 
+         -: null;                                                        
+      79 +  return datos.length <= MAX_BYTES ? datos : null;             
+      80  }
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● T013 · mutación 2: imagenPng sin el tope de 2 MB decodificado
+
+● Update(src/validacion-archivo.ts)
+  ⎿  Added 1 line, removed 1 line
+      76      return null;
+      77    }
+      78    const datos = Buffer.from(contenido, 'base64');
+      79 -  return datos.length <= MAX_BYTES && pngValido(datos) ? datos 
+         -: null;                                                        
+      79 +  return pngValido(datos) ? datos : null;                      
+      80  }
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● T015 · mutación 3: sin requiereRol(...ROLES_ADMIN)
+
+● Update(src/routes/admin.routes.ts)
+  ⎿  Added 1 line, removed 1 line
+      71  });
+      72 
+      73  // A partir de acá, sólo administradores.
+      74 -router.use(requiereRol(...ROLES_ADMIN));                       
+      74 +// router.use(requiereRol(...ROLES_ADMIN));                    
+      75 
+      76  router.param('id', (req, res, next, id) => {
+      77    if (!idValido(id)) return res.status(400).json({ error: 'ID i
+          nválido.' });
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● T015 · mutación 4: sin app.use('/api', protegerCsrf)
+
+● Update(src/app.ts)
+  ⎿  Added 2 lines, removed 1 line
+      60  app.use('/graphql', crearManejadorGraphQL());
+      61 
+      62  app.get('/api/csrf-token', obtenerToken);
+      63 -app.use('/api', protegerCsrf);                                 
+      63 +// app.use('/api', protegerCsrf);                              
+      64 +void protegerCsrf;                                             
+      65 
+      66  app.use('/api/productos', productosRoutes);
+      67  app.use('/api/pedidos', pedidosRoutes);
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● T021 · mutación 5: sin Content-Disposition en setHeaders
+
+● Update(src/app.ts)
+  ⎿  Added 1 line, removed 1 line
+      44      res.setHeader('X-Content-Type-Options', 'nosniff');
+      45      res.setHeader('Content-Security-Policy', 'sandbox');
+      46      if (path.extname(archivo).toLowerCase() !== '.png') {
+      47 -      res.setHeader('Content-Disposition', 'attachment');      
+      47 +      // res.setHeader('Content-Disposition', 'attachment');   
+      48      }
+      49    },
+      50  }));
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Las cinco mutaciones fallaron y revertí cada una. Escribo
+  evidencia/imagenes/conservacion.md:
+
+● Write(evidencia/imagenes/conservacion.md)
+  ⎿  Wrote 30 lines to evidencia/imagenes/conservacion.md
+       1 # 042 · Tests de conservación: pruebas de mutación
+       2 
+       3 Los tests de US2, US3 y US6 fijan protecciones que ya existían,
+         así que nacen en verde y no
+       4 tienen commit en rojo (research R6). Para mostrar que detectan u
+         na regresión, se rompió a
+       5 propósito cada protección, se corrió el test, se revirtió con `g
+         it checkout -- <archivo>` y
+       6 se comprobó que `git diff src/` quedaba vacío. Ningún cambio rot
+         o se commiteó.
+     … +24 lines (ctrl+o to expand)
+
+● Update(evidencia/imagenes/conservacion.md)
+  ⎿  Added 3 lines, removed 3 lines
+      17  | 4 | T015 | ídem | `src/app.ts`: se comenta `app.use('/api', p
+          rotegerCsrf)` | 4 fallan, 2 pasan | CA-15 (`sin token`: 200 en
+          vez de 403), CA-16 (200 en vez de 403), CA-17 (200 en vez de 40
+          3), CA-18 (`admin sin token`: 400 en vez de 403) |
+      18  | 5 | T021 | `tests/seguridad/imagenes-servido.test.ts` | `src/
+          app.ts`: se comenta `res.setHeader('Content-Disposition', 'atta
+          chment')` en `setHeaders` | 1 falla | CA-25 (`content-dispositi
+          on`: `undefined` en vez de `attachment`) |
+      19 
+      20 -CA-13 no lo rompe ninguna de estas mutaciones: lo fija `router.
+         -use(requiereSesion)`, el                                       
+      21 -mismo control que ya prueban los tests de la 040. Las mutacione
+         -s 3 y 4 cubren lo que pide                                     
+      22 -T015.                                                          
+      20 +CA-13 (sin sesión → 401) no tiene mutación propia: T015 no la p
+         +ide. Sacar solo                                                
+      21 +`router.use(requiereSesion)` tampoco lo rompería, porque `requi
+         +ereRol` también responde 401                                   
+      22 +cuando no hay usuario.                                         
+      23 
+      24  Después de cada mutación:
+      25 
+
+  Ran 4 shell commands (ctrl+o to expand)
+
+● Rompí a propósito las cinco protecciones y en cada caso falló el test que la
+  cubre. Revertí cada cambio con git checkout y después git diff src/ quedó
+  vacío. Con src/ intacto, los tres archivos pasan 15 de 15, antes y después de
+  las pruebas.
+
+  #: 1
+  Test: validación (T013)
+  Qué rompí (temporal): imagenPng sin pngValido
+  Qué falló: CA-9, CA-11 y CA-12: 200 en vez de 400
+  ────────────────────────────────────────
+  #: 2
+  Test: validación (T013)
+  Qué rompí (temporal): sin el tope de 2 MB (datos.length <= MAX_BYTES)
+  Qué falló: CA-10: el PNG de 2 MB + 1 byte da 200 en vez de 400
+  ────────────────────────────────────────
+  #: 3
+  Test: permisos (T015)
+  Qué rompí (temporal): sin router.use(requiereRol(...ROLES_ADMIN))
+  Qué falló: CA-14 (200 en vez de 403) y CA-18 (400 en vez de 403)
+  ────────────────────────────────────────
+  #: 4
+  Test: permisos (T015)
+  Qué rompí (temporal): sin app.use('/api', protegerCsrf)
+  Qué falló: CA-15, CA-16 y CA-17 (200 en vez de 403) y CA-18 (400 en vez de
+    403)
+  ────────────────────────────────────────
+  #: 5
+  Test: servido (T021)
+  Qué rompí (temporal): sin Content-Disposition: attachment
+  Qué falló: CA-25: la cabecera no llega
+
+  CA-13 (sin sesión → 401) no tiene una prueba propia, y T015 no la pide. Sacar
+  solo requiereSesion tampoco lo rompería, porque requiereRol también responde
+  401 cuando no hay usuario. Lo anoté así en evidencia/imagenes/conservacion.md,
+  junto con las cinco pruebas.
+
+  Hice un commit por archivo, cada uno con su test y el trailer. Antes de cada
+  uno, git status --short mostró solo ese test agregado:
+
+  ┌───────────────────────────┬─────────────────────────────────────────────┐
+  │          Commit           │                   git add                   │
+  ├───────────────────────────┼─────────────────────────────────────────────┤
+  │ f536a9e test: 042         │ A                                           │
+  │ validación de imágenes    │ tests/seguridad/imagenes-validacion.test.ts │
+  │ (conservación)            │                                             │
+  ├───────────────────────────┼─────────────────────────────────────────────┤
+  │ 1f977a3 test: 042         │ A                                           │
+  │ permisos de la subida     │ tests/seguridad/imagenes-permisos.test.ts   │
+  │ (conservación)            │                                             │
+  ├───────────────────────────┼─────────────────────────────────────────────┤
+  │ 3d561e6 test: 042 servido │                                             │
+  │  de /uploads              │ A  tests/seguridad/imagenes-servido.test.ts │
+  │ (conservación)            │                                             │
+  └───────────────────────────┴─────────────────────────────────────────────┘
+
+  Decisión para vos: evidencia/imagenes/conservacion.md quedó sin commitear,
+  porque pediste que cada commit lleve solo su test, y tasks.md quería la
+  anotación en esos mismos commits. ¿Lo sumo con git commit --amend al último, o
+  va en uno aparte, por ejemplo docs: 042 mutaciones de conservación?
+
+  Pendiente:
+  - De T019, la prueba a mano en el panel con capturas.
+  - La fase 8 (T022 a T026). Para T022 hay que reconstruir la imagen de Docker,
+    porque package.json no está montado en el contenedor.
+
+✻ Worked for 1m 30s · done 15:01
+
+❯ Hacé un commit aparte "docs: 042 mutaciones de conservación" con              
+  evidencia/imagenes/conservacion.md y tasks.md (marcá T013, T015 y T021), con  
+  el trailer. Mostrame el git add antes.                                        
+  Searched for 1 pattern, read 1 file (ctrl+o to expand)
+
+● Update(specs/042-imagenes/tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      160      entrelazado, bytes después de `IEND` y bloque `tEXt`. Los
+           bordes 4096×1 y 1×4096 se
+      161      aceptan.
+      162    - **CA-12**: ningún `error` contiene el nombre ni el conteni
+           do enviados.
+      163 -- [ ] T013 [US2] Comprobar que el test detecta una regresión. 
+          -Cambiar temporalmente                                         
+      163 +- [x] T013 [US2] Comprobar que el test detecta una regresión. 
+          +Cambiar temporalmente                                         
+      164    `imagenPng` en `src/validacion-archivo.ts` para que devuelva
+            los datos sin llamar a
+      165    `pngValido`, correr el archivo y ver fallar CA-9 y CA-11. Re
+           vertir con
+      166    `git checkout -- src/validacion-archivo.ts` y anotar el resu
+           ltado en
+
+● Update(specs/042-imagenes/tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      190      400.
+      191 
+      192    En todos los casos, sin archivos nuevos.
+      193 -- [ ] T015 [US3] Comprobar que el test detecta una regresión, 
+          -revirtiendo cada cambio antes                                 
+      193 +- [x] T015 [US3] Comprobar que el test detecta una regresión, 
+          +revirtiendo cada cambio antes                                 
+      194    del siguiente:
+      195    - sacar `router.use(requiereRol(...ROLES_ADMIN))` de `src/ro
+           utes/admin.routes.ts` → falla
+      196      CA-14;
+
+● Update(specs/042-imagenes/tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      239    `<uuid>.html` en la carpeta temporal y pedir `GET /uploads/<
+           uuid>.html` sin sesión. Debe
+      240    responder 200 con `Content-Disposition: attachment`, `Conten
+           t-Security-Policy: sandbox` y
+      241    `X-Content-Type-Options: nosniff`.
+      242 -- [ ] T021 [US6] Comprobar que el test detecta una regresión. 
+          -Sacar temporalmente el                                        
+      242 +- [x] T021 [US6] Comprobar que el test detecta una regresión. 
+          +Sacar temporalmente el                                        
+      243    `Content-Disposition` de `setHeaders` en `src/app.ts` → CA-2
+           5 falla. Revertir, anotar en
+      244    `evidencia/imagenes/conservacion.md` y hacer el commit
+      245    `test: 042 servido de /uploads (conservación)`.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Hice el commit 3f051ec docs: 042 mutaciones de conservación, con el trailer.
+  Quedó todo commiteado.
+
+  git add:
+  A  evidencia/imagenes/conservacion.md
+  M  specs/042-imagenes/tasks.md
+
+  En tasks.md solo cambié las tres casillas, a mano: - [ ] pasó a - [x] en T013,
+  T015 y T021. El resto del texto y los números de CA quedaron igual.
+
+  No marqué las otras tareas ya hechas (T001 a T012, T014, T016 a T018 y T020)
+  porque pediste solo esas tres. T026 pide marcarlas todas antes del PR.
+
+  Pendiente:
+  - De T019, la prueba a mano en el panel con capturas.
+  - La fase 8 (T022 a T026). Para T022 hay que reconstruir la imagen de Docker,
+    porque package.json no está montado en el contenedor.
+
+✻ Baked for 21s · done 15:02
