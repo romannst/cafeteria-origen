@@ -83,6 +83,20 @@ docker compose down            # bajar los contenedores
 docker compose down -v         # bajar TODO y borrar la base (volumen)
 ```
 
+### Modo `development` (el de Compose) y modo `production`
+
+`docker-compose.yml` levanta la app con `NODE_ENV: development`. Es a propósito: así el proyecto arranca sin configurar nada y genera las claves de prueba (ver "2. Usuarios de prueba"). En ese modo quedan habilitados el explorador y la introspección (falla 25) y las sugerencias del esquema, del tipo "Did you mean …?" (falla 31), porque ayudan a desarrollar.
+
+En `production` se desactivan la introspección, el explorador y las sugerencias. `npm run test:seguridad` prueba los dos modos, así que no hace falta cambiar Compose para verificarlo.
+
+Para levantarlo en `production` a mano:
+
+1. En `docker-compose.yml`, cambiar `NODE_ENV: development` por `NODE_ENV: production`.
+2. En el mismo bloque `environment`, definir `CLAVE_INICIAL_ADMIN`, `CLAVE_INICIAL_VALENTINA`, `CLAVE_INICIAL_BARISTA`, `CLAVE_INICIAL_MOZO` y `CLAVE_INICIAL_CLIENTE`, porque en producción las claves no se generan y, sin ellas, las cuentas no se crean. Tienen que cumplir la política de contraseñas.
+3. Recrear la base: `docker compose down -v` y `docker compose up -d --build`.
+
+Esas claves no se suben al repositorio.
+
 ### Bases creadas antes de un script nuevo
 
 Los scripts de `docker/initdb/` corren solo cuando el volumen de la base es
