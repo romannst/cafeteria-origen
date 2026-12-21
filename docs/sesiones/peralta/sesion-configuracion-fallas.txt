@@ -1,0 +1,193 @@
+TP4
+Reparto_TP
+_Final
+TP_final_Gra
+phQL
+
+Necesito hacer la parte de integrante 1 que está especificado en Reparto_TP_Final en este proyecto que te dejé en el archivo .zip. Solo necesito los archivos necesarios para hacer todo lo que le corresponde al integrante 1 con una explicación detallada paso a paso de como aplicar los cambios. Además es necesario mantener la metodología tdd para el desarrollo junto con todas las especificaciones dictadas en TP_final_GraphQL
+
+Voy a leer el reparto y el enunciado, y a descomprimir el proyecto para ver qué le toca al integrante 1.
+
+Ya leí el reparto, el enunciado y el código del TP4. Me falta ver cómo el checklist check:security depende de las rutas REST. Después armo el rojo→verde de la Persona 1 (Apollo, SDL, contexto, login/logout/yo y fallas 25–27) y lo pruebo.
+
+Voy bien: ya tengo el proyecto instalado con Apollo 4, GraphQL 16, Zod, Vitest y Codegen, y escribí el SDL. Ahora armo el contexto, los errores, las reglas de profundidad y alias, y el resolver de sesión. Después reconstruyo el historial spec→rojo→verde en un repo de prueba para verificar cada paso antes de entregarte los archivos.
+
+Avance: el código de la plataforma compila (Apollo montado en /graphql, contexto, errores, reglas de profundidad/alias, límite de login por intento). Ahora lo pruebo contra Apollo real para calibrar los criterios de aceptación (códigos HTTP, cookie, CSRF), y después armo specs y tests en el orden spec → rojo → verde.
+
+Sigo: ya migré el panel (login/logout/yo) a GraphQL y estoy actualizando el checklist check:security para que reconozca los controles nuevos (CSRF de Apollo, introspección, profundidad, alias, límite por intento). Falta migrar los helpers de tests heredados, escribir tests y specs, y verificar todo contra una base Postgres local.
+
+Continúa desde donde lo dejaste
+
+Retomo: el proyecto sigue intacto. Estoy adaptando los tests heredados que usaban /api/auth/* (auth, csrf, permisos, subidas, seguridad, sesiones) para que hablen con /graphql. Después: tests nuevos de Vitest, Postgres local para correr todo, y por último specs, guía y los pasos rojo→verde.
+
+Ya tengo un Postgres local levantado con el esquema del proyecto. Voy a correr la suite heredada (auth, sesiones, CSRF, permisos, subidas, seguridad) ya migrada a /graphql, para confirmar que no rompí nada antes de escribir los tests nuevos.
+
+Todo está en verde en mi copia: 103 tests de Vitest, 18 de seguridad (+29 heredados migrados), typecheck limpio y el checklist con los controles nuevos. Ahora armo el entregable por ciclos (spec → rojo → verde) y verifico cada paso, que es lo que más lleva. Después escribo las specs y la guía.
+
+Continúa desde donde lo dejaste
+
+Armé el paquete del Integrante 1 en un zip y una guía LEEME.md en español con el paso a paso. Verifiqué las 13 etapas en orden sobre una copia limpia del TP4, no el historial git real.
+
+Qué incluye
+
+Plataforma: Apollo 4 sobre /graphql, esquema SDL como única fuente, codegen, contrato de contexto y formato de errores.
+Sesión: login, logout y yo migrados a GraphQL, con admin.js adaptado y el router REST de auth eliminado.
+Fallas: 25 (introspección en producción), 26 (alias y rate limit de login) y 27 (profundidad máxima 6).
+Documentación y controles: AGENTS.md, spec/plan/tasks de cada ciclo y los controles GQL-01 a GQL-07 en check:security.
+Tests: los legacy que correspondían quedaron migrados.
+
+Cómo está organizado
+
+paso-0-andamiaje trae dependencias, configuración y esqueletos de módulos.
+Cada uno de los 5 ciclos tiene 1-spec, 2-rojo y 3-verde, que se copian sobre la raíz del proyecto.
+arbol-final/ tiene el resultado completo, por si preferís copiar todo de una vez.
+
+Verificación
+
+tsc quedó limpio en todas las etapas.
+Cada rojo falla por comportamiento (23, 21, 3, 19 y 8 tests fallan) y cada verde pasa (40, 72, 78, 106 y 121 tests).
+Con Postgres local, la suite legacy completa pasó sobre el árbol final, no etapa por etapa.
+check:security da 42/44. Los dos que fallan (SQLI-03/04) ya fallaban en el proyecto original, porque el zip no trae docker-compose.yml.
+
+Antes de commitear
+
+Corré npm install para actualizar package-lock.json.
+Corré npm run codegen.
+La firma de window.consultar es provisoria; conviene acordarla con el Integrante 2.
+La numeración de specs 001–005 puede chocar con la de tus compañeros.
+
+La guía también cubre los costos de seguridad y cómo observar cada falla para el informe.
+
+Archivos: entrega-integrante-1.zip y LEEME.md.
+
+Entrega integrante 1
+ZIP
+LEEME
+Documento
+·MD
+
+Este es el archivo tsconfig.json 
+
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "lib": ["ES2022"],
+    "types": ["node"],
+    "strict": true,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": ["src/**/*.ts", "tests/**/*.ts", "scripts/**/*.ts"],
+  "exclude": ["node_modules", "src/public"]
+}
+
+Debo cambiar algo?
+
+No, no hace falta cambiar nada. Es idéntico al tsconfig.json del zip del TP4, y con ese mismo archivo tsc --noEmit quedó limpio en todas las etapas y en el árbol final.
+
+include: cubre src/graphql/**, tests/** (incluidos unit, resolvers, integration y seguridad) y scripts/, así que todo lo nuevo se chequea.
+vitest.config.mts y codegen.ts: quedan fuera del include en la raíz. Es intencional: los ejecutan Vitest y graphql-codegen con sus propios cargadores, así que no necesitan pasar por tsc.
+module: commonjs: hace que Apollo, graphql y los imports de .ts funcionen sin extensión. Por eso el vitest.config.mts tiene el alias de graphql hacia su versión CJS, para evitar que el paquete se cargue dos veces.
+
+Una advertencia menor: si alguien del equipo cambia module a nodenext o esnext, hay que revisar ese alias y los imports.
+
+…es, npm run test:legacy. Ciclo 3 — Falla 25: introspección / explorador en producción (spec 003) Spec → 2-rojo (3 tests fallan: con NODE_ENV=production la introspección sigue activa) → 3-verde (servidor.ts final: introspection: !produccion + landing page deshabilitada). Ciclo 4 — Falla 26: fuer…
+LEEME
+
+Estos tests no fallan
+
+Volví a correr el rojo del ciclo 3 sobre una copia limpia y me fallan 3 tests, pero uno de los 4 que mencionaba en la guía pasa. Mi descripción en LEEME.md era inexacta y ya la corregí.
+
+Qué pasa en el rojo (falla-25-introspeccion.test.ts): 3 fallan y 3 pasan.
+
+Fallan las dos consultas de introspección y el explorador. El servidor.ts del ciclo 1 ignora la opción produccion.
+Pasan las operaciones normales, el modo desarrollo y el test de NODE_ENV=production sin opciones. Apollo 4 ya desactiva la introspección por defecto en producción, así que ese test no puede ser rojo. Sí falta el explorador explícito, y ese lo cubre el test de landing page.
+
+Cuál test falla en tu caso, no lo puedo saber desde acá. Si no te falla ninguno, se me ocurren tres causas:
+
+servidor.ts ya es la versión final. Se da si copiaste arbol-final o el 3-verde del ciclo 3 antes del rojo. Revisalo con grep -n introspection src/graphql/servidor.ts: en el rojo tiene que dar vacío.
+NODE_ENV=production exportado en la terminal. En ese caso solo fallan 2 tests.
+Se corrió otro archivo de test. Corré npx vitest run tests/seguridad/falla-25-introspeccion.test.ts directamente.
+
+Corregí esa sección de la guía con lo que deberías ver y esos tres chequeos. Volví a armar el zip, así que podés usar el nuevo LEEME.md que te mando o descargar de nuevo entrega-integrante-1.zip. Si ninguna de las tres causas aplica, pegame la salida de vitest y el grep de arriba y lo reviso.
+
+LEEME
+Documento
+·MD
+
+Cómo se podría armar el informe?
+
+El TP no pide un "informe" único. Lo que pide para tu parte son tres entregables, y conviene armarlos así.
+
+1. SEGURIDAD-GRAPHQL.md (una reflexión por falla)
+
+Cada falla (25, 26 y 27 en tu caso) puede seguir esta estructura corta:
+
+Qué es y cómo se explota. Mostrá la consulta o el curl real, antes del arreglo.
+Qué hicimos. Una frase con el archivo y la regla. Por ejemplo, para la 25 va introspection: !produccion en servidor.ts más la landing page deshabilitada. Para la 26, límite de 5 alias y un límite de intentos de login por IP y por cuenta. Para la 27, profundidad máxima 6.
+Cómo lo probamos. Nombrá el test (falla-25-introspeccion.test.ts, etc.) y el control GQL-0X de check:security.
+Qué costo o límite tiene. Esta es la parte reflexiva y la que más suma. Ideas que ya salieron:
+Falla 25: ocultar el esquema no reemplaza la autorización.
+Falla 26: el bloqueo por cuenta permite que alguien deje sin acceso a otro usuario durante 15 minutos. Los contadores viven en memoria, así que se pierden al reiniciar y no escalan a varias instancias.
+Falla 27: la profundidad sola no frena consultas caras y anchas. Eso lo cubre el costo (Integrante 4).
+2. USO-DE-IA.md (mínimo 5 entradas en el grupo, 2 sobre fallas 25 a 32)
+
+Cada entrada lleva: qué pediste, qué devolvió el agente, qué estaba mal, cómo se detectó y cómo se corrigió. Los errores reales de este trabajo son buenos candidatos:
+
+Apollo pisaba el código de error de las reglas de validación con GRAPHQL_VALIDATION_FAILED. Lo detecté con un test del formateo de errores y lo corregí leyendo originalError.
+Los tests de la falla 26 asumían que todos los logins por alias se ejecutaban. Como login: Usuario! es no nulo, el primer fallo anula la operación. Se reescribieron como invariante: nunca se verifican más de 5 contraseñas por cuenta.
+Dos copias del paquete graphql en Vitest hacían que instanceof GraphQLError diera falso. Se arregló con un alias.
+Una edición que convirtió CRLF en LF, y otra que insertó un bloque en el lugar equivocado de check-security.ts.
+
+Estas entradas solo valen si las escribís con lo que de verdad pasó en tu sesión. No inventes entradas que no vivieron. Los logs de docs/sesiones/ (exportados con /export) sirven de evidencia.
+
+3. Aportes al README del grupo
+Cómo correr cada nivel de tests: npm test, npm run test:seguridad, npm run test:legacy y npm run check:security.
+Tu parte del esquema final y un ejemplo de login, logout y yo.
+El contrato de contexto y los códigos de error.
+Evidencia de TDD para la rúbrica
+
+Son 30 puntos por "spec → rojo → verde" con tests que nombran sus criterios. Para eso ayuda que los commits sigan el orden de los ciclos (docs(spec), test(rojo), feat(verde)), con una rama por funcionalidad y un PR revisado por otro integrante. El video de 3 a 5 minutos puede mostrar el ciclo 3 o el 4: la spec, el rojo, el verde y el error del agente que corregiste.
+
+¿Querés que te deje armado un borrador de SEGURIDAD-GRAPHQL.md con las fallas 25 a 27 y las capturas de los comandos de la sección 4 de la guía?
+
+Podrías armar el informe?
+
+Resolución de módulos desde el scratchpad; lo ejecuto desde una copia dentro del proyecto de trabajo.
+
+Armé dos borradores en informe/: SEGURIDAD-GRAPHQL.md y USO-DE-IA.md. El zip incluye ahora la carpeta informe/.
+
+SEGURIDAD-GRAPHQL.md cubre las fallas 25, 26 y 27, con qué es cada una, cómo se explota, qué se hizo, qué test la prueba y qué costo o límite tiene. Las salidas HTTP de cada falla las ejecuté yo sobre el código final:
+
+Falla 25: en desarrollo responde 200 con el esquema; en producción responde 400 "La introspección del esquema no está habilitada."
+Falla 26: con 6 alias responde 400 "La operación usa 6 alias y el máximo es 5."
+Falla 27: con 7 niveles responde 400 "La consulta tiene 7 niveles de profundidad y el máximo es 6."
+
+Las capturas del límite de intentos de login por cuenta no las pude incluir. Ese comportamiento lo cubren los tests, pero no lo ejecuté contra Postgres para el informe. Si querés esa evidencia, corré 6 logins fallidos seguidos con el servidor levantado.
+
+USO-DE-IA.md tiene 6 entradas basadas en errores que ocurrieron en esta sesión:
+
+Apollo pisaba el código de error de las reglas de validación.
+Los tests de la falla 26 asumían que todos los alias se ejecutaban.
+Dos copias del paquete graphql en Vitest.
+Una edición que rompió los finales de línea CRLF.
+Un control de seguridad insertado en el lugar equivocado.
+Los SQLI-03/04 que ya fallaban en el proyecto original.
+
+Tres cosas para revisar antes de entregar:
+
+Entradas de la bitácora: están marcadas como borrador. Ajustalas a lo que viviste vos y exportá el log de la sesión con /export a docs/sesiones/.
+Profundidad 6: en SEGURIDAD-GRAPHQL.md dije que el camino más profundo del esquema de referencia usa 4 niveles de datos. Es una estimación mía, no la medí; revisala antes de entregar.
+Informe del grupo: las fallas 28 a 32 las documentan tus compañeros. Conviene unificar los archivos en uno solo en el repo.
+SEGURIDAD GRAPHQL
+Documento
+·MD
+USO DE IA
+Documento
+·MD
+
+(Este contenido es copiado directamente del chat de claude.ia/chat)
