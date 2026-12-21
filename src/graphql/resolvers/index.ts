@@ -1,4 +1,5 @@
 import type { Resolvers } from '../generated/tipos';
+import * as pedidosService from '../../services/pedidos.service';
 import { Mutation } from './Mutation';
 import { Producto } from './Producto';
 import { Query } from './Query';
@@ -20,3 +21,4 @@ export const resolvers: Resolvers = {
   Mesa,
   ItemPedido,
 };
+
