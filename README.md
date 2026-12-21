@@ -197,6 +197,7 @@ cafeteria-origen/
 │   ├── routes/                 # endpoints REST
 │   └── public/                 # el sitio web (HTML + CSS + JS)
 ├── tests/                      # tests funcionales (npm test)
+│   ├── productos.test.ts
 │   ├── pedidos.test.ts
 │   ├── auth.test.ts
 │   ├── reportes.test.ts
@@ -212,13 +213,52 @@ cafeteria-origen/
 
 | Método | Ruta | Descripción |
 |---|---|---|
+| GET | `/api/productos?tipo=&variedad=&q=` | Catálogo con filtros |
+| GET | `/api/productos/variedades` | Orígenes disponibles |
+| GET | `/api/productos/:id` | Un producto |
 | POST | `/api/pedidos` | Crear pedido (devuelve el total) |
 | GET | `/api/pedidos?mesa=` | Pedidos de todas las mesas |
 | GET | `/api/pedidos/:id` | Pedido con sus items |
 | PATCH | `/api/pedidos/:id/estado` | Cambiar estado |
-| POST | `/graphql`: `mutation login(usuario, contrasena)` · `mutation logout` · `query yo` | Sesión |
-| — | `/api/admin/*` | Panel (subida de imágenes, cambiar mi contraseña) |
+| POST | `/graphql`: `mutation login(usuario, contrasena)` · `mutation logout` · `query yo` | Sesión (ejemplos abajo) |
+| — | `/api/admin/*` | Panel (productos, subida de archivos, cambiar mi contraseña) |
 | GET | `/api/_diagnostico` | Diagnóstico del servidor |
+
+### GraphQL: sesión (`POST /graphql`)
+
+Iniciar y cerrar sesión y saber quién soy se hace por GraphQL. `login` abre la
+sesión (el servidor responde con la cookie de sesión), `logout` la cierra en el
+servidor y `yo` devuelve el usuario de la sesión actual.
+
+```graphql
+# Abre la sesión. Devuelve el usuario sin la contraseña. rol: ADMIN | BARISTA |
+# MOZO | CLIENTE. Cada intento cuenta contra el límite, también el que falla.
+mutation Login($usuario: String!, $contrasena: String!) {
+  login(usuario: $usuario, contrasena: $contrasena) { id usuario nombre rol }
+}
+# variables: { "usuario": "barista", "contrasena": "<la clave de la cuenta>" }
+# → { "data": { "login": { "id": "<id>", "usuario": "barista", "nombre": "Barista", "rol": "BARISTA" } } }
+
+# Cierra la sesión en el servidor (la cookie vieja deja de servir). Devuelve
+# true; llamarla sin sesión tampoco da error.
+mutation Logout {
+  logout
+}
+
+# El usuario de la sesión actual. Sin sesión devuelve null, no un error:
+# un visitante es válido.
+query Yo {
+  yo { id usuario nombre rol }
+}
+# sin sesión → { "data": { "yo": null } }
+```
+
+| Caso | `errors[0].extensions.code` |
+|---|---|
+| `login` con usuario o contraseña vacíos o demasiado largos | `BAD_USER_INPUT` |
+| `login` con usuario inexistente o contraseña incorrecta (mismo mensaje en los dos casos, para no revelar qué cuentas existen) | `UNAUTHENTICATED` |
+| `login` después de superar el máximo de intentos (5 por cuenta y 20 por IP cada 15 minutos) | `TOO_MANY_REQUESTS` |
+| `logout` y `yo` | nunca dan error de sesión |
 
 ### GraphQL · administración (040)
 
@@ -251,8 +291,8 @@ ni el nombre de usuario de otra cuenta: cada uno cambia la suya con
 
 ### GraphQL: catálogo (`POST /graphql`)
 
-El sitio público y el panel piden el catálogo por GraphQL. `GET /api/productos`
-se quitó con la migración del panel (spec 043).
+El sitio público ya pide el menú por GraphQL. `GET /api/productos` queda solo
+para el panel hasta que se migre el ABM de productos.
 
 ```graphql
 # Menú filtrado. Todos los filtros son opcionales y se cumplen a la vez:
@@ -311,8 +351,8 @@ mutation EliminarResena($id: ID!) {
 ### GraphQL: ABM de productos (`POST /graphql`)
 
 Estas tres mutations no están en el esquema de referencia del enunciado: las
-agrega la spec 012. Son solo para admin. La pestaña Productos del panel las usa
-(spec 043) y las rutas REST `/api/admin/productos` se quitaron.
+agrega la spec 012. Son solo para admin. Las rutas REST del panel
+(`/api/admin/productos`) siguen hasta que se migre esa sección del panel.
 
 ```graphql
 # Alta. Un café lleva origen, tamanio, gramosCafe y precioPorGramo; una
