@@ -105,7 +105,7 @@ type Query {
   productos(filtro: FiltroProductos): [Producto!]!                 # pública; sólo activos
   producto(id: ID!): Producto                                      # pública; null si no existe
   pedido(id: ID!): Pedido
-  pedidos(mesaId: Int, estado: EstadoPedido, limite: Int, pagina: Int): [Pedido!]!  # BARISTA, MOZO, ADMIN
+  pedidos(mesaId: Int, estado: EstadoPedido): [Pedido!]!          # BARISTA, MOZO, ADMIN
   resenas: [Resena!]!                                              # pública; de la más nueva a la más vieja
   reportePorOrigen(desde: String, hasta: String): [ReporteOrigen!]! # ADMIN
   usuarios: [Usuario!]!                                            # ADMIN

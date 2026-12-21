@@ -232,18 +232,3 @@ Estas son las decisiones que tomé yo, el README de `docs/sesiones/strizzi/` ind
 
 ## Nota metodológica (honesta)
 La implementación del cliente GraphQL (`public/js/graphql.js`) y del catálogo (spec 010) se empezó antes de que se aprobara la PR #12 de specs. Los commits de test y feat son del mismo día en que se aprobó la PR, pero anteriores a la aprobación. Cada ciclo siguió el orden spec → rojo → verde, pero sobre la versión de la spec que todavía estaba en revisión. Después de la aprobación, esas ramas se rebasaron sobre las specs aprobadas y lo que agregó la revisión se cubrió con tests nuevos: CA-24 a CA-26 del catálogo, que pasaron de entrada con el código que ya existía. Las specs 011, 012 y 013 se implementaron recién después de la aprobación.
-
----
-
-## Nikolas Ramos (Persona 4)
-
-### Entrada 1 · Ayuda con TDD
-- **Qué se pidió:** ayuda para aplicar la metodología TDD en la funcionalidad de cola/estados/rendimiento (F6, F10).
-- **Qué devolvió el agente:** orientación para estructurar el ciclo rojo/verde (primero tests de autorización/transiciones/paginación y luego la implementación mínima para hacerlos pasar).
-- **Uso:** se usó la ayuda únicamente para TDD.
-
-### Entrada 2 · Falla 28/30 (paginación y campos sensibles)
-- **Qué se pidió:** ayuda para aplicar TDD al control de paginación máxima y a la verificación de campos sensibles.
-- **Qué devolvió el agente:** propuesta de tests (límite/tope de paginación y chequeo de que Usuario no exponga password/hash/token) antes de ajustar schema/resolvers.
-- **Qué se verificó:** los tests definen el tope esperado y la ausencia de campos sensibles en el SDL.
-- **Uso:** se usó como apoyo para redactar/ordenar tests y la corrección correspondiente.
