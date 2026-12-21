@@ -4,7 +4,7 @@ import bcrypt from 'bcryptjs';
 import app from '../src/app';
 import * as db from '../src/db';
 import { inicializarBase } from '../src/inicializar';
-import type { ProductoConPrecio, Rol } from '../src/tipos';
+import type { Rol } from '../src/tipos';
 
 export { app };
 
@@ -107,6 +107,15 @@ export const MUTACION_LOGIN =
 export const MUTACION_LOGOUT = 'mutation Logout { logout }';
 export const CONSULTA_YO = 'query Yo { yo { id usuario rol } }';
 
+// 040: operaciones de administración que reemplazan a /api/admin/usuarios y /api/reportes/*.
+export const CONSULTA_USUARIOS = 'query Usuarios { usuarios { id usuario nombre rol } }';
+export const MUTACION_CAMBIAR_ROL =
+  'mutation CambiarRol($usuarioId: ID!, $rol: Rol!) { cambiarRol(usuarioId: $usuarioId, rol: $rol) { id rol } }';
+export const CONSULTA_RESUMEN =
+  'query ResumenVentas { resumenVentas { facturacion pedidos ticketPromedio masVendido { productoId nombre unidades } unidadesPorTipo { tipo unidades } } }';
+export const CONSULTA_REPORTE_ORIGEN =
+  'query ReportePorOrigen($desde: String, $hasta: String) { reportePorOrigen(desde: $desde, hasta: $hasta) { origen unidades facturado productos { nombre unidades total } } }';
+
 /** Código de error de GraphQL -> estado HTTP equivalente en el TP4 (tabla de la consigna). */
 const ESTADO_REST: Record<string, number> = {
   BAD_USER_INPUT: 400,
@@ -178,16 +187,26 @@ export async function logout(agenteHttp: ClienteHttp): Promise<RespuestaRest> {
   return comoRest(await postGraphQL(agenteHttp, MUTACION_LOGOUT));
 }
 
+/** Producto del catálogo como lo usan los tests: id numérico, nombre y precio final. */
+export interface ProductoDePrueba {
+  id: number;
+  nombre: string;
+  precio: number;
+}
+
+/** 043: la lista sale de la consulta `productos` de GraphQL (antes, GET /api/productos). */
+export const CONSULTA_PRODUCTOS = 'query Productos { productos { id nombre precio } }';
+
 /**
  * Busca un producto del catálogo por nombre y devuelve su id y su precio.
  * Se usa en los tests para no depender de los ids concretos.
  */
-export async function productoPorNombre(nombre: string): Promise<ProductoConPrecio> {
-  const res = await agente().get('/api/productos');
-  const productos: ProductoConPrecio[] = res.body.productos || [];
+export async function productoPorNombre(nombre: string): Promise<ProductoDePrueba> {
+  const res = await postGraphQL(agente(), CONSULTA_PRODUCTOS);
+  const productos: Array<{ id: string; nombre: string; precio: number }> = res.body.data?.productos || [];
   const encontrado = productos.find((p) => p.nombre === nombre);
   if (!encontrado) throw new Error(`El producto "${nombre}" no está en el catálogo`);
-  return encontrado;
+  return { id: Number(encontrado.id), nombre: encontrado.nombre, precio: encontrado.precio };
 }
 
 /**

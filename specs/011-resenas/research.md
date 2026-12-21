@@ -77,7 +77,8 @@ es la funcionalidad 8.
 |---|---|
 | `tests/permisos-regresion.test.ts:102` (`DELETE /api/comentarios/:id` sin sesión y con cliente) | CA-17 y CA-18 (`tests/seguridad/resena.seguridad.test.ts`) |
 | `tests/validacion-regresion.test.ts:41-45` (reseña de 50.000 caracteres y una normal) | CA-11 y CA-4 |
-| `tests/seguridad.test.ts:381` (`<script>` en una reseña) | CA-3 |
+| `tests/seguridad.test.ts:381` (reseña de 5000 caracteres) | CA-11 y el test heredado de `tests/seguridad/resena.seguridad.test.ts` (el `<script>` lo cubre CA-3) |
+| `tests/validacion-regresion.test.ts:90-107` (autor, largo, tipo y rango de la reseña REST) | CA-10 a CA-13 y los de tipo en `tests/resolvers/resena.test.ts`. Cambia a propósito: ya no hay `autor` (CA-7) y el texto va de 1 a 500 caracteres en lugar de 3 a 280 (FR-006) |
 - `scripts/check-security.ts:212` apunta a esa ruta: se actualiza en la misma PR para que
   el control apunte a `src/graphql/resolvers/Mutation.ts` (`crearResena`).
 

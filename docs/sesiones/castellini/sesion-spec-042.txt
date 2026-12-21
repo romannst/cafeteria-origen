@@ -1,0 +1,1987 @@
+ ▐▛███▛█   Claude Code v2.1.353
+▝▜██████▀  Opus 5.5 with medium effort · Claude Pro
+ ▝▝   ▝▝   ~/Escritorio/TP_5/cafeteria-origen
+
+
+❯ Vamos a escribir la spec 042 con Spec-Kit, siguiendo AGENTS.md y la           
+  constitución. Ya estoy en la rama spec/castellini-042-imagenes: no crees      
+  otra. Tema: la subida de imágenes del panel. La consigna deja como REST solo  
+  la subida de imágenes y /api/salud, y nombra la ruta /api/admin/imagenes; hoy 
+  existe como POST /api/admin/subir-archivo. Antes de escribir, leé cómo está   
+  hoy esa ruta en src/routes/admin.routes.ts (validación PNG, límite de tamaño, 
+  nombre UUID, CSRF con protegerCsrf, requiereRol), qué tests la cubren         
+  (subidas-regresion y seguridad), qué controles de check:security la revisan,  
+  y cómo la llama admin.js. Mostrame un resumen y después corré                 
+  /speckit-specify. Los CA en Dado/Cuando/Entonces. No toques código ni tests.  
+
+  Searched for 2 patterns, listed 1 directory, ran 2 shell commands, recalled 1 memory (ctrl+o to expand)
+
+● Sigo relevando: ya leí la ruta, la validación PNG, los tests y admin.js; me
+  falta el control VAL-04 de check:security, la constitución y el formato de la
+  spec 040.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Antes de correr el skill, este es el estado actual.
+
+  Resumen: cómo funciona hoy la subida
+
+  Ruta (src/routes/admin.routes.ts:255): POST /api/admin/subir-archivo, con
+  cuerpo JSON { nombre, contenidoBase64 }.
+  - Acceso: pasa por router.use(requiereSesion) y después por
+    router.use(requiereRol(...ROLES_ADMIN)). Sin sesión responde 401; con un rol
+    que no es admin, 403.
+  - CSRF: la ruta no llama a protegerCsrf. Lo aplica app.use('/api', 
+    protegerCsrf) (src/app.ts:64), que revisa Origin/Referer y el X-CSRF-Token.
+    El token está atado a la sesión, así que el token anónimo deja de servir
+    después del login (responde 403).
+  - Tamaño: hay un express.json({ limit: '3mb' }) sólo para esa ruta
+    (src/app.ts:38). El resto usa 1 MB. Antes de decodificar, el base64 no puede
+    pasar de ceil(2 MB/3)*4 caracteres y, una vez decodificado, el archivo no
+    puede pasar de 2 MB (MAX_BYTES).
+  - Validación (en la ruta y otra vez en imagenPng, src/validacion-archivo.ts):
+    - Nombre: basename POSIX y win32, extensión .png, hasta 120 caracteres.
+    - Base64: se valida con una expresión regular estricta.
+    - Contenido PNG: firma correcta, CRC de cada chunk, IHDR primero, hasta
+      4096×4096 píxeles y profundidad de 8 bits. Sólo acepta RGB o RGBA (no
+      paleta ni grises) y no acepta entrelazado. También exige al menos un IDAT,
+      que el contenido descomprimido mida lo esperado (tope de 16 MB), que no
+      haya nada después de IEND y que los chunks auxiliares estén en una lista
+      blanca.
+  - Guardado: el nombre en disco es ${randomUUID()}.png, escrito con flag: 'wx'.
+    Responde { mensaje, url: '/uploads/<uuid>.png', bytes }. Los errores son
+    400 con tres mensajes fijos que no repiten lo que mandó el usuario.
+  - Servido: /uploads es estático con nosniff y CSP: sandbox. Lo que no es PNG
+    se manda con Content-Disposition: attachment.
+
+  Tests
+  - tests/subidas-regresion.test.ts (node:test, con base) tiene 5 casos:
+    - HTML y path traversal;
+    - token anónimo (403) contra token autenticado (400);
+    - PNG válido, que devuelve nombre UUID y se sirve con nosniff;
+    - contenido disfrazado, base64 inválido, PNG corrupto y nombres manipulados;
+    - un HTML que ya estaba en uploads se fuerza a descarga.
+  - tests/seguridad.test.ts:393 tiene un caso: no se acepta .html y no se
+    escribe fuera de uploads.
+  - ⚠ subidas-regresion no está en test:seguridad; sólo corre en test:todo.
+    Ningún test de Vitest cubre la subida.
+
+  check:security
+  - VAL-04 (crítico) busca /extname|mime|extension/ en admin.routes.ts.
+  - VAL-05 (crítico) busca un patrón de tamaño (.length >, etc.) en ese mismo
+    archivo.
+  - Las dos son regex estáticas sobre ese archivo. Si la ruta o la validación se
+    mudan a otro archivo, quedan en ✘ crítico. También aplican de forma general
+    CSRF-01…04 y XSS-02.
+
+  admin.js (subirArchivo, línea 322): lee el archivo con
+  FileReader.readAsDataURL y llama a postJSON('/admin/subir-archivo', { nombre: 
+  archivo.name, contenidoBase64 }), que obtiene el token CSRF antes de enviar.
+  En admin.html:136 el campo tiene accept="image/png".
+
+  Otros puntos
+  - La constitución (línea 60) fija POST /api/admin/imagenes y GET /api/salud
+    como las únicas rutas REST.
+  - .specify/feature.json todavía apunta a specs/041-falla-29-batching.
+
+  Ahora corro el skill.
+
+● Skill(speckit-specify)
+  ⎿  Loaded skill
+
+  Listed 3 directories · 1 failed (ctrl+o to expand)
+
+● No hay PowerShell instalado, así que no puedo ejecutar el resolver; en cambio
+  revisé la pila de plantillas y no hay overrides, presets ni extensiones, así
+  que uso la plantilla del núcleo. · summary
+
+  Searched for 1 pattern, ran 2 shell commands (ctrl+o to expand)
+
+● Write(specs/042-imagenes/spec.md)
+  ⎿  Wrote 327 lines to specs/042-imagenes/spec.md
+       1 # Feature Specification: Subida de imágenes del panel
+       2 
+       3 **Feature Branch**: `spec/castellini-042-imagenes`
+       4 
+       5 **Created**: 2026-12-19
+       6 
+       7 **Status**: Draft
+       8 
+       9 **Input**: User description: "Spec 042 del TP final: subida de i
+         mágenes del panel de
+     … +318 lines (ctrl+o to expand)
+
+● Update(specs/042-imagenes/spec.md)
+  ⎿  Added 3 lines, removed 3 lines
+      316  - Los archivos que ya están en la carpeta de imágenes no se bo
+           rran ni se migran.
+      317  - Las pruebas existentes nombran la ruta vieja: cambiar la rut
+           a en esas pruebas es parte del
+      318    commit en rojo de esta funcionalidad y se justifica en esta
+           spec (CA-19 y FR-002), sin
+      319 -  quitar ningún caso. Qué baterías se suman a `npm run test:se
+          -guridad` (hoy la de regresión                                 
+      320 -  de subidas solo corre con `npm run test:todo`) y qué casos s
+          -e agregan en Vitest se decide                                 
+      321 -  en el plan.                                                 
+      319 +  quitar ningún caso. Hoy la batería de regresión de subidas n
+          +o corre con la batería de                                     
+      320 +  seguridad sino solo con la corrida completa; si se suma, y q
+          +ué pruebas nuevas sin base de                                 
+      321 +  datos se agregan, se decide en el plan.                     
+      322  - El checklist de controles revisa la validación de extensión
+           y de tamaño en el archivo de
+      323    rutas del panel; si el plan mueve esa validación, el checkli
+           st tiene que seguir
+      324    encontrándola sin perder controles críticos.
+
+● Update(specs/042-imagenes/spec.md)
+  ⎿  Added 2 lines, removed 2 lines
+      223  - El contenido base64 tiene que ser estricto: sin espacios, sa
+           ltos de línea ni prefijo
+      224    `data:`; el panel quita el prefijo antes de enviarlo.
+      225  - Si el servidor no puede guardar la imagen por un error inesp
+           erado (disco lleno, permisos),
+      226 -  la respuesta es un error genérico sin detalles del sistema, 
+          -y no queda una imagen a medio                                 
+      227 -  escribir publicada con la dirección devuelta.               
+      226 +  la respuesta es un error genérico sin detalles del sistema y
+          + no se devuelve ninguna                                       
+      227 +  dirección.                                                  
+      228  - Un administrador al que le cambiaron el rol pierde su sesión
+            (spec 040), así que su
+      229    siguiente subida se rechaza como no autenticado.
+      230  - Los archivos subidos antes del cambio de ruta siguen disponi
+           bles en sus direcciones.
+
+● Write(specs/042-imagenes/checklists/requirements.md)
+  ⎿  Wrote 45 lines to specs/042-imagenes/checklists/requirements.md
+       1 # Specification Quality Checklist: Subida de imágenes del panel
+       2 
+       3 **Purpose**: Validate specification completeness and quality bef
+         ore proceeding to planning
+       4 **Created**: 2026-12-19
+       5 **Feature**: [spec.md](../spec.md)
+       6 
+       7 ## Content Quality
+       8 
+       9 - [x] No implementation details (languages, frameworks, APIs)
+     … +36 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Escribí la spec 042 en specs/042-imagenes/spec.md. La rama es la tuya y no
+  toqué código ni tests. Tiene 25 criterios de aceptación (CA-1 a CA-25), todos
+  en Dado/Cuando/Entonces, y no le quedan marcas [NEEDS CLARIFICATION].
+
+  Una diferencia con lo que pide el skill: el script que arma la plantilla de la
+  spec es de PowerShell, y PowerShell no está instalado, así que no lo pude
+  correr. Revisé las tres carpetas de las que el script toma variantes de la
+  plantilla y ninguna existe en el repo. Por eso usé directamente
+  .specify/templates/spec-template.md.
+
+  Qué cubre la spec
+  - US1 (P1), CA-1 a CA-4: subir un PNG válido a /api/admin/imagenes. La
+    respuesta trae un nombre UUID, dos subidas iguales nunca se pisan y la
+    imagen se sirve con nosniff y aislada del resto del sitio.
+  - US2 (P1), CA-5 a CA-12: todo lo que se rechaza hoy, como HTML, nombres con
+    ruta, base64 inválido, PNG corrupto, más de 2 MB o fuera de las reglas de
+    formato. Los errores usan los tres mensajes fijos que ya existen.
+  - US3 (P1), CA-13 a CA-18: se rechaza sin sesión (401) y con rol que no es
+    admin (403). Con sesión de admin también se rechaza sin token, con el token
+    anónimo o desde otro origen (403). Estos controles van antes que la
+    validación del archivo.
+  - US4 (P2), CA-19 y CA-20: /api/admin/subir-archivo responde 404, y el límite
+    de 3 MB para el cuerpo del pedido vale solo para la ruta de imágenes.
+  - US5 (P1), CA-21 a CA-24: el panel sube por la ruta nueva y muestra los
+    mensajes como texto.
+  - US6 (P3), CA-25: un HTML que ya estaba en la carpeta de imágenes se descarga
+    en vez de abrirse.
+
+  Decisiones que tomé yo (están en Assumptions, revisalas)
+  - La ruta vieja se quita sin período de transición.
+  - Una subida aceptada sigue respondiendo 200 y no 201, porque eso es lo que
+    esperan hoy los tests y el panel.
+  - La ruta sigue siendo REST, con códigos HTTP y { error }. No usa
+    extensions.code, porque la constitución pide ese formato para /graphql.
+  - Las imágenes no se asocian a productos: el esquema no tiene un campo para
+    eso.
+  - Cambiar la ruta dentro de los tests existentes forma parte del commit en
+    rojo, sin quitar ningún caso.
+
+  Para el plan
+  - subidas-regresion.test.ts hoy no corre con npm run test:seguridad, solo con
+    test:todo. Lo dejé como decisión del plan.
+  - VAL-04 y VAL-05 de check:security buscan patrones fijos solo en
+    admin.routes.ts. Si la validación se muda a otro archivo, quedan en falla
+    crítica.
+
+  Otras cosas que hice
+  - Pasé la checklist de calidad en
+    specs/042-imagenes/checklists/requirements.md y aprueba todos los ítems.
+    Justifiqué ahí por qué la spec nombra rutas y códigos HTTP: es lo que ve el
+    cliente y la consigna nombra la ruta.
+  - Actualicé .specify/feature.json para que apunte a specs/042-imagenes; antes
+    apuntaba a la 041.
+  - No hay .specify/extensions.yml, así que no había hooks para correr.
+
+  No hice commit. Cuando lo apruebes, el mensaje sería docs(spec): 042 imágenes.
+  El siguiente paso es /speckit-clarify si querés discutir alguna de las
+  decisiones de arriba, o /speckit-plan.
+
+✻ Worked for 3m 3s · done 10:45
+
+❯ Mostrame la lista de CA numerados de spec.md y decime: 1) qué pasa con la     
+  ruta vieja /api/admin/subir-archivo (¿se borra y responde 404, como hicimos   
+  en la 040?), 2) qué cambia en admin.js, 3) si dejaste alguna marca [NEEDS     
+  CLARIFICATION]. Si la spec tiene partes repetidas o que no hacen falta para   
+  este cambio, acortala.                                                        
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+● La 040 eliminó sus rutas REST, que ahora devuelven 404 con sesión de admin, y
+  la 042 hace lo mismo con la ruta antigua (CA-19). Ahora acorto la spec a mano,
+  sin renumerar los CA. · summary
+
+● Update(specs/042-imagenes/spec.md)
+  ⎿  Added 4 lines, removed 15 lines
+       6 
+       7  **Status**: Draft
+       8 
+       9 -**Input**: User description: "Spec 042 del TP final: subida de 
+         -imágenes del panel de                                          
+      10 -administración. La consigna y la constitución dejan como únicas
+         - rutas REST                                                    
+      11 -`POST /api/admin/imagenes` y `GET /api/salud`; hoy la subida ex
+         -iste con otro nombre                                           
+      12 -(`POST /api/admin/subir-archivo`) y hay que llevarla a `/api/ad
+         -min/imagenes` conservando todos                                
+      13 -los controles actuales: sesión obligatoria y rol admin; protecc
+         -ión contra peticiones cruzadas                                 
+      14 -(origen y token ligado a la sesión); solo imágenes PNG RGB/RGBA
+         - válidas (firma, sumas de                                      
+      15 -control, cabecera, hasta 4096×4096, 8 bits, sin entrelazado, na
+         -da después del final, bloques en                               
+      16 -lista blanca); nombre de archivo del cliente solo como nombre s
+         -imple `.png` de hasta 120                                      
+      17 -caracteres; contenido en base64 estricto; máximo 2 MB; nombre e
+         -n disco generado por el                                        
+      18 -servidor (aleatorio, `.png`, sin sobrescribir); respuesta con l
+         -a dirección                                                    
+      19 -`/uploads/<nombre>.png`; errores con mensajes fijos en castella
+         -no que no reflejan la entrada; y                               
+      20 -las imágenes servidas sin que el navegador adivine el tipo, ais
+         -ladas y con descarga forzada                                   
+      21 -para lo que no sea PNG. El panel tiene que seguir subiendo imág
+         -enes por la ruta nueva. Las                                    
+      22 -pruebas de regresión existentes y los controles del checklist d
+         -e seguridad tienen que seguir                                  
+      23 -cubriendo la ruta. Criterios de aceptación CA-n en formato Dado
+         - / Cuando / Entonces."                                         
+       9 +**Input**: User description: "Spec 042: la consigna y la consti
+         +tución dejan como únicas rutas                                 
+      10 +REST `POST /api/admin/imagenes` y `GET /api/salud`. Hoy la subi
+         +da de imágenes del panel es                                    
+      11 +`POST /api/admin/subir-archivo`: pasarla a `/api/admin/imagenes
+         +` conservando todos sus                                        
+      12 +controles, y que el panel y las pruebas existentes usen la ruta
+         + nueva."                                                       
+      13 
+      14  ## User Scenarios & Testing *(mandatory)*
+      15 
+
+● Update(specs/042-imagenes/spec.md)
+  ⎿  Added 9 lines, removed 7 lines
+      13 
+      14  ## User Scenarios & Testing *(mandatory)*
+      15 
+      16 -Los ejemplos usan los datos de prueba: los usuarios `admin` (AD
+         -MIN), `barista` (BARISTA),                                     
+      17 -`mozo` (MOZO) y `cliente` (CLIENTE). "Un PNG válido" es una ima
+         -gen PNG completa, en color RGB o                               
+      18 -RGBA de 8 bits, sin entrelazado, de hasta 4096×4096 píxeles y h
+         -asta 2 MB. "Una petición                                       
+      19 -protegida" lleva el token anti-CSRF que corresponde a la sesión
+         - y, si informa su origen, es                                   
+      20 -del mismo sitio.                                               
+      16 +Esta funcionalidad no agrega conducta: cambia el nombre de la r
+         +uta y fija por escrito los                                     
+      17 +controles que la subida ya tiene, para que no se pierdan en el 
+         +cambio.                                                        
+      18 
+      22 -Esta funcionalidad no agrega conducta nueva: cambia el nombre d
+         -e la ruta y fija por escrito                                   
+      23 -los controles que la subida ya tiene, para que no se pierdan en
+         - el cambio.                                                    
+      19 +- Usuarios de prueba: `admin`, `barista`, `mozo`, `cliente`.   
+      20 +- **PNG válido**: PNG completo, RGB o RGBA de 8 bits, sin entre
+         +lazado, hasta 4096×4096                                        
+      21 +  píxeles y 2 MB.                                              
+      22 +- **Petición protegida**: lleva el token anti-CSRF de la sesión
+         + actual y, si informa su                                       
+      23 +  origen, es del mismo sitio.                                  
+      24 +- "No se guarda nada": no aparece ningún archivo nuevo, ni dent
+         +ro ni fuera de la carpeta de                                   
+      25 +  imágenes.                                                    
+      26 
+      27  ### User Story 1 - Subir una imagen desde la ruta nueva (Priori
+          ty: P1)
+      28 
+
+  Read 1 file (ctrl+o to expand)
+
+● Update(specs/042-imagenes/spec.md)
+  ⎿  Added 3 lines, removed 5 lines
+      27  ### User Story 1 - Subir una imagen desde la ruta nueva (Priori
+          ty: P1)
+      28 
+      29  Como administradora, quiero subir el logo o una foto del menú y
+           recibir la dirección donde
+      30 -quedó publicada, para usarla en el sitio.                      
+      30 +quedó publicada.                                               
+      31 
+      32 -**Why this priority**: es la única razón de ser de la ruta; la 
+         -consigna la nombra                                             
+      33 -`/api/admin/imagenes` y la constitución la deja como una de las
+         - dos rutas REST permitidas.                                    
+      32 +**Why this priority**: es la ruta que nombra la consigna.      
+      33 
+      35 -**Independent Test**: con una sesión de admin y una petición pr
+         -otegida se envía un PNG                                        
+      36 -válido a `/api/admin/imagenes`, se verifica la respuesta y se p
+         -ide la imagen en la dirección                                  
+      34 +**Independent Test**: subir un PNG válido como admin y pedir la
+         + imagen en la dirección                                        
+      35  devuelta.
+      36 
+      37  **Acceptance Scenarios**:
+
+● Update(specs/042-imagenes/spec.md)
+  ⎿  Added 6 lines, removed 8 lines
+      54 
+      55  ### User Story 2 - Solo se aceptan imágenes PNG válidas (Priori
+          ty: P1)
+      56 
+      57 -Como responsable de seguridad, quiero que la subida rechace tod
+         -o lo que no sea una imagen PNG                                 
+      58 -válida y acotada, para que nadie pueda publicar HTML, ejecutabl
+         -es o archivos que rompan el                                    
+      59 -servidor desde el propio sitio.                                
+      57 +Como responsable de seguridad, quiero que la subida rechace tod
+         +o lo que no sea un PNG válido,                                 
+      58 +para que nadie publique HTML o archivos dañinos desde el propio
+         + sitio.                                                        
+      59 
+      61 -**Why this priority**: es la corrección de la falla de carga de
+         - archivos sin restricciones del                                
+      62 -TP4; la constitución prohíbe reabrirla.                        
+      60 +**Why this priority**: es la corrección de carga de archivos de
+         +l TP4; la constitución prohíbe                                 
+      61 +reabrirla.                                                     
+      62 
+      64 -**Independent Test**: con una sesión de admin y una petición pr
+         -otegida se envían, uno por                                     
+      65 -uno, los casos inválidos y se verifica que cada uno se rechaza 
+         -como datos inválidos y que la                                  
+      66 -carpeta de imágenes no cambia.                                 
+      63 +**Independent Test**: enviar como admin cada caso inválido y ve
+         +rificar el rechazo y que no se                                 
+      64 +guarda nada.                                                   
+      65 
+      66  **Acceptance Scenarios**:
+      67 
+
+● Update(specs/042-imagenes/spec.md)
+  ⎿  Added 1 line, removed 2 lines
+      74  3. **CA-7** — **Dado** una sesión de admin y una petición prote
+          gida, **Cuando** sube un PNG
+      75     válido con un nombre que incluye una ruta (`../../foto.png`,
+           `..\fuera.png`,
+      76     `/tmp/foto.png`) o un nombre de más de 120 caracteres, **Ent
+          onces** se rechaza como datos
+      77 -   inválidos (400) y no se escribe ningún archivo, ni dentro ni
+         - fuera de la carpeta de                                        
+      78 -   imágenes.                                                   
+      77 +   inválidos (400) y no se guarda nada.                        
+      78  4. **CA-8** — **Dado** una sesión de admin y una petición prote
+          gida, **Cuando** sube con
+      79     nombre `foto.png` un contenido que no es base64 válido (por
+          ejemplo `%%%=`), **Entonces**
+      80     se rechaza como datos inválidos (400) y no se guarda nada.
+
+  Read 1 file (ctrl+o to expand)
+
+● Update(specs/042-imagenes/spec.md)
+  ⎿  Added 6 lines, removed 8 lines
+       99 
+      100  ### User Story 3 - Solo un administrador, y solo desde el prop
+           io sitio (Priority: P1)
+      101 
+      102 -Como responsable de seguridad, quiero que solo un administrado
+          -r con una petición legítima del                               
+      103 -propio panel pueda subir imágenes, para que nadie publique con
+          -tenido desde el sitio sin                                     
+      104 -permiso ni engañando al navegador de un admin.                
+      102 +Como responsable de seguridad, quiero que solo un admin, desde
+          + el propio panel, pueda subir                                 
+      103 +imágenes.                                                     
+      104 
+      106 -**Why this priority**: la constitución exige que el permiso se
+          - controle en el servidor y que                                
+      107 -las protecciones del TP4 contra peticiones cruzadas no se pier
+          -dan.                                                          
+      105 +**Why this priority**: la constitución exige controlar el perm
+          +iso en el servidor y no reabrir                               
+      106 +la protección anti-CSRF del TP4.                              
+      107 
+      109 -**Independent Test**: se envía un PNG válido a `/api/admin/ima
+          -genes` sin sesión, con cada rol                               
+      110 -que no es admin, y con sesión de admin pero sin token, con un 
+          -token que no corresponde y desde                              
+      111 -otro origen; se verifica que todos se rechazan y que no se gua
+          -rda nada.                                                     
+      108 +**Independent Test**: enviar un PNG válido sin sesión, con cad
+          +a rol no admin y como admin sin                               
+      109 +token válido o desde otro origen; todos se rechazan.          
+      110 
+      111  **Acceptance Scenarios**:
+      112 
+● Update(specs/042-imagenes/spec.md)
+  ⎿  Added 5 lines, removed 7 lines
+      133 
+      134  ### User Story 4 - La ruta vieja deja de existir (Priority: P2
+           )
+      135 
+      136 -Como equipo, queremos que la subida quede solo en la ruta que 
+          -nombra la consigna, para                                      
+      137 -cumplir la regla de que no queden otras rutas REST.           
+      136 +Como equipo, queremos que la subida quede solo en la ruta que 
+          +nombra la consigna, igual que                                 
+      137 +la spec 040 borró las rutas REST de administración.           
+      138 
+      139 -**Why this priority**: la constitución dice que las únicas rut
+          -as REST son                                                   
+      140 -`POST /api/admin/imagenes` y `GET /api/salud`; una segunda pue
+          -rta a la misma subida sería                                   
+      141 -una ruta de más que habría que proteger por duplicado.        
+      139 +**Why this priority**: la constitución solo deja `POST /api/ad
+          +min/imagenes` y                                               
+      140 +`GET /api/salud` como rutas REST.                             
+      141 
+      143 -**Independent Test**: con una sesión de admin y una petición p
+          -rotegida se envía un PNG                                      
+      144 -válido a la ruta vieja y se verifica que no se acepta y que no
+          - se guarda nada.                                              
+      142 +**Independent Test**: enviar como admin un PNG válido a la rut
+          +a vieja; responde 404.                                        
+      143 
+      144  **Acceptance Scenarios**:
+      145 
+
+● Update(specs/042-imagenes/spec.md)
+  ⎿  Added 2 lines, removed 4 lines
+      154 
+      155  ### User Story 5 - El panel sigue subiendo imágenes (Priority:
+            P1)
+      156 
+      157 -Como administradora, quiero que el formulario "Subir imagen" d
+          -el panel siga funcionando igual                               
+      158 -después del cambio de ruta.                                   
+      157 +Como administradora, quiero que el formulario "Subir imagen" d
+          +el panel siga funcionando igual.                              
+      158 
+      159  **Why this priority**: el TP final no puede romper lo que el T
+           P4 ya ofrecía.
+      160 
+      162 -**Independent Test**: con una sesión de admin en el panel se e
+          -lige un PNG válido, se sube y se                              
+      163 -verifica el mensaje; después se elige un archivo no válido y s
+          -e verifica el mensaje de error.                               
+      161 +**Independent Test**: desde el panel, subir un PNG válido y un
+          +o inválido y ver los mensajes.                                
+      162 
+      163  **Acceptance Scenarios**:
+      164 
+
+● Update(specs/042-imagenes/spec.md)
+  ⎿  Added 4 lines, removed 6 lines
+      177  ### User Story 6 - Lo que ya estaba en la carpeta de imágenes
+           no se ejecuta (Priority: P3)
+      178 
+      179  Como responsable de seguridad, quiero que un archivo que no se
+           a PNG y que ya estuviera en la
+      180 -carpeta de imágenes (de antes de la corrección) se descargue e
+          -n vez de abrirse, para que no                                 
+      181 -pueda ejecutar nada desde el propio sitio.                    
+      180 +carpeta de imágenes se descargue en vez de abrirse.           
+      181 
+      183 -**Why this priority**: es una defensa de respaldo; la validaci
+          -ón de la subida ya impide                                     
+      184 -agregar archivos nuevos que no sean PNG.                      
+      182 +**Why this priority**: es una defensa de respaldo; la subida y
+          +a no admite archivos que no                                   
+      183 +sean PNG.                                                     
+      184 
+      186 -**Independent Test**: se deja un archivo `.html` en la carpeta
+          - de imágenes, se lo pide por su                               
+      187 -dirección y se verifica cómo se entrega.                      
+      185 +**Independent Test**: dejar un `.html` en la carpeta de imágen
+          +es y pedirlo por su dirección.                                
+      186 
+      187  **Acceptance Scenarios**:
+      188 
+
+● Ahora los casos borde, los FR, los SC y los supuestos, que repetían los CA.
+
+● Update(specs/042-imagenes/spec.md)
+  ⎿  Added 8 lines, removed 12 lines
+      194 
+      195  ### Edge Cases
+      196 
+      197 -- Un PNG válido de exactamente 2 MB se acepta; uno de un byte 
+          -más se rechaza.                                               
+      198 -- Un PNG de exactamente 4096×4096 píxeles se acepta si cumple 
+          -el resto de las reglas.                                       
+      199 -- La extensión se compara sin distinguir mayúsculas: `FOTO.PNG
+          -` se acepta como nombre.                                      
+      200 -- Un nombre de exactamente 120 caracteres que termina en `.png
+          -` se acepta; uno de 121 no.                                   
+      201 -- El contenido base64 tiene que ser estricto: sin espacios, sa
+          -ltos de línea ni prefijo                                      
+      202 -  `data:`; el panel quita el prefijo antes de enviarlo.       
+      203 -- Si el servidor no puede guardar la imagen por un error inesp
+          -erado (disco lleno, permisos),                                
+      204 -  la respuesta es un error genérico sin detalles del sistema y
+          - no se devuelve ninguna                                       
+      205 -  dirección.                                                  
+      206 -- Un administrador al que le cambiaron el rol pierde su sesión
+          - (spec 040), así que su                                       
+      207 -  siguiente subida se rechaza como no autenticado.            
+      208 -- Los archivos subidos antes del cambio de ruta siguen disponi
+          -bles en sus direcciones.                                      
+      197 +- Límites incluidos: 2 MB, 4096×4096 píxeles y 120 caracteres 
+          +de nombre se aceptan; uno más                                 
+      198 +  se rechaza.                                                 
+      199 +- La extensión no distingue mayúsculas: `FOTO.PNG` se acepta. 
+      200 +- El base64 es estricto (sin espacios, saltos de línea ni pref
+          +ijo `data:`); el panel quita el                               
+      201 +  prefijo antes de enviarlo.                                  
+      202 +- Si guardar falla por un error inesperado, la respuesta es un
+          + error genérico, sin detalles                                 
+      203 +  del sistema ni dirección.                                   
+      204 +- Las imágenes subidas antes del cambio siguen disponibles en 
+          +sus direcciones.                                              
+      205 
+      206  ## Requirements *(mandatory)*
+      207 
+
+● Update(specs/042-imagenes/spec.md)
+  ⎿  Added 16 lines, removed 38 lines
+      207 
+      208  ### Functional Requirements
+      209 
+      210 -- **FR-001**: El sistema MUST ofrecer la subida de imágenes de
+          -l panel en                                                    
+      211 -  `POST /api/admin/imagenes`, con el mismo pedido que hoy (nom
+          -bre del archivo y contenido en                                
+      212 -  base64).                                                    
+      213 -- **FR-002**: El sistema MUST NOT ofrecer la subida en ninguna
+          - otra ruta; en particular,                                    
+      214 -  `/api/admin/subir-archivo` MUST dejar de existir.           
+      215 -- **FR-003**: La subida MUST exigir sesión (401 si no hay) y r
+          -ol administrador (403 si el rol                               
+      216 -  no alcanza), controlados en el servidor antes de mirar el ar
+          -chivo.                                                        
+      217 -- **FR-004**: La subida MUST exigir el token anti-CSRF de la s
+          -esión actual y rechazar (403) la                              
+      218 -  petición sin token, con un token de otra sesión o anónimo, o
+          - con un origen de otro sitio,                                 
+      219 -  antes de mirar el archivo.                                  
+      220 -- **FR-005**: La subida MUST aceptar solo nombres de archivo s
+          -imples (sin ninguna ruta, ni con                              
+      221 -  `/` ni con `\`), con extensión `.png` y de hasta 120 caracte
+          -res. El nombre del cliente MUST                               
+      222 -  NOT usarse para decidir dónde ni cómo se guarda el archivo. 
+      223 -- **FR-006**: La subida MUST aceptar solo contenido base64 est
+          -ricto que, decodificado, no                                   
+      224 -  supere los 2 MB; el tamaño MUST controlarse antes de decodif
+          -icar y antes de escribir nada.                                
+      225 -- **FR-007**: La subida MUST aceptar solo imágenes PNG complet
+          -as y bien formadas: firma de                                  
+      226 -  PNG, sumas de control correctas en cada bloque, cabecera al 
+          -principio, RGB o RGBA de 8                                    
+      227 -  bits, sin entrelazado, de hasta 4096×4096 píxeles, con datos
+          - de imagen que se descomprimen                                
+      228 -  al tamaño esperado, sin nada después del final, y solo con b
+          -loques de una lista blanca.                                   
+      229 -- **FR-008**: El sistema MUST guardar cada imagen aceptada con
+          - un nombre aleatorio (UUID)                                   
+      230 -  generado por el servidor y extensión `.png`, dentro de la ca
+          -rpeta de imágenes, sin                                        
+      231 -  sobrescribir nunca un archivo existente.                    
+      232 -- **FR-009**: Una subida aceptada MUST responder con un mensaj
+          -e, la dirección                                               
+      233 -  `/uploads/<nombre>.png` y el tamaño en bytes.               
+      234 -- **FR-010**: Una subida rechazada por datos inválidos MUST re
+          -sponder 400 con uno de los                                    
+      235 -  mensajes fijos en castellano de CA-12, sin repetir lo que ma
+          -ndó el cliente; un error                                      
+      236 -  inesperado MUST responder con un mensaje genérico sin detall
+          -es internos.                                                  
+      237 -- **FR-011**: Las imágenes MUST servirse con la indicación de 
+          -no adivinar el tipo de                                        
+      238 -  contenido y aisladas del resto del sitio; todo archivo de es
+          -a carpeta que no sea `.png`                                   
+      239 -  MUST entregarse como descarga forzada.                      
+      240 -- **FR-012**: El tope ampliado de tamaño del pedido, necesario
+          - para enviar 2 MB en base64,                                  
+      241 -  MUST aplicarse solo a `/api/admin/imagenes`; las demás rutas
+          - MUST conservar su tope.                                      
+      242 -- **FR-013**: El formulario de subida del panel MUST usar `/ap
+          -i/admin/imagenes`, enviar la                                  
+      243 -  petición protegida y mostrar como texto la dirección devuelt
+          -a o el mensaje de error.                                      
+      244 -- **FR-014**: Las pruebas de regresión de subidas y de segurid
+          -ad que hoy cubren la subida MUST                              
+      245 -  seguir cubriendo los mismos casos sobre la ruta nueva, y el 
+          -checklist de controles MUST                                   
+      246 -  seguir verificando que la subida valida la extensión y limit
+          -a el tamaño, sin controles                                    
+      247 -  críticos en falla.                                          
+      210 +- **FR-001**: La subida de imágenes MUST estar en `POST /api/a
+          +dmin/imagenes`, con el mismo                                  
+      211 +  pedido (nombre y contenido en base64) y la misma respuesta q
+          +ue hoy (CA-1 a CA-4).                                         
+      212 +- **FR-002**: `/api/admin/subir-archivo` MUST dejar de existir
+          +, y la subida MUST NOT estar en                               
+      213 +  ninguna otra ruta (CA-19).                                  
+      214 +- **FR-003**: La ruta nueva MUST conservar sin cambios los con
+          +troles de sesión, rol admin y                                 
+      215 +  anti-CSRF, antes de mirar el archivo (CA-13 a CA-18).       
+      216 +- **FR-004**: La ruta nueva MUST conservar sin cambios la vali
+          +dación del nombre, del base64,                                
+      217 +  del tamaño y del formato PNG, con los mismos mensajes fijos 
+          +(CA-5 a CA-12).                                               
+      218 +- **FR-005**: El nombre en disco MUST seguir generándolo el se
+          +rvidor, sin sobrescribir nada                                 
+      219 +  (CA-2, CA-3), y las imágenes MUST seguir sirviéndose como ho
+          +y (CA-4, CA-25).                                              
+      220 +- **FR-006**: El tope ampliado de tamaño del pedido MUST valer
+          + solo para la ruta nueva                                      
+      221 +  (CA-20).                                                    
+      222 +- **FR-007**: El panel MUST subir por la ruta nueva sin otro c
+          +ambio visible (CA-21 a CA-24).                                
+      223 +- **FR-008**: Los casos que hoy cubren las pruebas de regresió
+          +n de subidas y de seguridad                                   
+      224 +  MUST seguir cubiertos sobre la ruta nueva, sin quitar ningun
+          +o, y el checklist de controles                                
+      225 +  MUST seguir verificando la extensión y el tamaño sin control
+          +es críticos en falla.                                         
+      226 
+      227  ### Key Entities *(include if feature involves data)*
+      228 
+
+● Update(specs/042-imagenes/spec.md)
+  ⎿  Added 7 lines, removed 15 lines
+      236 
+      237  ### Measurable Outcomes
+      238 
+      239 -- **SC-001**: El 100% de los intentos de subida sin rol admin 
+          -(sin sesión, cliente, mozo,                                   
+      240 -  barista) y sin token válido se rechaza, y ninguno deja un ar
+          -chivo nuevo en la carpeta de                                  
+      241 -  imágenes.                                                   
+      242 -- **SC-002**: Ninguno de los casos inválidos de CA-5 a CA-11 d
+          -eja un archivo nuevo, ni dentro                               
+      243 -  ni fuera de la carpeta de imágenes.                         
+      244 -- **SC-003**: Ninguna respuesta de error de la subida contiene
+          - el nombre o el contenido que                                 
+      245 -  mandó el cliente.                                           
+      246 -- **SC-004**: La subida existe en exactamente una ruta, `/api/
+          -admin/imagenes`, y las únicas                                 
+      247 -  rutas REST del sistema siguen siendo las dos que fija la con
+          -stitución en lo que toca a esta                               
+      248 -  funcionalidad.                                              
+      249 -- **SC-005**: Una administradora sube una imagen desde el pane
+          -l y ve su dirección en un solo                                
+      250 -  paso, igual que antes del cambio.                           
+      251 -- **SC-006**: Todos los casos que cubrían las pruebas de regre
+          -sión de subidas y de seguridad                                
+      252 -  antes del cambio siguen cubiertos después, y el checklist de
+          - controles termina sin                                        
+      253 -  controles críticos en falla.                                
+      239 +- **SC-001**: La subida existe en exactamente una ruta, `/api/
+          +admin/imagenes`.                                              
+      240 +- **SC-002**: Ningún intento rechazado (por permiso, token o a
+          +rchivo inválido) deja un                                      
+      241 +  archivo nuevo, y ningún mensaje de error repite lo que mandó
+          + el cliente.                                                  
+      242 +- **SC-003**: Una administradora sube una imagen desde el pane
+          +l y ve su dirección en un solo                                
+      243 +  paso, igual que antes.                                      
+      244 +- **SC-004**: El 100% de los casos de prueba de subidas anteri
+          +ores al cambio sigue cubierto,                                
+      245 +  y el checklist de controles termina sin controles críticos e
+          +n falla.                                                      
+      246 
+      247  ## Assumptions
+      248 
+
+● Update(specs/042-imagenes/spec.md)
+  ⎿  Added 10 lines, removed 23 lines
+      246 
+      247  ## Assumptions
+      248 
+      249 -- La ruta de imágenes es REST, no GraphQL: conserva los código
+          -s HTTP que observa el cliente                                 
+      250 -  (400, 401, 403, 404) y el cuerpo de error con un mensaje, qu
+          -e es lo que lee el panel. El                                  
+      251 -  formato de errores con `extensions.code` de la constitución 
+          -aplica a `/graphql`, no a esta                                
+      252 -  ruta.                                                       
+      253 -- Una subida aceptada sigue respondiendo 200 (no 201), como ho
+          -y, para no cambiar lo que                                     
+      254 -  verifican las pruebas existentes ni el panel.               
+      255 -- La ruta vieja se quita sin período de transición: el único c
+          -liente es el panel, que cambia                                
+      256 -  en la misma funcionalidad. Un admin que la use recibe "ruta 
+          -no encontrada" (404); sin                                     
+      257 -  sesión o sin rol admin el rechazo es el mismo que para cualq
+          -uier ruta del panel (401 o 403).                              
+      258 -- Las imágenes no se asocian a productos ni se listan ni se bo
+          -rran: el esquema no tiene un                                  
+      259 -  campo de imagen y esta spec no lo agrega.                   
+      260 -- Los archivos que ya están en la carpeta de imágenes no se bo
+          -rran ni se migran.                                            
+      261 -- Las pruebas existentes nombran la ruta vieja: cambiar la rut
+          -a en esas pruebas es parte del                                
+      262 -  commit en rojo de esta funcionalidad y se justifica en esta 
+          -spec (CA-19 y FR-002), sin                                    
+      263 -  quitar ningún caso. Hoy la batería de regresión de subidas n
+          -o corre con la batería de                                     
+      264 -  seguridad sino solo con la corrida completa; si se suma, y q
+          -ué pruebas nuevas sin base de                                 
+      265 -  datos se agregan, se decide en el plan.                     
+      266 -- El checklist de controles revisa la validación de extensión 
+          -y de tamaño en el archivo de                                  
+      267 -  rutas del panel; si el plan mueve esa validación, el checkli
+          -st tiene que seguir                                           
+      268 -  encontrándola sin perder controles críticos.                
+      269 -- La protección contra peticiones cruzadas y el control de ses
+          -ión ya están montados para todo                               
+      270 -  `/api` y todo `/api/admin`; esta funcionalidad no los cambia
+          -, solo exige que sigan cubriendo                              
+      271 -  la ruta nueva.                                              
+      249 +- La ruta es REST, no GraphQL: conserva los códigos HTTP (400,
+          + 401, 403, 404) y el cuerpo de                                
+      250 +  error con un mensaje, que es lo que lee el panel. `extension
+          +s.code` aplica a `/graphql`.                                  
+      251 +- Una subida aceptada sigue respondiendo 200 (no 201), como ho
+          +y.                                                            
+      252 +- La ruta vieja se borra sin período de transición, como en la
+          + spec 040: su único cliente es                                
+      253 +  el panel, que cambia en esta misma funcionalidad. Sin sesión
+          + o sin rol admin el rechazo es                                
+      254 +  el de cualquier ruta del panel (401 o 403).                 
+      255 +- Las imágenes no se asocian a productos: el esquema no tiene 
+          +un campo de imagen.                                           
+      256 +- Las pruebas existentes nombran la ruta vieja: cambiarla en e
+          +sas pruebas va en el commit en                                
+      257 +  rojo, sin quitar casos. Si la batería de regresión de subida
+          +s (que hoy corre solo con la                                  
+      258 +  corrida completa) se suma a la de seguridad, se decide en el
+          + plan.                                                        
+
+● Actualizo la nota de la checklist, que nombraba FR-014 y SC-006 (ya no
+  existen), y saco la lista de CA.
+
+● Update(specs/042-imagenes/checklists/requirements.md)
+  ⎿  Added 1 line, removed 1 line
+      41    quitar la ruta vieja sin transición, 200 en vez de 201, error
+          es REST sin `extensions.code`,
+      42    imágenes sin asociar a productos, y si la batería de subidas
+          se suma a la de seguridad
+      43    (queda para el plan).
+      44 -- FR-014 y SC-006 exigen que se mantenga la cobertura de prueba
+         -s y del checklist; cómo se                                     
+      44 +- FR-008 y SC-004 exigen que se mantenga la cobertura de prueba
+         +s y del checklist; cómo se                                     
+      45    logra (pruebas a actualizar, patrones de VAL-04/VAL-05) va en
+           el plan.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Criterios de aceptación de specs/042-imagenes/spec.md
+
+  Son 25 y siguen numerados de corrido, sin cambios de número.
+
+  US1: subir por la ruta nueva
+  - CA-1: un PNG válido enviado a /api/admin/imagenes responde 200 con el
+    mensaje, la url /uploads/<nombre>.png y el tamaño en bytes.
+  - CA-2: el nombre guardado es un UUID .png y no lleva nada del nombre que
+    mandó el cliente.
+  - CA-3: dos subidas iguales dan direcciones distintas y ninguna pisa a la
+    otra.
+  - CA-4: la imagen se sirve (200) con nosniff y aislada del resto del sitio.
+
+  US2: solo PNG válidos
+  - CA-5: si falta el nombre o el contenido, responde 400 con "Falta el
+    archivo.".
+  - CA-6: un nombre que no termina en .png responde 400.
+  - CA-7: un nombre con ruta (../, ..\, /tmp/) o de más de 120 caracteres
+    responde 400.
+  - CA-8: un base64 inválido responde 400.
+  - CA-9: algo que no es PNG, solo la firma o un PNG con un byte alterado
+    responde 400.
+  - CA-10: un archivo de más de 2 MB responde 400.
+  - CA-11: más de 4096 px, grises o paleta, profundidad distinta de 8 bits,
+    entrelazado, datos después del final o un bloque fuera de la lista blanca
+    responde 400.
+  - CA-12: los mensajes de error son fijos y no repiten lo que mandó el cliente.
+
+  US3: solo un admin y desde el propio sitio
+  - CA-13: sin sesión responde 401.
+  - CA-14: cliente, mozo o barista responde 403.
+  - CA-15: sin token o con un token mal formado responde 403.
+  - CA-16: el token anónimo después del login responde 403; el token de la
+    sesión pasa.
+  - CA-17: con un origen de otro sitio responde 403.
+  - CA-18: el permiso y el token se controlan antes que el archivo.
+
+  US4: la ruta vieja deja de existir
+  - CA-19: /api/admin/subir-archivo responde 404 y no guarda nada.
+  - CA-20: el límite de 3 MB para el cuerpo vale solo para la ruta de imágenes.
+
+  US5: el panel
+  - CA-21: el panel sube por /api/admin/imagenes y muestra la dirección.
+  - CA-22: muestra el error del servidor.
+  - CA-23: sin archivo elegido, no envía nada.
+  - CA-24: los mensajes se muestran como texto.
+
+  US6: archivos que ya estaban en la carpeta
+  - CA-25: un .html que ya estaba en uploads se descarga, aislado y con nosniff.
+
+  Tus preguntas
+
+  1) La ruta vieja: sí, se borra y responde 404, igual que en la 040. Allí
+  probar-conexion, usuarios y reportes se borraron y sus tests verifican el 404
+  con sesión de admin. Lo cubren CA-19 y FR-002. Sin sesión, o con un rol que no
+  es admin, el pedido no llega al 404: responde 401 o 403, como cualquier ruta
+  del panel.
+
+  2) admin.js: solo cambia la URL de postJSON('/admin/subir-archivo', …)
+  (src/public/js/admin.js:337), que pasa a '/admin/imagenes'. Todo lo demás ya
+  cumple CA-21 a CA-24 y queda igual: api() pide el token CSRF, feedback()
+  muestra con textContent y el panel ya avisa cuando no se eligió archivo. Fuera
+  de admin.js también hay que cambiar el express.json({ limit: '3mb' }) de
+  src/app.ts:38, que hoy está atado a la ruta vieja (CA-20).
+
+  3) Marcas [NEEDS CLARIFICATION]: no hay ninguna. Las decisiones que tomé están
+  en Assumptions: 200 y no 201, errores REST sin extensions.code e imágenes sin
+  asociar a productos.
+
+  Qué acorté
+
+  La spec pasó de unas 340 a 258 líneas:
+  - El Input ahora es un resumen de 4 líneas.
+  - Las definiciones comunes ("PNG válido", "petición protegida", "no se guarda
+    nada") quedaron en una lista al principio.
+  - Los Why e Independent Test quedaron de una o dos líneas.
+  - Los FR, que repetían los CA, se redujeron de 14 a 8 y cada uno remite a sus
+    CA.
+  - Los SC bajaron de 6 a 4.
+  - Saqué un caso borde que era de la 040 (el rol cambiado) y un supuesto que
+    era de nivel plan.
+
+  Renumeré los FR y los SC porque todavía nadie los cita, y actualicé la
+  checklist en consecuencia. Los CA no los toqué, como pide tu memoria de no
+  renumerarlos, y no borré ninguno. Si querés sacar alguno, el único que no
+  queda afectado por el cambio de ruta es CA-25, que describe cómo se sirve
+  /uploads. Como es el último, quitarlo no deja ningún hueco en la numeración.
+
+✻ Baked for 1m 14s · done 10:49
+
+❯ Dejá el CA-25. Respondeme en tres líneas: 1) qué pasa con la ruta vieja       
+  /api/admin/subir-archivo, 2) qué cambia en admin.js, 3) si quedó alguna marca 
+  [NEEDS CLARIFICATION]. Después corré /speckit-plan y /speckit-tasks,          
+  teniendo en cuenta que el código va a salir de la rama                        
+  feat/castellini-040-administracion (PR #15), que ya cambió admin.routes.ts y  
+  admin.js. Todavía no hagas commit.                                            
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● La rama feat/castellini-040-administracion está al día con origin, en 02a6ab6.
+  Reviso qué tocó de la subida antes de responder.
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+● Se borra POST /api/admin/subir-archivo, que ahora responde 404 con sesión de
+  admin, y en admin.js solo cambia la URL de subida a '/admin/imagenes', sin
+  tocar el token CSRF ni los avisos. · summary
+
+● Skill(speckit-plan)
+  ⎿  Loaded skill
+
+  Searched for 1 pattern, ran 3 shell commands (ctrl+o to expand)
+
+● No hay hooks que correr, y como PowerShell no está instalado, copio
+  plan-template.md a mano con la fecha de hoy. Ahora escribo research.md. 
+  · summary
+
+● Write(specs/042-imagenes/research.md)
+  ⎿  Wrote 134 lines to specs/042-imagenes/research.md
+       1 # Research: 042 · Subida de imágenes del panel
+       2 
+       3 Base de código: rama `feat/castellini-040-administracion` (PR #1
+         5, `02a6ab6`). Las líneas
+       4 citadas son de esa rama, no de `master`.
+       5 
+       6 ## R1. De qué rama sale el código
+       7 
+       8 - **Decisión**: la rama `feat/castellini-042-imagenes` se crea d
+         esde
+     … +126 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Ahora el contrato, el modelo de datos, el quickstart y el plan.
+
+● Write(specs/042-imagenes/contracts/imagenes.http.md)
+  ⎿  Wrote 48 lines to specs/042-imagenes/contracts/imagenes.http.md
+       1 # Contrato REST: `POST /api/admin/imagenes`
+       2 
+       3 Única ruta de subida (constitución III). Reemplaza a `POST /api/
+         admin/subir-archivo`, que se
+       4 borra. El pedido y la respuesta son los mismos que hoy; solo cam
+         bia la ruta.
+       5 
+       6 ## Pedido
+       7 
+       8 ```http
+     … +40 lines (ctrl+o to expand)
+
+● Write(specs/042-imagenes/data-model.md)
+  ⎿  Wrote 36 lines to specs/042-imagenes/data-model.md
+       1 # Data Model: 042 · Subida de imágenes del panel
+       2 
+       3 Sin cambios en la base ni en `schema.graphql`. Las imágenes son
+         archivos en
+       4 `config.uploadsDir` (variable `UPLOADS_DIR`, por defecto `upload
+         s/` en la raíz del proyecto).
+       5 Las reglas son las que ya aplican `admin.routes.ts` e `imagenPng
+         ` (`src/validacion-archivo.ts`);
+       6 esta funcionalidad no las cambia.
+       7 
+     … +29 lines (ctrl+o to expand)
+
+● Write(specs/042-imagenes/quickstart.md)
+  ⎿  Wrote 37 lines to specs/042-imagenes/quickstart.md
+       1 # Quickstart: validar 042 · Subida de imágenes del panel
+       2 
+       3 Contrato: [contracts/imagenes.http.md](contracts/imagenes.http.m
+         d).
+       4 
+       5 ## Sin base de datos
+       6 
+       7 ```bash
+       8 npm run typecheck
+       9 npm test                 # incluye tests/integration/imagenes-ht
+     … +29 lines (~1 KB) (ctrl+o to expand)
+  Recalled 1 memory (ctrl+o to expand)
+
+● Update(specs/042-imagenes/quickstart.md)
+  ⎿  Added 1 line
+      16 
+      17  ```bash
+      18  docker compose up -d --build
+      19 +docker compose restart app   # después de editar tests desde el
+         + host: si no, el contenedor ve la copia vieja                  
+      20  docker compose exec app npm run test:seguridad   # suma tests/s
+          ubidas-regresion.test.ts
+      21  docker compose exec app npm run test:todo
+      22  ```
+
+● Write(specs/042-imagenes/plan.md)
+  ⎿  Wrote 119 lines to specs/042-imagenes/plan.md
+       1 # Implementation Plan: Subida de imágenes del panel
+       2 
+       3 **Branch**: `spec/castellini-042-imagenes` | **Date**: 2026-12-1
+         9 | **Spec**: [spec.md](spec.md)
+       4 
+       5 **Input**: Feature specification from `/specs/042-imagenes/spec.
+         md`
+       6 
+       7 ## Summary
+       8 
+     … +111 lines (ctrl+o to expand)
+
+● El plan está listo. Ahora corro /speckit-tasks.
+
+● Skill(speckit-tasks)
+  ⎿  Loaded skill
+
+● No hay hooks. setup-tasks.ps1 tampoco corre sin PowerShell; leo la plantilla
+  directamente, igual que antes.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Write(specs/042-imagenes/tasks.md)
+  ⎿  Wrote 314 lines to specs/042-imagenes/tasks.md
+       1 ---
+       2 
+       3 description: "Tareas de 042 · Subida de imágenes del panel"
+       4 ---
+       5 
+       6 # Tasks: Subida de imágenes del panel
+       7 
+       8 **Input**: Design documents from `/specs/042-imagenes/`
+       9 
+      10 **Prerequisites**: plan.md, spec.md, research.md, data-model.md,
+     … +305 lines (~16 KB) (ctrl+o to expand)
+
+● Alineo el plan, research R7 y el quickstart con los archivos de test por
+  historia que quedaron en tasks.md.
+
+● Update(specs/042-imagenes/tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      121  - [ ] T010 [US4] En `src/app.ts:37`, cambiar la ruta del `expr
+           ess.json({ limit: '3mb' })` a
+      122    `'/api/admin/imagenes'` (research R4).
+      123  - [ ] T011 [US1] Correr `npm run typecheck`, `npm test` y, den
+           tro de Docker (después de
+      124 -  `docker compose restart app`), `npx tsx --test tests/subidas
+          --regresion.test.ts` y                                         
+      124 +  `docker compose restart app`), `node --import tsx --test tes
+          +ts/subidas-regresion.test.ts` y                               
+      125    `npm run test:seguridad`, todo en verde. Guardar en `evidenc
+           ia/imagenes/verde-ruta.txt`.
+      126    Commit: `feat: 042 subida en /api/admin/imagenes (verde)`.
+      127 
+
+● Update(specs/042-imagenes/plan.md)
+  ⎿  Added 8 lines, removed 4 lines
+       87  └── public/js/admin.js           # línea 352: URL de la subida
+       88 
+       89  tests/
+       90 -├── helpers-png.ts                          # NUEVO: arma PNG 
+          -de prueba (válido, grande, grises, etc.)                      
+       91 -├── integration/imagenes-http.test.ts       # NUEVO (npm test)
+          -: CA-1–4, CA-19, CA-20                                        
+       92 -├── seguridad/imagenes-subida.test.ts       # NUEVO (test:segu
+          -ridad): CA-5–18, CA-25                                        
+       93 -├── unit/front/admin-panel.test.ts          # + CA-21–24 (lee 
+          -admin.js como texto)                                          
+       90 +├── helpers-png.ts                              # NUEVO: arma 
+          +PNG de prueba                                                 
+       91 +├── helpers-imagenes.ts                         # NUEVO: sesió
+          +n, token y subida con Supertest                               
+       92 +├── integration/imagenes-subida-http.test.ts    # NUEVO, US1 (
+          +npm test): CA-1–4                                             
+       93 +├── integration/imagenes-ruta-vieja.test.ts     # NUEVO, US4 (
+          +npm test): CA-19, CA-20                                       
+       94 +├── seguridad/imagenes-validacion.test.ts       # NUEVO, US2 (
+          +test:seguridad): CA-5–12                                      
+       95 +├── seguridad/imagenes-permisos.test.ts         # NUEVO, US3 (
+          +test:seguridad): CA-13–18                                     
+       96 +├── seguridad/imagenes-servido.test.ts          # NUEVO, US6 (
+          +test:seguridad): CA-25                                        
+       97 +├── unit/front/admin-subida.test.ts             # NUEVO, US5 (
+          +npm test): CA-21–24                                           
+       98  ├── subidas-regresion.test.ts               # heredado: ruta n
+           ueva + 404 de la vieja
+       99  └── seguridad.test.ts                       # heredado: ruta n
+           ueva (líneas 413 y 435)
+      100 
+
+● Update(specs/042-imagenes/research.md)
+  ⎿  Added 7 lines, removed 5 lines
+      79 
+      80  ## R7. Tests sin base de datos (Vitest)
+      81 
+      82 -- **Decisión**: dos archivos nuevos que importan la app real (`
+         -src/app.ts`), como                                             
+      82 +- **Decisión**: un archivo por historia, que importa la app rea
+         +l (`src/app.ts`), como                                         
+      83    `tests/integration/sesion-http.test.ts`, con `vi.mock('../../
+          src/services/usuarios.service')`
+      84    para el login por `POST /graphql`, y `UPLOADS_DIR` apuntando
+          a una carpeta temporal
+      85    (`config.uploadsDir` lee la variable al importarse: se fija e
+          n `vi.hoisted` antes de
+      86    importar la app).
+      87 -  - `tests/integration/imagenes-http.test.ts` (corre en `npm te
+         -st`): CA-1 a CA-4, CA-19,                                      
+      88 -    CA-20.                                                     
+      89 -  - `tests/seguridad/imagenes-subida.test.ts` (corre en `npm ru
+         -n test:seguridad`): CA-5 a                                     
+      90 -    CA-18 y CA-25.                                             
+      87 +  - En `tests/integration/` (corren con `npm test`): `imagenes-
+         +subida-http.test.ts` (US1,                                     
+      88 +    CA-1 a CA-4) e `imagenes-ruta-vieja.test.ts` (US4, CA-19 y 
+         +CA-20).                                                        
+      89 +  - En `tests/seguridad/` (corren con `npm run test:seguridad`)
+         +:                                                              
+      90 +    `imagenes-validacion.test.ts` (US2, CA-5 a CA-12), `imagene
+         +s-permisos.test.ts` (US3,                                      
+      91 +    CA-13 a CA-18) e `imagenes-servido.test.ts` (US6, CA-25).  
+      92 +  - Lo común va en `tests/helpers-png.ts` y `tests/helpers-imag
+         +enes.ts`.                                                      
+      93  - **Razón**: AGENTS.md regla 7. `crearAppDePrueba` solo monta `
+          /graphql`, así que no sirve
+      94    para una ruta REST. Los PNG de prueba se arman en el test (fi
+          rma, IHDR, IDAT, IEND con su
+      95    CRC), como hace `subidas-regresion.test.ts`; se comparte un h
+          elper `tests/helpers-png.ts`.
+
+● Update(specs/042-imagenes/research.md)
+  ⎿  Couldn't edit file
+
+● Update(specs/042-imagenes/research.md)
+  ⎿  Added 2 lines, removed 1 line
+      121    documenta su cabecera). La subida es REST por decisión de la
+            constitución III, así que
+      122    usar `api()` de `admin.js` no la viola.
+      123  - **Test**: no hay DOM en Vitest (`environment: 'node'`, sin j
+           sdom). Se sigue el patrón de
+      124 -  `tests/unit/front/admin-panel.test.ts`, que lee `admin.js` c
+          -omo texto: `subirArchivo` usa                                 
+      124 +  `tests/unit/front/admin-panel.test.ts`, que lee `admin.js` c
+          +omo texto, en un archivo propio                               
+      125 +  `tests/unit/front/admin-subida.test.ts`: `subirArchivo` usa 
+      126    `postJSON('/admin/imagenes'`, no queda ninguna mención de `s
+           ubir-archivo`, los mensajes
+      127    pasan por `feedback` y no hay `innerHTML` (CA-21 a CA-24).
+      128  - **Alternativa**: agregar jsdom para probar el formulario (re
+           chazada: dependencia nueva para
+
+● Update(specs/042-imagenes/quickstart.md)
+  ⎿  Added 5 lines, removed 3 lines
+       6 
+       7  ```bash
+       8  npm run typecheck
+       9 -npm test                 # incluye tests/integration/imagenes-h
+         -ttp.test.ts (CA-1 a CA-4, CA-19, CA-20)                        
+      10 -                         # y tests/unit/front/admin-panel.test.
+         -ts (CA-21 a CA-24)                                             
+      11 -npx vitest run tests/seguridad   # tests/seguridad/imagenes-sub
+         -ida.test.ts (CA-5 a CA-18, CA-25)                              
+       9 +npm test                 # tests/integration/imagenes-subida-ht
+         +tp.test.ts (CA-1 a CA-4),                                      
+      10 +                         # tests/integration/imagenes-ruta-viej
+         +a.test.ts (CA-19, CA-20)                                       
+      11 +                         # y tests/unit/front/admin-subida.test
+         +.ts (CA-21 a CA-24)                                            
+      12 +npx vitest run tests/seguridad   # tests/seguridad/imagenes-{va
+         +lidacion,permisos,servido}.test.ts                             
+      13 +                                 # (CA-5 a CA-12, CA-13 a CA-18
+         +, CA-25)                                                       
+      14  npm run check:security   # VAL-04 y VAL-05 en ✔, sin ✘ críticos
+      15  ```
+      16 
+
+● Update(specs/042-imagenes/quickstart.md)
+  ⎿  Added 2 lines, removed 1 line
+      37  ## Resultado esperado
+      38 
+      39  - Todas las corridas en verde y `check:security` sin ✘ críticos
+          .
+      40 -- `grep -rn "subir-archivo" src tests` solo encuentra el test q
+         -ue verifica el 404.                                            
+      40 +- `grep -rn "subir-archivo" src tests` no encuentra nada en `sr
+         +c/`; en `tests/` solo aparece                                  
+      41 +  en los tests que verifican el 404 o que el panel ya no la usa
+         +.                                                              
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Update(specs/042-imagenes/plan.md)
+  ⎿  Added 1 line, removed 1 line
+      112 
+      113  - **Conflictos con el PR #15** si se parte de `master` → parti
+           r de la rama de la 040 (R1).
+      114  - **Olvidar el tope de `app.ts`**: la ruta nueva respondería 4
+           13 a PNG de más de ~750 KB. Lo
+      115 -  detecta CA-20 (PNG de 1,5 MB aceptado) en `imagenes-http.tes
+          -t.ts`.                                                        
+      115 +  detecta CA-20 (PNG de 1,5 MB aceptado) en `imagenes-ruta-vie
+          +ja.test.ts`.                                                  
+      116  - **Refactor tentador de la validación duplicada**: deja VAL-0
+           4/VAL-05 en ✘ crítico (R3).
+      117  - **CA-13 mal armado**: sin token de visitante el rechazo es 4
+           03 de CSRF, no 401 (R6).
+      118  - **Contenedor con tests viejos** tras editar desde el host: `
+           docker compose restart app`
+
+● Update(specs/042-imagenes/research.md)
+  ⎿  Added 1 line, removed 1 line
+      92    - Lo común va en `tests/helpers-png.ts` y `tests/helpers-imag
+          enes.ts`.
+      93  - **Razón**: AGENTS.md regla 7. `crearAppDePrueba` solo monta `
+          /graphql`, así que no sirve
+      94    para una ruta REST. Los PNG de prueba se arman en el test (fi
+          rma, IHDR, IDAT, IEND con su
+      95 -  CRC), como hace `subidas-regresion.test.ts`; se comparte un h
+         -elper `tests/helpers-png.ts`.                                  
+      95 +  CRC), como hace `subidas-regresion.test.ts`.                 
+      96  - **CA-3 (sin sobrescribir)**: con UUID reales es trivial. Se p
+          rueba además forzando el mismo
+      97    UUID dos veces (`vi.mock('crypto', …)` que conserva el resto
+          del módulo): la segunda subida
+      98    responde 500 genérico y el primer archivo queda intacto.
+
+● Corrí /speckit-plan y /speckit-tasks. Todo quedó en specs/042-imagenes/, sin
+  commit y sin tocar código ni tests.
+
+  Archivos generados
+  - plan.md: el resumen del cambio y el Constitution Check, que pasa sin
+    violaciones. El principio V no aplica porque la ruta es REST.
+  - research.md: las decisiones R1 a R10.
+  - data-model.md: las reglas del pedido y del PNG.
+  - contracts/imagenes.http.md: cada respuesta de la ruta con su CA.
+  - quickstart.md: cómo validar el cambio.
+  - tasks.md: 26 tareas.
+
+  setup-plan.ps1 y setup-tasks.ps1 no corren porque no hay PowerShell. Hice a
+  mano lo que hacen (copiar la plantilla), ya que no hay plantillas propias del
+  proyecto. Tampoco hay hooks configurados.
+
+  Qué tomé de la rama de la 040 (PR #15)
+  - El código sale de esa rama, no de master. La 040 ya cambió los cinco
+    archivos que toca la subida, así que partir de master daría conflictos justo
+    en esas líneas.
+  - El cambio de comportamiento son tres líneas: admin.routes.ts:143
+    (/subir-archivo → /imagenes), app.ts:37 (el límite de 3 MB del cuerpo pasa a
+    la ruta nueva) y admin.js:352 (la URL de la subida).
+  - Si no se cambia app.ts:37, la ruta nueva rechaza (413) los PNG de más de
+    unos 750 KB. Lo detecta el test de CA-20.
+  - La validación que está duplicada en la ruta se deja como está. Si se saca,
+    VAL-04 y VAL-05 de check:security fallan como críticos.
+
+  Tareas por historia
+
+  ┌───────┬──────────┬────────┬─────────────────────────────────────────────┐
+  │ Fase  │ Historia │ Tareas │       Test (un archivo por historia)        │
+  ├───────┼──────────┼────────┼─────────────────────────────────────────────┤
+  │ 1–2   │ Setup y  │ 4      │ helpers-png.ts, helpers-imagenes.ts         │
+  │       │ helpers  │        │                                             │
+  ├───────┼──────────┼────────┼─────────────────────────────────────────────┤
+  │ 3     │ US1 +    │ 5 + 2  │ integration/imagenes-subida-http.test.ts,   │
+  │ (MVP) │ US4      │        │ integration/imagenes-ruta-vieja.test.ts     │
+  ├───────┼──────────┼────────┼─────────────────────────────────────────────┤
+  │ 4     │ US2      │ 2      │ seguridad/imagenes-validacion.test.ts       │
+  ├───────┼──────────┼────────┼─────────────────────────────────────────────┤
+  │ 5     │ US3      │ 2      │ seguridad/imagenes-permisos.test.ts         │
+  ├───────┼──────────┼────────┼─────────────────────────────────────────────┤
+  │ 6     │ US5      │ 4      │ unit/front/admin-subida.test.ts             │
+  ├───────┼──────────┼────────┼─────────────────────────────────────────────┤
+  │ 7     │ US6      │ 2      │ seguridad/imagenes-servido.test.ts          │
+  ├───────┼──────────┼────────┼─────────────────────────────────────────────┤
+  │ 8     │ Cierre   │ 5      │ package.json, documentación, evidencia      │
+  └───────┴──────────┴────────┴─────────────────────────────────────────────┘
+
+  Decisiones del orden de tareas que conviene que revises
+  - US1 y US4 están en la misma fase. Renombrar la ruta crea la nueva y borra la
+    vieja a la vez, así que el test del 404 tiene que estar en rojo antes de
+    ese cambio.
+  - US2, US3 y US6 no tienen commit en rojo. Prueban controles que ya existen,
+    así que pasan desde que se escriben. Para mostrar que detectan una
+    regresión, las tareas T013, T015 y T021 rompen el código a propósito, ven
+    fallar el test y lo revierten. Lo anotan en
+    evidencia/imagenes/conservacion.md para explicarlo en el PR.
+  - No se puede integrar sin la fase 6. Hasta que admin.js use la ruta nueva, la
+    subida desde el panel queda rota.
+  - CA-13 necesita token de visitante. El control de CSRF corre antes que el de
+    sesión, así que sin ningún token la respuesta es 403 y no 401.
+  - subidas-regresion.test.ts se suma a test:seguridad (T022, commit chore).
+    Necesita la base, así que corre en Docker como el resto de los tests
+    heredados. Antes hay que hacer docker compose restart app, como dice tu
+    memoria.
+
+  Pasos posibles
+  - /speckit-analyze para cruzar la spec, el plan y las tareas.
+  - El commit de la spec en esta rama: docs(spec): 042 imágenes.
+
+✻ Brewed for 5m 7s · done 10:57
+
+❯ Corré /speckit-analyze y arreglá lo que encuentre dentro de specs/042.        
+  Después respondeme en tres líneas: qué pasa con la ruta vieja                 
+  /api/admin/subir-archivo, qué cambia en admin.js, y si quedó alguna marca     
+  [NEEDS CLARIFICATION]. Recién ahí hacé el commit "spec: 042 imágenes" solo    
+  con specs/042, con el trailer. Mostrame el git add antes.                     
+
+● Skill(speckit-analyze)
+  ⎿  Loaded skill
+
+● No hay PowerShell, así que en lugar de correr check-prerequisites.ps1 verifico
+  a mano los prerequisitos. Ya existen spec.md, plan.md y tasks.md. Releo los
+  tres para el análisis.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Specification Analysis Report: specs/042-imagenes
+
+  Para el análisis también compararlo con el código de la rama de la 040. Ahí
+  aparecieron dos de los hallazgos más importantes, U1 y C1.
+
+  ID: C1
+  Categoría: Constitución
+  Severidad: CRITICAL
+  Ubicación: plan.md (Constitution Check, última fila), research.md R9
+  Resumen: La constitución dice que graphql.js "es el único archivo que hace
+    fetch", sin excepciones. El plan lo leyó como "único fetch a /graphql" y
+    marcó ✔. admin.js sigue haciendo fetch con api() (para productos, pedidos,
+    contraseña y la subida).
+  Recomendación: No reinterpretar el principio. Marcarlo como ✘ y justificarlo
+    en Complexity Tracking, como prevé Governance: es una violación anterior
+    que la 042 no agrava.
+  ────────────────────────────────────────
+  ID: C2
+  Categoría: Constitución
+  Severidad: CRITICAL
+  Ubicación: tasks.md, Implementation Strategy, punto 2
+  Resumen: El "mínimo para el PR" deja afuera las fases 4, 5 y 7. Así CA-5 a
+    CA-18 y CA-25 quedarían sin un test que empiece con su CA, y la
+    constitución II pide al menos uno por criterio.
+  Recomendación: Exigir todas las fases antes del PR.
+  ────────────────────────────────────────
+  ID: U1
+  Categoría: Inconsistencia
+  Severidad: HIGH
+  Ubicación: spec.md:20, 197 (borde "4096×4096 se acepta"); tasks.md T012
+  Resumen: El código además rechaza las imágenes que, descomprimidas, pasan de
+    16 MB: alto × (1 + ancho × canales) > 16 MiB. Un RGB de 4096×4096 se
+    rechaza. data-model.md tiene la regla, pero la spec no.
+  Recomendación: Sumar el tope de 16 MB a la definición de PNG válido, a CA-11
+    (sin cambiar su número) y a los bordes; corregir el borde en T012.
+  ────────────────────────────────────────
+  ID: A1
+  Categoría: Ambigüedad
+  Severidad: HIGH
+  Ubicación: spec.md CA-13; contrato (fila 401); research R6
+  Resumen: CA-13 no dice qué token lleva el pedido. Sin ningún token la
+    respuesta es 403 de CSRF, no 401.
+  Recomendación: En el Dado de CA-13, poner "con el token anti-CSRF de
+    visitante".
+  ────────────────────────────────────────
+  ID: F1
+  Categoría: Cobertura de campos
+  Severidad: HIGH
+  Ubicación: tasks.md T009
+  Resumen: Ninguna tarea de implementación cita data-model.md con
+    Entity.field; solo lo hacen tareas de test (T005, T012).
+  Recomendación: En T009, citar Pedido de subida.nombre, Pedido de
+    subida.contenidoBase64, Imagen subida.nombre en disco, .dirección y .bytes
+    como reglas que el handler conserva.
+  ────────────────────────────────────────
+  ID: I1
+  Categoría: Inconsistencia
+  Severidad: MEDIUM
+  Ubicación: tasks.md T003 frente a T012
+  Resumen: T003 arma PNG de tamaño "aproximado", pero T012 necesita un borde
+    exacto de 2 MB.
+  Recomendación: T003: tamaño exacto, rellenando con un bloque iCCP, que está
+    en la lista blanca.
+  ────────────────────────────────────────
+  ID: I2
+  Categoría: Inconsistencia
+  Severidad: MEDIUM
+  Ubicación: tasks.md T004
+  Resumen: Muchos logins por archivo (CA-14 usa tres roles) pueden chocar con
+    el límite de intentos de login.
+  Recomendación: Llamar reiniciarLimitesDeLogin() en beforeEach, como
+    sesion-http.test.ts.
+  ────────────────────────────────────────
+  ID: I3
+  Categoría: Inconsistencia
+  Severidad: MEDIUM
+  Ubicación: tasks.md T005; contrato (fila 500)
+  Resumen: El caso del UUID forzado verifica un 500, pero CA-3 solo habla de
+    no reemplazar. El 500 sale de Edge Cases.
+  Recomendación: Decir que CA-3 verifica que el primer archivo queda intacto y
+    que el 500 genérico verifica el caso borde.
+  ────────────────────────────────────────
+  ID: I4
+  Categoría: Deriva de términos
+  Severidad: LOW
+  Ubicación: plan.md (Constitution Check II)
+  Resumen: Dice test(rojo) → feat(verde), mientras que tasks y la constitución
+    usan test: 042 … (rojo).
+  Recomendación: Unificar con el formato de la constitución.
+  ────────────────────────────────────────
+  ID: I5
+  Categoría: Inconsistencia
+  Severidad: LOW
+  Ubicación: spec.md:16
+  Resumen: "No agrega conducta", pero CA-19 (borrar la ruta) y CA-20 (límite
+    del cuerpo) sí cambian conducta.
+  Recomendación: "No cambia la subida".
+  ────────────────────────────────────────
+  ID: I6
+  Categoría: Desactualizado
+  Severidad: LOW
+  Ubicación: spec.md (Assumptions, último punto); checklists/requirements.md
+    (Notes)
+  Resumen: Dicen que sumar la batería de subidas a test:seguridad "se decide
+    en el plan", y research R8 ya lo decidió.
+  Recomendación: Remitir a research R8.
+  ────────────────────────────────────────
+  ID: D1
+  Categoría: Duplicación
+  Severidad: LOW
+  Ubicación: spec.md FR-001 y FR-005
+  Resumen: Los dos remiten a CA-2 a CA-4.
+  Recomendación: FR-001 remite solo a CA-1.
+  ────────────────────────────────────────
+  ID: U2
+  Categoría: Subespecificación
+  Severidad: LOW
+  Ubicación: tasks.md T005 (CA-4)
+  Resumen: CA-4 dice "cualquier visitante", pero no está claro que el GET se
+    haga sin sesión.
+  Recomendación: Hacer el GET con un agente nuevo, sin sesión.
+  ────────────────────────────────────────
+  ID: D2
+  Categoría: Constitución
+  Severidad: MEDIUM (ya justificado)
+  Ubicación: tasks.md fases 4, 5 y 7
+  Resumen: Son commits de conservación sin commit en rojo. Está justificado en
+    research R6 y en el Constitution Check (no hay código de conducta nuevo).
+  Recomendación: Mantener la justificación. Las mutaciones de T013, T015 y
+    T021 sirven de evidencia de que los tests detectan una regresión.
+
+  Cobertura
+
+  ┌───────────┬───────────────┬────────────────────────┬────────────────────┐
+  │ Requisito │ ¿Tiene tarea? │         Tareas         │       Notas        │
+  ├───────────┼───────────────┼────────────────────────┼────────────────────┤
+  │ FR-001    │ ✔             │ T005, T009, T011       │                    │
+  ├───────────┼───────────────┼────────────────────────┼────────────────────┤
+  │ FR-002    │ ✔             │ T006, T007, T009       │                    │
+  ├───────────┼───────────────┼────────────────────────┼────────────────────┤
+  │ FR-003    │ ✔             │ T014, T015             │                    │
+  ├───────────┼───────────────┼────────────────────────┼────────────────────┤
+  │ FR-004    │ ✔             │ T012, T013             │                    │
+  ├───────────┼───────────────┼────────────────────────┼────────────────────┤
+  │ FR-005    │ ✔             │ T005, T020, T021       │                    │
+  ├───────────┼───────────────┼────────────────────────┼────────────────────┤
+  │ FR-006    │ ✔             │ T006, T010             │                    │
+  ├───────────┼───────────────┼────────────────────────┼────────────────────┤
+  │ FR-007    │ ✔             │ T016 a T019            │                    │
+  ├───────────┼───────────────┼────────────────────────┼────────────────────┤
+  │ FR-008    │ ✔             │ T007, T022, T023, T025 │                    │
+  ├───────────┼───────────────┼────────────────────────┼────────────────────┤
+  │ SC-001    │ ✔             │ T006, T025 (grep)      │                    │
+  ├───────────┼───────────────┼────────────────────────┼────────────────────┤
+  │ SC-002    │ ✔             │ T012, T014             │                    │
+  ├───────────┼───────────────┼────────────────────────┼────────────────────┤
+  │ SC-003    │ ✔             │ T019                   │ se verifica a mano │
+  ├───────────┼───────────────┼────────────────────────┼────────────────────┤
+  │ SC-004    │ ✔             │ T007, T023, T025       │                    │
+  └───────────┴───────────────┴────────────────────────┴────────────────────┘
+
+  Campos con restricciones
+
+  ┌──────────────────────────┬──────────────────┬──────────────────┬───────┐
+  │          Campo           │ Dónde se define  │  Tareas que lo   │ Notas │
+  │                          │                  │   implementan    │       │
+  ├──────────────────────────┼──────────────────┼──────────────────┼───────┤
+  │                          │ data-model.md,   │ ninguna (solo    │       │
+  │ Pedido de subida.nombre  │ tabla 1          │ T012, que es     │ F1    │
+  │                          │                  │ test)            │       │
+  ├──────────────────────────┼──────────────────┼──────────────────┼───────┤
+  │ Pedido de                │ data-model.md,   │ ninguna (solo    │ F1    │
+  │ subida.contenidoBase64   │ tabla 1          │ T012)            │       │
+  ├──────────────────────────┼──────────────────┼──────────────────┼───────┤
+  │ Imagen subida.nombre en  │ data-model.md,   │ ninguna (solo    │ F1    │
+  │ disco                    │ tabla 2          │ T005)            │       │
+  ├──────────────────────────┼──────────────────┼──────────────────┼───────┤
+  │ Imagen subida.dirección  │ data-model.md,   │ ninguna          │ F1    │
+  │ y .bytes                 │ tabla 2          │                  │       │
+  └──────────────────────────┴──────────────────┴──────────────────┴───────┘
+
+  Métricas: 12 requisitos (8 FR y 4 SC), 26 tareas, cobertura del 100 %. Hay 1
+  ambigüedad, 2 duplicaciones y 2 problemas críticos.
+
+  No hay hooks configurados. Como pediste, aplico las correcciones solo dentro
+  de specs/042-imagenes. Edito a mano y sin renumerar CA (en CA-11 y CA-13
+  cambio solo el texto).
+● Update(specs/042-imagenes/spec.md)
+  ⎿  Added 4 lines, removed 4 lines
+      13 
+      14  ## User Scenarios & Testing *(mandatory)*
+      15 
+      16 -Esta funcionalidad no agrega conducta: cambia el nombre de la r
+         -uta y fija por escrito los                                     
+      17 -controles que la subida ya tiene, para que no se pierdan en el 
+         -cambio.                                                        
+      16 +Esta funcionalidad no cambia lo que hace la subida: la pasa a l
+         +a ruta nueva, borra la vieja y                                 
+      17 +fija por escrito los controles que ya tiene, para que no se pie
+         +rdan en el cambio.                                             
+      18 
+      19  - Usuarios de prueba: `admin`, `barista`, `mozo`, `cliente`.
+      20 -- **PNG válido**: PNG completo, RGB o RGBA de 8 bits, sin entre
+         -lazado, hasta 4096×4096                                        
+      21 -  píxeles y 2 MB.                                              
+      20 +- **PNG válido**: PNG completo, RGB o RGBA de 8 bits, sin entre
+         +lazado, de hasta 4096 píxeles                                  
+      21 +  de ancho y de alto, hasta 2 MB, y que descomprimido no pasa d
+         +e 16 MB.                                                       
+      22  - **Petición protegida**: lleva el token anti-CSRF de la sesión
+           actual y, si informa su
+      23    origen, es del mismo sitio.
+      24  - "No se guarda nada": no aparece ningún archivo nuevo, ni dent
+          ro ni fuera de la carpeta de
+
+● Update(specs/042-imagenes/spec.md)
+  ⎿  Added 4 lines, removed 4 lines
+      86     que supera los 2 MB, **Entonces** se rechaza como datos invá
+          lidos (400) y no se guarda
+      87     nada.
+      88  7. **CA-11** — **Dado** una sesión de admin y una petición prot
+          egida, **Cuando** sube un PNG
+      89 -   de más de 4096 píxeles de ancho o de alto, en escala de gris
+         -es o con paleta, de una                                        
+      90 -   profundidad distinta de 8 bits, entrelazado, con datos despu
+         -és del final de la imagen o con                                
+      91 -   un bloque que no está en la lista de bloques permitidos, **E
+         -ntonces** se rechaza como datos                                
+      92 -   inválidos (400) y no se guarda nada.                        
+      89 +   de más de 4096 píxeles de ancho o de alto, que descomprimido
+         + pasa de 16 MB, en escala de                                   
+      90 +   grises o con paleta, de una profundidad distinta de 8 bits, 
+         +entrelazado, con datos después                                 
+      91 +   del final de la imagen o con un bloque que no está en la lis
+         +ta de bloques permitidos,                                      
+      92 +   **Entonces** se rechaza como datos inválidos (400) y no se g
+         +uarda nada.                                                    
+      93  8. **CA-12** — **Dado** cualquier subida rechazada por datos in
+          válidos, **Cuando** se lee el
+      94     mensaje de error, **Entonces** es uno de los mensajes fijos
+          en castellano ("Falta el
+      95     archivo.", "Sólo se aceptan PNG de hasta 2 MB.", "Sólo se ac
+          eptan PNG válidos de hasta
+
+● Update(specs/042-imagenes/spec.md)
+  ⎿  Added 2 lines, removed 1 line
+      110 
+      111  **Acceptance Scenarios**:
+      112 
+      113 -1. **CA-13** — **Dado** un visitante sin sesión, **Cuando** su
+          -be un PNG válido a                                            
+      113 +1. **CA-13** — **Dado** un visitante sin sesión, con el token 
+          +anti-CSRF de visitante,                                       
+      114 +   **Cuando** sube un PNG válido a                            
+      115     `/api/admin/imagenes`, **Entonces** se rechaza como no aute
+           nticado (401) y no se guarda
+      116     nada.
+      117  2. **CA-14** — **Dado** un usuario con sesión de cliente, mozo
+            o barista y una petición
+
+● Update(specs/042-imagenes/spec.md)
+  ⎿  Added 3 lines, removed 2 lines
+      195 
+      196  ### Edge Cases
+      197 
+      198 -- Límites incluidos: 2 MB, 4096×4096 píxeles y 120 caracteres 
+          -de nombre se aceptan; uno más                                 
+      199 -  se rechaza.                                                 
+      198 +- Límites incluidos: 2 MB, 4096 píxeles de ancho o de alto y 1
+          +20 caracteres de nombre se                                    
+      199 +  aceptan; uno más se rechaza.                                
+      200 +- Una imagen de 4096×4096 se rechaza aunque pese poco, porque 
+          +descomprimida pasa de 16 MB.                                  
+      201  - La extensión no distingue mayúsculas: `FOTO.PNG` se acepta.
+      202  - El base64 es estricto (sin espacios, saltos de línea ni pref
+           ijo `data:`); el panel quita el
+      203    prefijo antes de enviarlo.
+
+● Update(specs/042-imagenes/spec.md)
+  ⎿  Added 1 line, removed 1 line
+      210  ### Functional Requirements
+      211 
+      212  - **FR-001**: La subida de imágenes MUST estar en `POST /api/a
+           dmin/imagenes`, con el mismo
+      213 -  pedido (nombre y contenido en base64) y la misma respuesta q
+          -ue hoy (CA-1 a CA-4).                                         
+      213 +  pedido (nombre y contenido en base64) y la misma respuesta q
+          +ue hoy (CA-1).                                                
+      214  - **FR-002**: `/api/admin/subir-archivo` MUST dejar de existir
+           , y la subida MUST NOT estar en
+      215    ninguna otra ruta (CA-19).
+      216  - **FR-003**: La ruta nueva MUST conservar sin cambios los con
+           troles de sesión, rol admin y
+
+● Update(specs/042-imagenes/spec.md)
+  ⎿  Added 2 lines, removed 2 lines
+      256    el de cualquier ruta del panel (401 o 403).
+      257  - Las imágenes no se asocian a productos: el esquema no tiene
+           un campo de imagen.
+      258  - Las pruebas existentes nombran la ruta vieja: cambiarla en e
+           sas pruebas va en el commit en
+      259 -  rojo, sin quitar casos. Si la batería de regresión de subida
+          -s (que hoy corre solo con la                                  
+      260 -  corrida completa) se suma a la de seguridad, se decide en el
+          - plan.                                                        
+      259 +  rojo, sin quitar casos. La batería de regresión de subidas, 
+          +que hoy corre solo con la                                     
+      260 +  corrida completa, se suma a la de seguridad (research R8).  
+
+● Update(specs/042-imagenes/checklists/requirements.md)
+  ⎿  Added 5 lines, removed 2 lines
+      39    comandos del repo: eso va en `plan.md`.
+      40  - Sin marcas [NEEDS CLARIFICATION]. Las decisiones tomadas por
+          defecto están en Assumptions:
+      41    quitar la ruta vieja sin transición, 200 en vez de 201, error
+          es REST sin `extensions.code`,
+      42 -  imágenes sin asociar a productos, y si la batería de subidas 
+         -se suma a la de seguridad                                      
+      43 -  (queda para el plan).                                        
+      42 +  imágenes sin asociar a productos. La batería de subidas se su
+         +ma a la de seguridad (research                                 
+      43 +  R8).                                                         
+      44 +- /speckit-analyze (2026-12-19): se corrigieron el tope de 16 M
+         +B descomprimidos (CA-11 y                                      
+      45 +  bordes), el token de visitante en CA-13 y la referencia de FR
+         +-001. No se renumeró ningún                                    
+      46 +  CA.                                                          
+      47  - FR-008 y SC-004 exigen que se mantenga la cobertura de prueba
+          s y del checklist; cómo se
+      48    logra (pruebas a actualizar, patrones de VAL-04/VAL-05) va en
+           el plan.
+
+● Ahora plan.md y research.md (C1 e I4).
+
+● Update(specs/042-imagenes/plan.md)
+  ⎿  Added 1 line, removed 1 line
+      51  | Principio | Cumple | Cómo |
+      52  |---|---|---|
+      53  | I. Tipado estricto | ✔ | Sin `any`; la ruta ya está tipada. N
+          o hay cambios de esquema ni de codegen. |
+      54 -| II. Spec antes que código, test antes que implementación | ✔ 
+         -| CA-1 a CA-25 en Dado/Cuando/Entonces; cada test empieza con s
+         -u CA. Commits `test(rojo)` → `feat(verde)`. Los tests heredados
+         - cambian de ruta en el commit en rojo, justificado por FR-002/C
+         -A-19 (research R8). Los tests que ya pasan antes del cambio son
+         - de conservación (research R6). |                              
+      54 +| II. Spec antes que código, test antes que implementación | ✔ 
+         +| CA-1 a CA-25 en Dado/Cuando/Entonces; cada test empieza con s
+         +u CA y todos van en el PR (todas las fases). Commits `test: 042
+         + … (rojo)` → `feat: 042 … (verde)`. Los tests heredados cambian
+         + de ruta en el commit en rojo, justificado por FR-002/CA-19 (re
+         +search R8). Los tests que ya pasan antes del cambio son de cons
+         +ervación (research R6). |                                      
+      55  | III. GraphQL es otra puerta al mismo dominio | ✔ | La subida
+          queda en `POST /api/admin/imagenes`, una de las dos rutas REST
+          permitidas; la otra ruta se borra. |
+      56  | IV. Seguridad sin regresiones | ✔ | No se toca ningún control
+          . `test:seguridad` suma la batería de subidas (research R8) y u
+          n archivo Vitest nuevo; `check:security` sin ✘ críticos (VAL-04
+          /VAL-05 siguen en `admin.routes.ts`, research R3). El front mue
+          stra con `textContent`. |
+      57  | V. Errores con `extensions.code` | N/A | Aplica a `/graphql`.
+           La ruta REST conserva estados HTTP y `{ error }` en castellano
+           (spec, Assumptions). |
+
+● Update(specs/042-imagenes/plan.md)
+  ⎿  Added 2 lines, removed 2 lines
+      55  | III. GraphQL es otra puerta al mismo dominio | ✔ | La subida
+          queda en `POST /api/admin/imagenes`, una de las dos rutas REST
+          permitidas; la otra ruta se borra. |
+      56  | IV. Seguridad sin regresiones | ✔ | No se toca ningún control
+          . `test:seguridad` suma la batería de subidas (research R8) y u
+          n archivo Vitest nuevo; `check:security` sin ✘ críticos (VAL-04
+          /VAL-05 siguen en `admin.routes.ts`, research R3). El front mue
+          stra con `textContent`. |
+      57  | V. Errores con `extensions.code` | N/A | Aplica a `/graphql`.
+           La ruta REST conserva estados HTTP y `{ error }` en castellano
+           (spec, Assumptions). |
+      58 -| Restricción: `graphql.js` único `fetch` a `/graphql` | ✔ | La
+         - subida no va a `/graphql`; usa `api()` de `admin.js` (research
+         - R9). |                                                        
+      58 +| Restricción: `graphql.js` es el único archivo que hace `fetch
+         +` | ✘ justificado | `admin.js` ya hace `fetch` en `api()` (prod
+         +uctos, pedidos, contraseña y subida) en la rama de la 040. La 0
+         +42 solo cambia la URL de la subida: no agrega `fetch` ni lo agr
+         +ava. Ver Complexity Tracking y research R9. |                  
+      59 
+      60 -Re-check después del diseño: sin violaciones. No hay Complexity
+         - Tracking.                                                     
+      60 +Re-check después del diseño: una violación preexistente, justif
+         +icada en Complexity Tracking.                                  
+      61 
+      62  ## Project Structure
+      63 
+
+● Update(specs/042-imagenes/plan.md)
+  ⎿  Added 3 lines, removed 1 line
+      120 
+      121  ## Complexity Tracking
+      122 
+      123 -Sin violaciones.                                              
+      123 +| Violation | Why Needed | Simpler Alternative Rejected Becaus
+          +e |                                                           
+      124 +|-----------|------------|------------------------------------
+          +-|                                                            
+      125 +| `admin.js` hace `fetch` (en `api()`) para la subida, y la co
+          +nstitución dice que solo `graphql.js` hace `fetch` | La subida
+          + es REST por la constitución III, y `admin.js` ya usa `api()` 
+          +para las rutas REST que siguen vivas en la rama de la 040 (pro
+          +ductos, pedidos, contraseña). La 042 cambia una URL. | Mover l
+          +a subida a `graphql.js` (`window.subirImagen`) toca el módulo 
+          +con firma acordada con Persona 2, deja `api()` igual en `admin
+          +.js` por las otras rutas y no saca la violación. Cuando la últ
+          +ima ruta REST que no es imágenes salga de `admin.js`, la subid
+          +a puede pasar a `graphql.js`; eso se decide en esa spec o en u
+          +na enmienda de la constitución que nombre la excepción. |     
+
+● Update(specs/042-imagenes/research.md)
+  ⎿  Added 4 lines, removed 3 lines
+      117  - **Decisión**: en `admin.js:352` solo cambia la URL: `postJSO
+           N('/admin/subir-archivo', …)` →
+      118    `postJSON('/admin/imagenes', …)`. `api()` ya pide el token C
+           SRF, `feedback()` usa
+      119    `textContent` y el aviso "Elegí un archivo primero." ya exis
+           te.
+      120 -- **Constitución**: `graphql.js` es el único archivo que hace 
+          -`fetch` a `/graphql` (así lo                                  
+      121 -  documenta su cabecera). La subida es REST por decisión de la
+          - constitución III, así que                                    
+      122 -  usar `api()` de `admin.js` no la viola.                     
+      120 +- **Constitución**: dice que `graphql.js` es el único archivo 
+          +que hace `fetch`. `admin.js`                                  
+      121 +  ya lo hace en `api()` para las rutas REST que siguen vivas e
+          +n la rama de la 040. La 042 no                                
+      122 +  agrega `fetch`; queda como violación preexistente, justifica
+          +da en plan.md (Complexity                                     
+      123 +  Tracking).                                                  
+      124  - **Test**: no hay DOM en Vitest (`environment: 'node'`, sin j
+           sdom). Se sigue el patrón de
+      125    `tests/unit/front/admin-panel.test.ts`, que lee `admin.js` c
+           omo texto, en un archivo propio
+      126    `tests/unit/front/admin-subida.test.ts`: `subirArchivo` usa
+
+● Ahora tasks.md (C2, F1, I1, I2, I3, U2 y el borde 4096 de T012), y la línea
+  del contrato.
+
+● Update(specs/042-imagenes/tasks.md)
+  ⎿  Added 3 lines, removed 3 lines
+      55 
+      56  - [ ] T003 [P] Crear `tests/helpers-png.ts` (sin `any`): `crc32
+          `, `bloque(tipo, datos)` y
+      57    `pngDePrueba(opciones)` que arma un PNG con su CRC. Las opcio
+          nes son ancho, alto, tipo de
+      58 -  color, profundidad, entrelazado, bloque extra, bytes después 
+         -de `IEND` y tamaño objetivo                                    
+      59 -  aproximado (píxeles al azar, para que no comprima). Devuelve 
+         -`Buffer`; `aBase64(buffer)`                                    
+      60 -  aparte. Tomar `crc32` y `chunk` de `tests/subidas-regresion.t
+         -est.ts`. Debe cubrir cada                                      
+      58 +  color, profundidad, entrelazado, bloque extra, bytes después 
+         +de `IEND` y tamaño exacto en                                   
+      59 +  bytes. El tamaño exacto se logra con píxeles al azar (para qu
+         +e no comprima) más un bloque                                   
+      60 +  `iCCP` de relleno, que está en la lista blanca. Devuelve `Buf
+         +fer`; `aBase64(buffer)` aparte. Tomar `crc32` y `chunk` de `tes
+         +ts/subidas-regresion.test.ts`. Debe cubrir cada                
+      61    regla de data-model.md "Contenido PNG aceptado".
+      62  - [ ] T004 [P] Crear `tests/helpers-imagenes.ts` para Supertest
+           sobre la app real
+      63    (`src/app.ts`), siguiendo `tests/integration/sesion-http.test
+          .ts`:
+
+● Update(specs/042-imagenes/tasks.md)
+  ⎿  Added 2 lines
+      71    - fijar `process.env.UPLOADS_DIR` a una carpeta de `fs.mkdtem
+          pSync` dentro de `vi.hoisted`,
+      72      antes de importar la app;
+      73    - `vi.mock('../../src/services/usuarios.service')`;
+      74 +  - llamar `reiniciarLimitesDeLogin()` en `beforeEach`, como `s
+         +esion-http.test.ts`, para que                                  
+      75 +    los logins repetidos no choquen con el límite de intentos; 
+      76    - borrar la carpeta en `afterAll`.
+      77 
+      78  **Checkpoint**: `npm run typecheck` en verde.
+
+● Update(specs/042-imagenes/tasks.md)
+  ⎿  Added 6 lines, removed 4 lines
+       93    - **CA-2**: nombre que cumple data-model.md `Imagen subida.n
+           ombre en disco` (UUID `.png`)
+       94      y no contiene nada del nombre enviado;
+       95    - **CA-3**: dos subidas iguales dan dos `url` distintas y do
+           s archivos. Además, con
+       96 -    `vi.mock('crypto', …)` que conserva el módulo real y fija 
+          -`randomUUID`, la segunda                                      
+       97 -    subida responde 500 "Error interno del servidor." y el pri
+          -mer archivo queda igual                                       
+       98 -    (mismo contenido);                                        
+       99 -  - **CA-4**: `GET` de la `url` responde 200 con `nosniff` y C
+          -SP `sandbox`.                                                 
+       96 +    `vi.mock('crypto', …)` que conserva el módulo real y fija 
+          +`randomUUID`, la segunda subida                               
+       97 +    no reemplaza el primer archivo (mismo contenido). Que esa 
+          +segunda subida responda 500                                   
+       98 +    "Error interno del servidor." sin `url` es el caso borde d
+          +e error inesperado de la spec;                                
+       99 +    se verifica en el mismo test;                             
+      100 +  - **CA-4**: `GET` de la `url` con un agente nuevo, sin sesió
+          +n, responde 200 con `nosniff` y                               
+      101 +    CSP `sandbox`.                                            
+      102 
+      103    Ver `contracts/imagenes.http.md`.
+      104  - [ ] T006 [P] [US4] Crear `tests/integration/imagenes-ruta-vi
+           eja.test.ts` con:
+
+● Update(specs/042-imagenes/tasks.md)
+  ⎿  Added 5 lines, removed 1 line
+      121 
+      122  - [ ] T009 [US1] En `src/routes/admin.routes.ts:143`, cambiar
+           `router.post('/subir-archivo'`
+      123    por `router.post('/imagenes'` y actualizar el comentario de
+           la línea 130. No tocar el cuerpo
+      124 -  del handler: la validación previa es la que encuentran VAL-0
+          -4/VAL-05 (research R3).                                       
+      124 +  del handler: la validación previa es la que encuentran VAL-0
+          +4/VAL-05 (research R3). El                                    
+      125 +  handler tiene que seguir aplicando, sin cambios, estas regla
+          +s de data-model.md:                                           
+      126 +  - `Pedido de subida.nombre` y `Pedido de subida.contenidoBas
+          +e64`;                                                         
+      127 +  - "Contenido PNG aceptado", a través de `imagenPng`;        
+      128 +  - `Imagen subida.nombre en disco`, `Imagen subida.dirección`
+          + e `Imagen subida.bytes`.                                     
+      129  - [ ] T010 [US4] En `src/app.ts:37`, cambiar la ruta del `expr
+           ess.json({ limit: '3mb' })` a
+      130    `'/api/admin/imagenes'` (research R4).
+      131  - [ ] T011 [US1] Correr `npm run typecheck`, `npm test` y, den
+           tro de Docker (después de
+
+● Update(specs/042-imagenes/tasks.md)
+  ⎿  Added 3 lines, removed 2 lines
+      156    - **CA-9**: texto, HTML, solo la firma y un PNG con un byte
+           alterado.
+      157    - **CA-10**: 2 MB + 1 byte; acá se suma el borde de exactame
+           nte 2 MB, que se acepta.
+      158    - **CA-11**: una regla de data-model.md "Contenido PNG acept
+           ado" por caso: 4097 px de
+      159 -    ancho y de alto, grises, paleta, 16 bits, entrelazado, byt
+          -es después de `IEND` y bloque                                 
+      160 -    `tEXt`; el borde de 4096×4096 se acepta.                  
+      159 +    ancho y de alto, 4096×4096 RGB (descomprimido pasa de 16 M
+          +B), grises, paleta, 16 bits,                                  
+      160 +    entrelazado, bytes después de `IEND` y bloque `tEXt`. Los 
+          +bordes 4096×1 y 1×4096 se                                     
+      161 +    aceptan.                                                  
+      162    - **CA-12**: ningún `error` contiene el nombre ni el conteni
+           do enviados.
+      163  - [ ] T013 [US2] Comprobar que el test detecta una regresión.
+           Cambiar temporalmente
+      164    `imagenPng` en `src/validacion-archivo.ts` para que devuelva
+            los datos sin llamar a
+
+● Update(specs/042-imagenes/tasks.md)
+  ⎿  Added 2 lines, removed 1 line
+      179 
+      180  - [ ] T014 [US3] Crear `tests/seguridad/imagenes-permisos.test
+           .ts` con un PNG válido y estos
+      181    casos (orden de controles en research R6):
+      182 -  - **CA-13**: sin sesión y con token de visitante → 401;     
+      182 +  - **CA-13**: sin sesión y con token de visitante → 401 (sin 
+          +ningún token sería 403 de CSRF,                               
+      183 +    que no es este caso);                                     
+      184    - **CA-14**: cliente, mozo y barista → 403 "No tenés permiso
+           s para esta operación.";
+      185    - **CA-15**: admin sin token y con token `zz` → 403 "Token C
+           SRF inválido o ausente.";
+      186    - **CA-16**: token pedido antes del login → 403; token pedid
+           o después → llega a la
+
+● Update(specs/042-imagenes/tasks.md)
+  ⎿  Added 2 lines, removed 2 lines
+      312  1. **MVP**: fases 1 a 3. Con eso la consigna se cumple: la sub
+           ida está en
+      313     `/api/admin/imagenes` y la vieja no existe. El panel queda
+           roto hasta la fase 6, así que
+      314     **no se integra sin la fase 6**.
+      315 -2. **Mínimo para el PR**: fases 1, 2, 3 y 6 (el panel funciona
+          -) más T022–T026.                                              
+      316 -3. **Completo**: sumar las fases 4, 5 y 7, que fijan los contr
+          -oles que ya existían.                                         
+      315 +2. **PR**: todas las fases (1 a 8). La constitución II pide al
+          + menos un test por CA con su                                  
+      316 +   nombre, así que las fases 4, 5 y 7 (CA-5 a CA-18 y CA-25) n
+          +o son opcionales.                                             
+      317 
+      318  ## Notes
+      319 
+
+● Update(specs/042-imagenes/contracts/imagenes.http.md)
+  ⎿  Added 1 line, removed 1 line
+      30  | 403 | `{ "error": "Token CSRF inválido o ausente." }` | sin t
+          oken, mal formado o anónimo tras el login | CA-15, CA-16 |
+      31  | 403 | `{ "error": "Origen de petición no permitido." }` | `Or
+          igin`/`Referer` de otro sitio | CA-17 |
+      32  | 413 | `{ "error": "La solicitud es demasiado grande." }` | cu
+          erpo de más de 3 MB | — |
+      33 -| 500 | `{ "error": "Error interno del servidor." }` | error in
+         -esperado al guardar | CA-3 (UUID repetido) |                   
+      33 +| 500 | `{ "error": "Error interno del servidor." }` | error in
+         +esperado al guardar (por ejemplo, UUID repetido) | Edge Cases; 
+         +CA-3 verifica que no se reemplaza nada |                       
+      34 
+      35  Orden de los controles: tope del cuerpo → CSRF → sesión → rol →
+           validación (CA-18).
+      36 
+● Verifico que los CA siguen siendo CA-1 a CA-25 sin huecos, que no hay marcas
+  pendientes y qué entra en el commit:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Apliqué las correcciones del análisis dentro de specs/042-imagenes: la ruta
+  /api/admin/subir-archivo queda eliminada y el cambio en admin.js solo afecta a
+  la URL de subida. Ahora preparo el git add solo para esa carpeta. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Solo están en stage los 8 archivos de specs/042-imagenes. Hago el commit:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Hice el commit a42673b ("spec: 042 imágenes", con el trailer Co-Authored-By)
+  en spec/castellini-042-imagenes. Entraron solo los 8 archivos de
+  specs/042-imagenes, no queda nada pendiente y no hice push.
+
+  Estos son los cambios del análisis que conviene que mires antes de pedir la
+  review:
+
+  - Imágenes de 4096×4096: la spec decía que se aceptaban, pero el código las
+    rechaza. Además del máximo de 4096 por lado, no acepta imágenes que
+    descomprimidas pasen de 16 MB, y una RGB de 4096×4096 se pasa. Agregué ese
+    límite a la definición de PNG válido, a CA-11 (cambié solo el texto, sin
+    renumerar) y a los casos borde.
+  - CA-13: ahora dice que el visitante manda el token anti-CSRF de visitante.
+    Sin ningún token, la respuesta es 403 por CSRF y no 401.
+  - Constitución, fetch fuera de graphql.js: el plan había leído la regla como
+    "solo graphql.js hace fetch a /graphql". La regla dice "solo graphql.js hace
+    fetch", sin excepciones, y admin.js ya lo hace en api() desde antes. Ahora
+    el Constitution Check lo marca como violación previa que la 042 no agrava, y
+    la justifica en Complexity Tracking. Si el grupo prefiere sacarla, hace
+    falta una spec aparte o una enmienda a la constitución.
+  - Fases de tasks.md: borré la opción de un PR "mínimo" sin las fases 4, 5 y 7,
+    porque dejaba CA-5 a CA-18 y CA-25 sin test, y la constitución pide al
+    menos uno por CA. Ahora el PR lleva todas las fases.
+  - Ajustes en tasks.md:
+    - El helper de PNG arma archivos de tamaño exacto, para probar el borde de 2
+      MB.
+    - Los tests reinician el límite de intentos de login entre casos.
+    - T009 indica qué reglas de data-model.md tiene que seguir cumpliendo la
+      ruta después del cambio.
+    - El 500 del caso con UUID repetido ya no se atribuye a CA-3, sino al caso
+      borde de error inesperado.
+
+  .specify/feature.json (que ahora apunta a specs/042-imagenes) no aparece en
+  git status y quedó fuera del commit, como pediste.
+
+✻ Churned for 2m 19s · done 11:00
+
+※ recap: La spec 042 (subida de imágenes en /api/admin/imagenes) quedó escrita, planificada, analizada y commiteada en a42673b, solo con specs/042. El siguiente paso es hacer push y abrir el PR de la spec para que la revisen. (turn off recaps in /config)

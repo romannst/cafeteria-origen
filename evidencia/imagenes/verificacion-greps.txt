@@ -1,0 +1,10 @@
+$ grep -rn "subir-archivo" src tests
+tests/subidas-regresion.test.ts:117:  it('CA-19: con sesión admin, POST /api/admin/subir-archivo responde 404', async () => {
+tests/subidas-regresion.test.ts:122:    const res = await postConToken(http, '/api/admin/subir-archivo', {
+tests/integration/imagenes-ruta-vieja.test.ts:31:  it('CA-19: con sesión admin, POST /api/admin/subir-archivo con un PNG válido responde 404 y no guarda nada', async () => {
+tests/integration/imagenes-ruta-vieja.test.ts:54:  it('CA-20: un cuerpo de más de 1 MB a /api/admin/subir-archivo y a /api/pedidos responde 413', async () => {
+tests/helpers-imagenes.ts:48:export const RUTA_VIEJA = '/api/admin/subir-archivo';
+
+$ grep -n "fetch(" src/public/js/admin.js
+103:      ? fetch(API + '/csrf-token').then(function (res) {
+110:    return preparar.then(function () { return fetch(API + url, config); }).then(function (res) {

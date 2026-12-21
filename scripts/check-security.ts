@@ -209,7 +209,7 @@ const CONTROLES: Control[] = [
     detalle:
       'El texto de las reseñas debe tener límite de longitud y control de formato antes de guardarlo.',
     tipo: 'presente',
-    archivos: ['src/routes/comentarios.routes.ts', 'src/services/comentarios.service.ts'],
+    archivos: ['src/graphql/validacion-resena.ts', 'src/graphql/resolvers/Mutation.ts'],
     patron: /longitud|maxlength|\.length|trim\s*\(|sanitiz|escap/i,
     critico: false,
   },
@@ -510,10 +510,12 @@ const CONTROLES: Control[] = [
     id: 'CMD-02',
     categoria: 'Inyección de comandos',
     titulo: 'El comando se ejecuta sin shell y con argumentos separados',
-    detalle: 'Usar spawn("ping", ["-c", "3", host], { shell: false }).',
+    detalle:
+      'La mutación probarConexion usa spawn("ping", ["-c", "1", host], { shell: false, stdio: "ignore" }) ' +
+      'en src/services/conexion.service.ts: comando fijo, argumentos en un array y sin shell.',
     tipo: 'presente',
-    archivos: ['src/routes/admin.routes.ts'],
-    patron: /spawn\s*\(|execFile\s*\(/,
+    archivos: ['src/services/conexion.service.ts'],
+    patron: /(?:spawn|execFile)\s*\(\s*['"]ping['"]\s*,\s*\[[^\]]*\]\s*,\s*\{[^}]*\bshell\s*:\s*false\b/,
     critico: true,
   },
   {
@@ -521,9 +523,10 @@ const CONTROLES: Control[] = [
     categoria: 'Inyección de comandos',
     titulo: 'El host se valida contra una lista blanca',
     detalle:
-      'Sólo se permite consultar a los servidores de proveedor conocidos: el resto se rechaza.',
+      'Sólo se permite consultar a los servidores de proveedor conocidos: el resto se rechaza. ' +
+      'La lista vive en src/graphql/validacion-admin.ts (validarHost) y el servicio la vuelve a comprobar.',
     tipo: 'presente',
-    archivos: ['src/routes/admin.routes.ts'],
+    archivos: ['src/graphql/validacion-admin.ts'],
     patron: /whitelist|lista blanca|permitidos|HOSTS|validos/i,
     critico: true,
   },
@@ -584,7 +587,7 @@ const CONTROLES: Control[] = [
     critico: false,
   },
   // -------------------------------------------------------------------------
-  // 9. GRAPHQL (fallas 25 a 27 del TP final: plataforma y sesión)
+  // 9. GRAPHQL (fallas 25 a 27 y 29 del TP final: plataforma y sesión)
   // -------------------------------------------------------------------------
   {
     id: 'GQL-01',
@@ -654,6 +657,16 @@ const CONTROLES: Control[] = [
     tipo: 'presente',
     archivos: ['src/graphql/servidor.ts'],
     patron: /validationRules\s*:[^,]*reglasDeSeguridad\s*\(/,
+    critico: true,
+  },
+  {
+    id: 'GQL-08',
+    categoria: 'GraphQL',
+    titulo: 'Apollo Server rechaza varias operaciones en una misma petición (falla 29)',
+    detalle: 'Escribir allowBatchedHttpRequests: false en new ApolloServer(...), aunque sea el valor por defecto.',
+    tipo: 'presente',
+    archivos: ['src/graphql/servidor.ts'],
+    patron: /allowBatchedHttpRequests\s*:\s*false/,
     critico: true,
   },
 ];

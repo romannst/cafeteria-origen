@@ -49,11 +49,17 @@ import {
   MUTACION_LOGOUT,
   MARCA_PRUEBA,
   limpiarDatosDePrueba,
+  CONSULTA_USUARIOS,
+  CONSULTA_REPORTE_ORIGEN,
+  MUTACION_CAMBIAR_ROL,
 } from './helpers';
-import type { Pedido, ProductoConPrecio } from '../src/tipos';
+import type { Pedido } from '../src/tipos';
 
 /** Cuerpo JSON de una petición. */
 type Cuerpo = Record<string, unknown>;
+
+/** 040: la prueba de conexión es una mutación de GraphQL (la ruta REST desaparece). */
+const MUTACION_PROBAR_CONEXION = 'mutation ProbarConexion($host: String!) { probarConexion(host: $host) }';
 
 /** Cualquier cliente HTTP que sepa hacer un GET (agente o `conSesion`). */
 interface ClienteGet {
@@ -171,34 +177,9 @@ describe('Seguridad · Inyección SQL', () => {
     await prepararBase();
   });
 
-  test('la búsqueda del catálogo NO se puede ampliar con SQL', async () => {
-    const payload = "' or '1'='1";
-    const res = await agente().get(`/api/productos?q=${encodeURIComponent(payload)}`);
-    const productos: ProductoConPrecio[] = res.body.productos || [];
-
-    const escaparon = productos.filter(
-      (p) => !`${p.nombre} ${p.descripcion}`.toLowerCase().includes(payload)
-    );
-    assert.equal(
-      escaparon.length,
-      0,
-      `La búsqueda devolvió ${productos.length} productos (${escaparon.length} que no contienen el texto buscado): el payload sigue inyectando SQL en el catálogo.`
-    );
-  });
-
-  test('el filtro por origen NO se puede ampliar con SQL', async () => {
-    const res = await agente().get(
-      `/api/productos?variedad=${encodeURIComponent("Colombia' OR '1'='1")}`
-    );
-    const productos: ProductoConPrecio[] = res.body.productos || [];
-
-    const fueraDeColombia = productos.filter((p) => p.variedad !== 'Colombia');
-    assert.equal(
-      fueraDeColombia.length,
-      0,
-      `El filtro por origen devolvió ${productos.length} productos (${fueraDeColombia.length} de otros orígenes): el payload sigue inyectando SQL.`
-    );
-  });
+  // 043: GET /api/productos se quitó. La búsqueda (`texto`) y el filtro por origen del
+  // catálogo se prueban contra GraphQL en tests/seguridad/catalogo.seguridad.test.ts
+  // (010 T022, CA-17 y CA-18), con los mismos payloads.
 
   test('el filtro por mesa NO se puede ampliar con SQL', async () => {
     const res = await agente().get(
@@ -215,11 +196,15 @@ describe('Seguridad · Inyección SQL', () => {
   });
 
   test('el reporte por origen NO filtra otras tablas con UNION', async () => {
-    const res = await agente().get(
-      `/api/reportes/ventas-por-variedad?variedad=${encodeURIComponent(
-        "Brasil' UNION SELECT username, password, 1, 1 FROM usuarios--"
-      )}`
-    );
+    // 040: el reporte es `reportePorOrigen` (sólo admin); el UNION viaja como fecha `desde`.
+    await crearUsuarioDePrueba('sec_union', 'Sec_Clave_2024!', 'admin');
+    const http = agente();
+    assert.equal((await login(http, 'sec_union', 'Sec_Clave_2024!')).status, 200);
+    const res = await postGraphQL(http, CONSULTA_REPORTE_ORIGEN, {
+      desde: "Brasil' UNION SELECT username, password, 1, 1 FROM usuarios--",
+    });
+    assert.equal(res.body.errors?.[0]?.extensions?.code, 'BAD_USER_INPUT');
+    assert.equal(res.body.data ?? null, null);
 
     const { rows: usuarios } = await db.query('SELECT username, password FROM usuarios');
     const texto = cuerpo(res);
@@ -258,7 +243,10 @@ describe('Seguridad · Cross-Site Scripting', () => {
 
   test('el servidor NO devuelve HTML sin escapar en los errores', async () => {
     const payload = '<script>alert(1)</script>';
-    const res = await agente().get(`/api/productos/${encodeURIComponent(payload)}`);
+    // 043: antes era GET /api/productos/<payload>, que se quitó; ahora el id va a `producto(id)`.
+    const res = await postGraphQL(agente(), 'query Producto($id: ID!) { producto(id: $id) { id nombre } }', {
+      id: payload,
+    });
     const texto = cuerpo(res);
 
     assert.ok(
@@ -380,15 +368,8 @@ describe('Seguridad · Validación de entrada', () => {
 
   });
 
-  test('no se aceptan reseñas sin límite de longitud', async () => {
-    const res = await postConToken(agente(), '/api/comentarios', {
-      autor: MARCA_PRUEBA,
-      texto: 'A'.repeat(5000),
-      calificacion: 5,
-    });
-    assert.equal(res.status, 400);
-
-  });
+  // 'no se aceptan reseñas sin límite de longitud' se migró a GraphQL
+  // (tests/seguridad/resena.seguridad.test.ts, spec 011 R7).
 
   test('no se aceptan archivos ejecutables ni se escribe fuera de uploads', async () => {
     await crearUsuarioDePrueba('sec_upload', 'Sec_Clave_2024!', 'admin');
@@ -400,7 +381,7 @@ describe('Seguridad · Validación de entrada', () => {
     const contenido = Buffer.from('<script>alert(1)</script>').toString('base64');
 
     const res = await http
-      .post('/api/admin/subir-archivo', { nombre: 'prueba.html', contenidoBase64: contenido })
+      .post('/api/admin/imagenes', { nombre: 'prueba.html', contenidoBase64: contenido })
       .set('X-CSRF-Token', token);
 
     if (res.status === 200) {
@@ -422,7 +403,7 @@ describe('Seguridad · Validación de entrada', () => {
     // Path traversal: el nombre del cliente no puede escribir fuera de uploads.
     const nombreMalicioso = '../../pwned-prueba.html';
     await http
-      .post('/api/admin/subir-archivo', {
+      .post('/api/admin/imagenes', {
         nombre: nombreMalicioso,
         contenidoBase64: contenido,
       })
@@ -546,8 +527,9 @@ describe('Seguridad · Autenticación y sesiones', () => {
     const http = conSesion(cookies);
 
     for (const [metodo, ruta] of [
-      ['get', '/api/admin/usuarios'],
-      ['get', '/api/admin/productos'],
+      // 043: era /api/admin/productos, que se quitó; el control de rol de router.use
+      // responde 403 antes de buscar la ruta, así que se prueba con una que sigue viva.
+      ['get', '/api/admin/imagenes'],
     ] as const) {
       const res = await http[metodo](ruta);
       assert.ok(
@@ -555,6 +537,17 @@ describe('Seguridad · Autenticación y sesiones', () => {
         `Un usuario con rol "cliente" accedió a ${ruta} (status ${res.status}): falta el control de roles.`
       );
     }
+
+    // 040: la lista de usuarios es la consulta `usuarios` de GraphQL.
+    const graphql = agente();
+    assert.equal((await login(graphql, 'sec_autoriz', 'Sec_Clave_2024!')).status, 200);
+    const lista = await postGraphQL(graphql, CONSULTA_USUARIOS);
+    assert.equal(
+      lista.body.errors?.[0]?.extensions?.code,
+      'FORBIDDEN',
+      'Un usuario con rol "cliente" consultó `usuarios`: falta el control de roles.'
+    );
+    assert.equal(lista.body.data ?? null, null);
   });
 
   test('un usuario NO puede cambiar su propio rol a admin', async () => {
@@ -562,10 +555,11 @@ describe('Seguridad · Autenticación y sesiones', () => {
     assert.equal(res.status, 200, 'No se pudo iniciar sesión con el usuario de prueba.');
     assert.ok(id, 'No se pudo obtener el id del usuario de prueba.');
 
-    const { cookies } = await autenticar('sec_escalada', 'Sec_Clave_2024!');
-    const http = conSesion(cookies);
-
-    await http.put(`/api/admin/usuarios/${id}`, { rol: 'admin' });
+    // 040: el cambio de rol es la mutación `cambiarRol`.
+    const http = agente();
+    assert.equal((await login(http, 'sec_escalada', 'Sec_Clave_2024!')).status, 200);
+    const intento = await postGraphQL(http, MUTACION_CAMBIAR_ROL, { usuarioId: String(id), rol: 'ADMIN' });
+    assert.equal(intento.body.errors?.[0]?.extensions?.code, 'FORBIDDEN');
 
     const { rows } = await db.query('SELECT rol FROM usuarios WHERE username = $1', ['sec_escalada']);
     assert.equal(
@@ -587,39 +581,58 @@ describe('Seguridad · Inyección de comandos', () => {
     await limpiarDatosDePrueba();
   });
 
-  test('el endpoint de conexión NO ejecuta el comando inyectado', async () => {
+  test('probarConexion NO ejecuta el comando inyectado (CA-21, CA-22)', async () => {
     await crearUsuarioDePrueba('sec_cmd', 'Sec_Clave_2024!', 'admin');
     const { cookies } = await autenticar('sec_cmd', 'Sec_Clave_2024!');
-    const info = await obtenerTokenCsrf(conSesion(cookies));
-    const http = conSesion(unirCookies(cookies, info ? info.cookies : ''));
 
     const marcador = 'INYECCION_DETECTADA';
-    const res = await http
-      .post('/api/admin/probar-conexion', { host: `127.0.0.1; echo ${marcador}` })
-      .set('X-CSRF-Token', info ? info.token : '');
+    const res = await postGraphQL(request(app), MUTACION_PROBAR_CONEXION, {
+      host: `127.0.0.1; echo ${marcador}`,
+    }).set('Cookie', cookies);
 
-    const salida = `${res.body.salida || ''}\n${res.body.error || ''}`;
+    assert.equal(
+      res.body.errors?.[0]?.extensions?.code,
+      'BAD_USER_INPUT',
+      `Un host fuera de la lista blanca no se rechazó como BAD_USER_INPUT: ${res.text.slice(0, 200)}`
+    );
     assert.ok(
-      !salida.includes(marcador),
-      `El comando inyectado se ejecutó y devolvió "${marcador}". Usá spawn() con argumentos separados y shell:false, ` +
-        'y validá el host contra una lista blanca.'
+      !res.text.includes(marcador),
+      `El comando inyectado se ejecutó o la respuesta repite "${marcador}". Validá el host contra la lista blanca ` +
+        'y usá spawn() con argumentos separados y shell:false, sin devolver la salida.'
     );
   });
 
-  test('el endpoint de conexión NO ejecuta un segundo comando encadenado', async () => {
+  test('probarConexion NO ejecuta un segundo comando encadenado (CA-21, CA-22)', async () => {
     await crearUsuarioDePrueba('sec_cmd2', 'Sec_Clave_2024!', 'admin');
     const { cookies } = await autenticar('sec_cmd2', 'Sec_Clave_2024!');
+
+    const res = await postGraphQL(request(app), MUTACION_PROBAR_CONEXION, { host: '127.0.0.1 && id' }).set(
+      'Cookie',
+      cookies
+    );
+
+    assert.equal(
+      res.body.errors?.[0]?.extensions?.code,
+      'BAD_USER_INPUT',
+      `Un host fuera de la lista blanca no se rechazó como BAD_USER_INPUT: ${res.text.slice(0, 200)}`
+    );
+    assert.ok(!res.text.includes('uid='), `El comando "id" se ejecutó dentro del servidor: ${res.text.slice(0, 200)}`);
+  });
+
+  test('la ruta REST POST /api/admin/probar-conexion ya no existe (404)', async () => {
+    await crearUsuarioDePrueba('sec_cmd3', 'Sec_Clave_2024!', 'admin');
+    const { cookies } = await autenticar('sec_cmd3', 'Sec_Clave_2024!');
     const info = await obtenerTokenCsrf(conSesion(cookies));
     const http = conSesion(unirCookies(cookies, info ? info.cookies : ''));
 
     const res = await http
-      .post('/api/admin/probar-conexion', { host: '127.0.0.1 && id' })
+      .post('/api/admin/probar-conexion', { host: '127.0.0.1' })
       .set('X-CSRF-Token', info ? info.token : '');
 
-    const salida = `${res.body.salida || ''}\n${res.body.error || ''}`;
-    assert.ok(
-      !salida.includes('uid='),
-      `El comando "id" se ejecutó dentro del servidor: ${salida}`
+    assert.equal(
+      res.status,
+      404,
+      `La prueba de conexión sigue disponible por REST (status ${res.status}): debe usarse solo la mutación probarConexion.`
     );
   });
 });

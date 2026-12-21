@@ -26,16 +26,6 @@ export function pedidoValido(body: unknown): boolean {
     });
 }
 
-export function comentarioValido(body: unknown): boolean {
-  if (!body || typeof body !== 'object') return false;
-  const { autor, texto, calificacion } = body as Record<string, unknown>;
-  return typeof autor === 'string' && autor.trim().length >= 2 &&
-    autor.length <= 40 && typeof texto === 'string' &&
-    texto.trim().length >= 3 && texto.length <= 280 &&
-    Number.isInteger(calificacion) && (calificacion as number) >= 1 &&
-    (calificacion as number) <= 5;
-}
-
 export function estadoValido(estado: unknown): estado is string {
   const valoresValidosEstado = ['abierto', 'preparando', 'listo', 'entregado', 'cancelado'];
   return typeof estado === 'string' && valoresValidosEstado.includes(estado);

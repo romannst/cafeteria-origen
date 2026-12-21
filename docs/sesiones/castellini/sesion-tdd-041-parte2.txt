@@ -1,0 +1,333 @@
+ ▐▛███▛█   Claude Code v2.1.353
+▝▜██████▀  Opus 5.5 with medium effort · Claude Pro
+ ▝▝   ▝▝   ~/Escritorio/TP_5/cafeteria-origen
+
+
+❯ Rama feat/castellini-041-batching, ya rebasada sobre tp-final (la 013 entró:  
+  mostrarDetalles existe en OpcionesServidor).                                  
+  Tarea: T006 de specs/041-falla-29-batching/tasks.md. Leé solo T006,           
+  research.md R4 y el test CA-4 actual en                                       
+  tests/seguridad/falla-29-batching.test.ts.                                    
+  1. Cambiá CA-4 a it.each sobre las 4 combinaciones de produccion ×            
+  mostrarDetalles con crearAppDePrueba({ produccion, mostrarDetalles }), como   
+  dice T006. Si crearAppDePrueba no acepta mostrarDetalles, agregalo sin        
+  cambiar su comportamiento por defecto.                                        
+  2. Corré solo ese archivo de test. Si alguna combinación falla, mostrame por  
+  qué y no toques src/ todavía. Si pasan todas, es un test de conservación:     
+  probalo rompiendo el código a propósito (por ejemplo, quitando                
+  allowBatchedHttpRequests: false), mostrame que falla, revertí con git         
+  checkout -- src/ y confirmá con git diff src/ que quedó vacío.                
+  3. Marcá T001 y T006 como [x] en tasks.md y actualizá los números de T022 con 
+  el resultado de npm test y check:security.                                    
+     No hagas commit ni push sin mostrarme el git add.                          
+
+  Searched for 1 pattern, ran 1 shell command, recalled 2 memories (ctrl+o to expand)
+
+● crearAppDePrueba ya acepta mostrarDetalles (recibe OpcionesServidor completo),
+  así que no hace falta tocar el helper. Cambio CA-4:
+
+● Update(tests/seguridad/falla-29-batching.test.ts)
+  ⎿  Added 9 lines, removed 4 lines
+      75      expect(usuarios.autenticar).not.toHaveBeenCalled();
+      76    });
+      77 
+      78 +  // research.md R4: mostrarDetalles no depende de produccion; 
+         +con false pasa por mensajeSeguro.                              
+      79    it.each([
+      79 -    ['producción', true],                                      
+      80 -    ['desarrollo', false],                                     
+      81 -  ])('CA-4: en %s el rechazo es el mismo', async (_modo, produc
+         -cion) => {                                                     
+      82 -    esperarRechazo(await lote(crearAppDePrueba({ produccion }),
+         - logins(3)));                                                  
+      80 +    [true, true],                                              
+      81 +    [true, false],                                             
+      82 +    [false, true],                                             
+      83 +    [false, false],                                            
+      84 +  ])('CA-4: con produccion=%s y mostrarDetalles=%s el rechazo e
+         +s el mismo', async (produccion, mostrarDetalles) => {          
+      85 +    const res = await lote(crearAppDePrueba({ produccion, mostr
+         +arDetalles }), logins(3));                                     
+      86 +    esperarRechazo(res);                                       
+      87 +    if (!mostrarDetalles) expect(res.body.errors[0].message).no
+         +t.toBe('La consulta no es válida.');                           
+      88      expect(usuarios.autenticar).not.toHaveBeenCalled();
+      89    });
+      90 
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Pasan las 4 combinaciones (12/12 en el archivo). Como es un test de
+  conservación, lo pruebo rompiendo el código a propósito:
+
+  Searched for 1 pattern, ran 1 shell command (ctrl+o to expand)
+
+● Las 4 fallan con expected 200 to be 400: con batching habilitado, el lote se
+  ejecuta. Revierto:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Ahora corro npm test y check:security para T022 (y typecheck, porque T001 lo
+  pide):
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Todo en verde. Actualizo tasks.md a mano:
+
+● Update(specs/041-falla-29-batching/tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      25 
+      26  **Purpose**: dejar registrado el punto de partida.
+      27 
+      28 -- [ ] T001 Confirmar que la spec 013 (`fix/strizzi-falla-31`) y
+         -a está en `tp-final` y rebasar esta rama sobre `tp-final` (T006
+         - usa `mostrarDetalles`; research.md R4). Después, correr `npm r
+         -un typecheck && npm test && npm run check:security` y anotar en
+         - la descripción del PR que todo está en verde y que `scripts/ch
+         -eck-security.ts` todavía no tiene `GQL-08` (punto de partida; s
+         -in cambios de archivos)                                        
+      28 +- [x] T001 Confirmar que la spec 013 (`fix/strizzi-falla-31`) y
+         +a está en `tp-final` y rebasar esta rama sobre `tp-final` (T006
+         + usa `mostrarDetalles`; research.md R4). Después, correr `npm r
+         +un typecheck && npm test && npm run check:security` y anotar en
+         + la descripción del PR que todo está en verde y que `scripts/ch
+         +eck-security.ts` todavía no tiene `GQL-08` (punto de partida; s
+         +in cambios de archivos)                                        
+      29 
+      30  ---
+      31 
+
+● Update(specs/041-falla-29-batching/tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      50  - [x] T003 [US1] `CA-1: un lote de 3 login se rechaza sin verif
+          icar ninguna contraseña` en `tests/seguridad/falla-29-batching.
+          test.ts`: 400, `errors` de largo 1, `codigoDe(res.body) === 'BA
+          D_USER_INPUT'`, mensaje literal, `res.body.data` indefinido, `u
+          suarios.autenticar` no llamado (contrato en `contracts/respuest
+          a-batching.md`)
+      51  - [x] T004 [US1] `CA-2: un lote que mezcla consulta y mutación
+          se rechaza entero` en `tests/seguridad/falla-29-batching.test.t
+          s`: `[{ query: '{ __typename }' }, LOGIN]`, mismo rechazo, `aut
+          enticar` no llamado
+      52  - [x] T005 [US1] `CA-3` con `it.each` sobre una lista de 1 logi
+          n y una lista vacía en `tests/seguridad/falla-29-batching.test.
+          ts`: mismo rechazo
+      53 -- [ ] T006 [US1] `CA-4` con `it.each` sobre las cuatro combinac
+         -iones de `produccion` y `mostrarDetalles` (`[true, true]`, `[tr
+         -ue, false]`, `[false, true]`, `[false, false]`) con `crearAppDe
+         -Prueba({ produccion, mostrarDetalles })` en `tests/seguridad/fa
+         -lla-29-batching.test.ts`: mismo estado, código y mensaje en las
+         - cuatro; con `mostrarDetalles: false` el mensaje no es `La cons
+         -ulta no es válida.` (research.md R4). Necesita la spec 013 inte
+         -grada (`mostrarDetalles` en `OpcionesServidor`)                
+      53 +- [x] T006 [US1] `CA-4` con `it.each` sobre las cuatro combinac
+         +iones de `produccion` y `mostrarDetalles` (`[true, true]`, `[tr
+         +ue, false]`, `[false, true]`, `[false, false]`) con `crearAppDe
+         +Prueba({ produccion, mostrarDetalles })` en `tests/seguridad/fa
+         +lla-29-batching.test.ts`: mismo estado, código y mensaje en las
+         + cuatro; con `mostrarDetalles: false` el mensaje no es `La cons
+         +ulta no es válida.` (research.md R4). Necesita la spec 013 inte
+         +grada (`mostrarDetalles` en `OpcionesServidor`)                
+      54  - [x] T024 [US1] `CA-10: un arreglo de 500 login en un solo POS
+          T se rechaza sin verificar ninguna contraseña` en `tests/seguri
+          dad/falla-29-batching.test.ts`: 500 copias de `LOGIN` con varia
+          bles `{ usuario: 'admin', contrasena: 'mala' + i }`, mismo rech
+          azo de CA-1, `autenticar` no llamado. No usa `crearAppDePrueba`
+           (límite por defecto de 100 KB, el cuerpo pesa ~98 KB): arma un
+          a app propia con `express.json({ limit: '1mb' })`, el límite re
+          al de `src/app.ts`, y `crearManejadorGraphQL()` (plan.md, Tests
+          , CA-10). Sin test para el 413 de más de 1 MB (plan.md, caso bo
+          rde). Se agregó después con el número siguiente, por eso va acá
+           y no al final. → Ajustado en la review del PR #17: el test pas
+          ó de la `app` común (100 KB) a `appConLimiteReal` con 1 MB; en
+          verde (10/10 en el archivo, 105 en `npm test`, 28 en `tests/seg
+          uridad`)
+      55  - [x] T007 [P] [US1] En `tests/unit/graphql/formatear-error.tes
+          t.ts`: `CA-1: traduce "Operation batching disabled." a BAD_USER
+          _INPUT con el mensaje en castellano` (error con código `BAD_REQ
+          UEST`) y un caso de control: otro `BAD_REQUEST` conserva su men
+          saje
+      56  - [x] T008 [US1] Correr `npx vitest run tests/seguridad/falla-2
+          9-batching.test.ts tests/unit/graphql/formatear-error.test.ts`
+          y comprobar que T003–T007 y T024 fallan **sólo** por el mensaje
+           (`Operation batching disabled.` ≠ texto esperado) y que `npm r
+          un typecheck` pasa. Commit `test(rojo): 041 rechazo de lotes en
+           castellano`. → Hecho en `a77ae3a` ("test: 041 rechazo de lotes
+           en castellano (rojo)"), un solo commit en rojo con los tests d
+          e US1, US2 y US3 y el control `GQL-08` (T013 y T017)
+
+● Update(specs/041-falla-29-batching/tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      50  - [x] T003 [US1] `CA-1: un lote de 3 login se rechaza sin verif
+          icar ninguna contraseña` en `tests/seguridad/falla-29-batching.
+          test.ts`: 400, `errors` de largo 1, `codigoDe(res.body) === 'BA
+          D_USER_INPUT'`, mensaje literal, `res.body.data` indefinido, `u
+          suarios.autenticar` no llamado (contrato en `contracts/respuest
+          a-batching.md`)
+      51  - [x] T004 [US1] `CA-2: un lote que mezcla consulta y mutación
+          se rechaza entero` en `tests/seguridad/falla-29-batching.test.t
+          s`: `[{ query: '{ __typename }' }, LOGIN]`, mismo rechazo, `aut
+          enticar` no llamado
+      52  - [x] T005 [US1] `CA-3` con `it.each` sobre una lista de 1 logi
+          n y una lista vacía en `tests/seguridad/falla-29-batching.test.
+          ts`: mismo rechazo
+      53 -- [x] T006 [US1] `CA-4` con `it.each` sobre las cuatro combinac
+         -iones de `produccion` y `mostrarDetalles` (`[true, true]`, `[tr
+         -ue, false]`, `[false, true]`, `[false, false]`) con `crearAppDe
+         -Prueba({ produccion, mostrarDetalles })` en `tests/seguridad/fa
+         -lla-29-batching.test.ts`: mismo estado, código y mensaje en las
+         - cuatro; con `mostrarDetalles: false` el mensaje no es `La cons
+         -ulta no es válida.` (research.md R4). Necesita la spec 013 inte
+         -grada (`mostrarDetalles` en `OpcionesServidor`)                
+      53 +- [x] T006 [US1] `CA-4` con `it.each` sobre las cuatro combinac
+         +iones de `produccion` y `mostrarDetalles` (`[true, true]`, `[tr
+         +ue, false]`, `[false, true]`, `[false, false]`) con `crearAppDe
+         +Prueba({ produccion, mostrarDetalles })` en `tests/seguridad/fa
+         +lla-29-batching.test.ts`: mismo estado, código y mensaje en las
+         + cuatro; con `mostrarDetalles: false` el mensaje no es `La cons
+         +ulta no es válida.` (research.md R4). Necesita la spec 013 inte
+         +grada (`mostrarDetalles` en `OpcionesServidor`) → Hecho tras re
+         +basar sobre `tp-final` (`5d87f19`, PR #24). `crearAppDePrueba` 
+         +ya aceptaba `mostrarDetalles` (recibe `OpcionesServidor`), sin 
+         +cambios en el helper. Test de conservación: las cuatro en verde
+         + de entrada (12/12 en el archivo); con `allowBatchedHttpRequest
+         +s: true` en `servidor.ts` las cuatro fallan (`expected 200 to b
+         +e 400`); revertido, `git diff src/` vacío                      
+      54  - [x] T024 [US1] `CA-10: un arreglo de 500 login en un solo POS
+          T se rechaza sin verificar ninguna contraseña` en `tests/seguri
+          dad/falla-29-batching.test.ts`: 500 copias de `LOGIN` con varia
+          bles `{ usuario: 'admin', contrasena: 'mala' + i }`, mismo rech
+          azo de CA-1, `autenticar` no llamado. No usa `crearAppDePrueba`
+           (límite por defecto de 100 KB, el cuerpo pesa ~98 KB): arma un
+          a app propia con `express.json({ limit: '1mb' })`, el límite re
+          al de `src/app.ts`, y `crearManejadorGraphQL()` (plan.md, Tests
+          , CA-10). Sin test para el 413 de más de 1 MB (plan.md, caso bo
+          rde). Se agregó después con el número siguiente, por eso va acá
+           y no al final. → Ajustado en la review del PR #17: el test pas
+          ó de la `app` común (100 KB) a `appConLimiteReal` con 1 MB; en
+          verde (10/10 en el archivo, 105 en `npm test`, 28 en `tests/seg
+          uridad`)
+      55  - [x] T007 [P] [US1] En `tests/unit/graphql/formatear-error.tes
+          t.ts`: `CA-1: traduce "Operation batching disabled." a BAD_USER
+          _INPUT con el mensaje en castellano` (error con código `BAD_REQ
+          UEST`) y un caso de control: otro `BAD_REQUEST` conserva su men
+          saje
+      56  - [x] T008 [US1] Correr `npx vitest run tests/seguridad/falla-2
+          9-batching.test.ts tests/unit/graphql/formatear-error.test.ts`
+          y comprobar que T003–T007 y T024 fallan **sólo** por el mensaje
+           (`Operation batching disabled.` ≠ texto esperado) y que `npm r
+          un typecheck` pasa. Commit `test(rojo): 041 rechazo de lotes en
+           castellano`. → Hecho en `a77ae3a` ("test: 041 rechazo de lotes
+           en castellano (rojo)"), un solo commit en rojo con los tests d
+          e US1, US2 y US3 y el control `GQL-08` (T013 y T017)
+
+● Update(specs/041-falla-29-batching/tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      109  ## Phase 6: Polish & Cross-Cutting Concerns
+      110 
+      111  - [x] T021 Refactor sólo si hace falta (por ejemplo, agrupar l
+           os mensajes fijos de `formatearError` en `src/graphql/segurida
+           d.ts`), con los tests en verde. Commit `refactor: 041 …` o se
+           omite. → Se omite, no hay nada que refactorizar: el cambio en
+           `src/` son 12 líneas, y con dos mensajes fijos (introspección
+           y batching) agruparlos no simplifica nada. Conviene revisarlo
+           cuando la spec 013 (falla 31) sume sus mensajes a la misma ram
+           a de `formatearError`
+      112 -- [x] T022 Checklist de PR de AGENTS.md: `npm run typecheck &&
+          - npm test && npm run test:seguridad && npm run check:security`
+          -. La parte heredada de `test:seguridad` usa PostgreSQL: correr
+          -la con `docker compose exec app npm run test:seguridad` (reini
+          -ciar `app` antes si se editaron tests). → Corrido el 2026-12-1
+          -9 antes de `7697b29`, todo en verde: `typecheck` sin errores, 
+          -`npx vitest run` 133/133 y `test:legacy` 28/28 en Docker, `tes
+          -t:seguridad` Vitest 28/28 + heredados 29/29 en Docker, `check:
+          -security` 45/45. Después de esa corrida sólo cambiaron el info
+          -rme y este archivo. PR del código: #17; la spec está en el PR 
+          -#16                                                           
+      112 +- [x] T022 Checklist de PR de AGENTS.md: `npm run typecheck &&
+          + npm test && npm run test:seguridad && npm run check:security`
+          +. La parte heredada de `test:seguridad` usa PostgreSQL: correr
+          +la con `docker compose exec app npm run test:seguridad` (reini
+          +ciar `app` antes si se editaron tests). → Corrido el 2026-12-1
+          +9 antes de `7697b29`, todo en verde: `typecheck` sin errores, 
+          +`npx vitest run` 133/133 y `test:legacy` 28/28 en Docker, `tes
+          +t:seguridad` Vitest 28/28 + heredados 29/29 en Docker, `check:
+          +security` 45/45. Después de esa corrida sólo cambiaron el info
+          +rme y este archivo. PR del código: #17; la spec está en el PR 
+          +#16. Recorrido el 2026-12-20 tras el rebase sobre `tp-final` y
+          + T006: `typecheck` sin errores, `npm test` 317/317 (24 archivo
+          +s), Vitest de `tests/seguridad` 99/99, `check:security` 45/45.
+          + Los heredados en Docker no se recorrieron en esta pasada     
+      113  - [x] T023 Reemplazar la marca `[NEEDS CLARIFICATION]` del Inp
+           ut de `specs/041-falla-29-batching/spec.md` por la cita textua
+           l de la falla 29; justificar la defensa elegida en Assumptions
+            y cubrir el ataque de la consigna con CA-10 (T024), sin renum
+           erar. Hecho en la etapa de spec, antes del primer commit
+      114 
+      115  ---
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Terminé T006 y anoté los resultados en tasks.md. No hice git add, commit ni
+  push.
+
+  1. CA-4. Ahora es un it.each sobre las 4 combinaciones de produccion × 
+  mostrarDetalles y llama a crearAppDePrueba({ produccion, mostrarDetalles }).
+  No hubo que tocar el helper: ya recibía todo OpcionesServidor, que incluye
+  mostrarDetalles. Cuando mostrarDetalles es false, el test también comprueba
+  que el mensaje no sea La consulta no es válida., como pide R4.
+
+  2. Corrida y prueba de conservación.
+  - Con el código como está, pasan las 4 combinaciones (12/12 en el archivo).
+  - Para romperlo puse allowBatchedHttpRequests: true en
+    src/graphql/servidor.ts:56. No quité la línea porque el valor por defecto de
+    Apollo 4 ya es false: sin la línea el rechazo seguiría igual y el test
+    pasaría. Ese caso lo cubre GQL-08 en check:security.
+  - Con true fallan las 4 combinaciones con expected 200 to be 400, porque el
+    lote se ejecuta.
+  - Lo revertí con git checkout -- src/, y git diff src/ quedó vacío.
+
+  3. tasks.md. Marqué T001 y T006 con [x] y agregué en T006 cómo se hizo. En
+  T022 sumé la corrida de hoy (2026-12-20), todo en verde:
+
+  ┌───────────────────────────┬───────────────────────┐
+  │          Comando          │       Resultado       │
+  ├───────────────────────────┼───────────────────────┤
+  │ typecheck                 │ sin errores           │
+  ├───────────────────────────┼───────────────────────┤
+  │ npm test                  │ 317/317 (24 archivos) │
+  ├───────────────────────────┼───────────────────────┤
+  │ Vitest de tests/seguridad │ 99/99                 │
+  ├───────────────────────────┼───────────────────────┤
+  │ check:security            │ 45/45                 │
+  └───────────────────────────┴───────────────────────┘
+
+  Hay tres cosas que no hice:
+  - Tests heredados con base. No los corrí en esta pasada; van en Docker, como
+    dice T022.
+  - Descripción del PR. T001 también pide anotar el punto de partida ahí, y eso
+    lo tenés que hacer en GitHub.
+  - Texto de T001. Sigue diciendo que check:security "todavía no tiene GQL-08",
+    que era cierto al empezar pero ya no. Lo dejé como está.
+
+  Este es el git add que propongo, con el mensaje en test: porque el test pasa
+  de entrada y no hay fase verde:
+
+  git add tests/seguridad/falla-29-batching.test.ts 
+  specs/041-falla-29-batching/tasks.md
+  git commit -m "test: 041 CA-4 sobre produccion × mostrarDetalles" -m 
+  "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+
+  ¿Lo hago?
+
+✻ Cooked for 1m 5s · done 18:12
+
+❯ si                                                                            
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Listo, quedó el commit df1bfc7 ("test: 041 CA-4 sobre produccion ×
+  mostrarDetalles") con los dos archivos, y el árbol de trabajo está limpio. No
+  hice push.
+
+✻ Cooked for 3s · done 18:15

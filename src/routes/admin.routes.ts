@@ -2,26 +2,16 @@ import express from 'express';
 import fs from 'fs';
 import path from 'path';
 import { randomUUID } from 'crypto';
-import { spawn } from 'child_process';
 
 import config from '../config';
-import * as catalogo from '../services/catalogo.service';
 import * as usuarios from '../services/usuarios.service';
 import { requiereSesion, requiereRol, ROLES_ADMIN } from '../middleware/auth';
 import { limiteCambioPassword } from '../middleware/limites';
 import { crearSesion, destruirSesionesDeUsuario } from '../middleware/sesion';
 import { problemaDePassword } from '../passwords';
-import { leerCambiosUsuario } from '../validacion-usuario';
 import { imagenPng, MAX_BYTES } from '../validacion-archivo';
-import { idValido } from '../validacion';
 
 const router = express.Router();
-
-const HOSTS_PERMITIDOS = new Set<string>([
-  '127.0.0.1',
-  'localhost',
-  'db',
-]);
 
 /**
  * Rutas del panel de administración.
@@ -35,11 +25,6 @@ const HOSTS_PERMITIDOS = new Set<string>([
  * -----------------------------------------------------------------------------
  */
 router.use(requiereSesion);
-
-router.param('id', (req, res, next, id) => {
-  if (!idValido(id)) return res.status(400).json({ error: 'ID inválido.' });
-  next();
-});
 
 /**
  * POST /api/admin/cambiar-contrasena
@@ -81,171 +66,15 @@ router.post('/cambiar-contrasena', limiteCambioPassword, async (req, res, next) 
 // A partir de acá, sólo administradores.
 router.use(requiereRol(...ROLES_ADMIN));
 
-router.param('id', (req, res, next, id) => {
-  if (!idValido(id)) return res.status(400).json({ error: 'ID inválido.' });
-  next();
-});
-
-/** GET /api/admin/usuarios */
-router.get('/usuarios', async (req, res, next) => {
-  try {
-    res.json({ usuarios: await usuarios.listar() });
-  } catch (err) {
-    next(err);
-  }
-});
+// 040: la lista de usuarios y el cambio de rol son `usuarios` y `cambiarRol` de
+// GraphQL. La edición de contraseña y nombre de usuario ajenos se quitó (research R8,
+// opción B); la contraseña propia sigue en POST /cambiar-contrasena.
+//
+// 043: el ABM de productos es `crearProducto`, `actualizarProducto` y `eliminarProducto`
+// de GraphQL (spec 012); las rutas POST/PUT/DELETE /productos se quitaron.
 
 /**
- * PUT /api/admin/usuarios/:id
- *
- * CORREGIDO — Escalada de privilegios y asignación masiva: sólo un admin llega
- * hasta acá, se toman únicamente campos conocidos y validados, el rol sale de
- * una lista blanca y un admin no puede cambiar su propio rol (así tampoco se
- * queda el sistema sin administrador por error). La contraseña propia se
- * cambia por /cambiar-contrasena, que exige la actual.
- */
-router.put('/usuarios/:id', async (req, res, next) => {
-  try {
-    const leido = leerCambiosUsuario(req.body);
-    if ('error' in leido) {
-      return res.status(400).json({ error: leido.error });
-    }
-    const { cambios } = leido;
-    const id = Number(req.params.id);
-    const yo = req.usuario!;
-    const esPropio = id === yo.id;
-
-    if (esPropio && cambios.rol !== undefined && cambios.rol !== yo.rol) {
-      return res.status(403).json({ error: 'No podés cambiar tu propio rol.' });
-    }
-    if (esPropio && cambios.password !== undefined) {
-      return res
-        .status(403)
-        .json({ error: 'Para tu contraseña usá la opción "Cambiar mi contraseña".' });
-    }
-
-    const usuario = await usuarios.actualizar(id, cambios);
-    if (!usuario) {
-      return res.status(404).json({ error: 'Usuario no encontrado.' });
-    }
-    if (esPropio) {
-      // Se refresca la copia guardada en la sesión.
-      Object.assign(req.sesion!.usuario, {
-        username: usuario.username,
-        nombre: usuario.nombre,
-      });
-    } else {
-      // El usuario modificado tiene que volver a iniciar sesión.
-      destruirSesionesDeUsuario(id);
-    }
-    res.json(usuario);
-  } catch (err) {
-    // El nombre de usuario es único en la base.
-    if ((err as { code?: string }).code === '23505') {
-      return res.status(409).json({ error: 'Ya existe un usuario con ese nombre.' });
-    }
-    next(err);
-  }
-});
-
-/** POST /api/admin/productos — alta de producto. */
-router.post('/productos', async (req, res, next) => {
-  try {
-    const producto = await catalogo.crear(req.body || {});
-    res.status(201).json(producto);
-  } catch (err) {
-    // El nombre del producto es único en la base.
-    if ((err as { code?: string }).code === '23505') {
-      return res.status(409).json({ error: 'Ya existe un producto con ese nombre.' });
-    }
-    next(err);
-  }
-});
-
-/** PUT /api/admin/productos/:id */
-router.put('/productos/:id', async (req, res, next) => {
-  try {
-    const producto = await catalogo.actualizar(req.params.id, req.body || {});
-    if (!producto) {
-      return res.status(404).json({ error: 'Producto no encontrado.' });
-    }
-    res.json(producto);
-  } catch (err) {
-    next(err);
-  }
-});
-
-/**
- * DELETE /api/admin/productos/:id
- *
- * Token CSRF y origen verificados por el middleware montado en src/app.ts.
- */
-router.delete('/productos/:id', async (req, res, next) => {
-  try {
-    const producto = await catalogo.eliminar(req.params.id);
-    if (!producto) {
-      return res.status(404).json({ error: 'Producto no encontrado.' });
-    }
-    res.json(producto);
-  } catch (err) {
-    next(err);
-  }
-});
-
-/**
- * POST /api/admin/probar-conexion
- *
- * Corrección: validar el host contra una LISTA BLANCA y ejecutar el proceso
- * con `spawn('ping', ['-c', '3', host], { shell: false })`, sin pasar por el
- * shell.
- */
-router.post('/probar-conexion', (req, res) => {
-  const { host } = req.body || {};
-
-  if (typeof host !== 'string' || !HOSTS_PERMITIDOS.has(host)) {
-    return res.status(400).json({ error: 'Host no permitido.' });
-  }
-
-  const args = ['-c', '3', host];
-  const proc = spawn('ping', args, { shell: false });
-
-  let stdout = '';
-  let stderr = '';
-  let respondido = false;
-
-  const responder = (payload: { comando: string; salida: string; error: string | null }) => {
-    if (respondido) return;
-    respondido = true;
-    res.json(payload);
-  };
-
-  proc.stdout.on('data', (chunk) => {
-    stdout += chunk.toString();
-  });
-
-  proc.stderr.on('data', (chunk) => {
-    stderr += chunk.toString();
-  });
-
-  proc.on('error', (err) => {
-    responder({
-      comando: `ping ${args.join(' ')}`,
-      salida: stdout,
-      error: stderr || err.message,
-    });
-  });
-
-  proc.on('close', (code) => {
-    responder({
-      comando: `ping ${args.join(' ')}`,
-      salida: stdout,
-      error: stderr || (code !== 0 && code !== null ? `Proceso finalizó con código ${code}` : null),
-    });
-  });
-});
-
-/**
- * POST /api/admin/subir-archivo
+ * POST /api/admin/imagenes
  *
  * -----------------------------------------------------------------------------
  * Línea de base: carga de archivos sin restricciones (OWASP A04:2021).
@@ -258,7 +87,7 @@ router.post('/probar-conexion', (req, res) => {
  * sirve por la ruta controlada en app.ts.
  * -----------------------------------------------------------------------------
  */
-router.post('/subir-archivo', (req, res, next) => {
+router.post('/imagenes', (req, res, next) => {
   try {
     const { nombre, contenidoBase64 } = req.body || {};
 
