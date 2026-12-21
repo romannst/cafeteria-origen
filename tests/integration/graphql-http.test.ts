@@ -1,12 +1,17 @@
 /** F1 · un único endpoint POST /graphql: CSRF, GET, errores y caché. */
 import request from 'supertest';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import app from '../../src/app';
+import * as catalogo from '../../src/services/catalogo.service';
 import { codigoDe, crearAppDePrueba } from '../helpers-graphql';
 
 beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 describe('POST /graphql', () => {
@@ -78,12 +83,13 @@ describe('Errores por HTTP', () => {
   const graphql = crearAppDePrueba();
 
   it('CA-4: un error inesperado llega genérico, sin stack ni detalle interno', async () => {
-    // Query.productos todavía no tiene resolver: devolver null en un campo no nulo es un error interno.
+    // Forzamos un fallo inesperado en un resolver real para verificar el formateo seguro.
+    vi.spyOn(catalogo, 'listar').mockRejectedValueOnce(new Error('SELECT password FROM usuarios'));
     const res = await request(graphql).post('/graphql').send({ query: '{ productos { id } }' });
     expect(res.status).toBe(200);
     expect(codigoDe(res.body)).toBe('INTERNAL_SERVER_ERROR');
     expect(res.body.errors[0].message).toBe('Error interno del servidor.');
-    expect(JSON.stringify(res.body)).not.toMatch(/stacktrace|non-nullable|node_modules/);
+    expect(JSON.stringify(res.body)).not.toMatch(/stacktrace|SELECT password|node_modules/);
   });
 
   it('CA-6: una operación inválida es BAD_USER_INPUT', async () => {

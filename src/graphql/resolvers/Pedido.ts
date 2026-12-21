@@ -3,7 +3,12 @@ import type { PedidoResolvers } from '../generated/tipos';
 
 export const Pedido: PedidoResolvers = {
   id: (pedido: any) => String(pedido.id),
-  estado: (pedido: any) => String(pedido.estado).toUpperCase() as any,
+  estado: (pedido: any) => {
+    const raw = String(pedido.estado ?? '').toUpperCase();
+    if (raw === 'ABIERTO') return 'PENDIENTE' as any;
+    if (raw === 'CERRADO') return 'ENTREGADO' as any;
+    return raw as any;
+  },
   creadoEn: (pedido: any) => new Date(pedido.creado_en).toISOString(),
   total: (pedido: any) => Math.round(Number(pedido.total)),
   mesa: async (pedido: any, _args, ctx) => {

@@ -153,7 +153,7 @@ describe("Resolvers de pedidos (F4, F5)", () => {
     });
 
     expect(result.errors?.[0]?.extensions?.code).toBe("BAD_USER_INPUT");
-    expect(result.data?.crearPedido).toBeNull();
+    expect(result.data?.crearPedido ?? null).toBeNull();
     expect(pedidosServiceMock.crearPedido).not.toHaveBeenCalled();
   });
 

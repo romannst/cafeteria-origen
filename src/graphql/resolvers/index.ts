@@ -1,3 +1,8 @@
+import type { Resolvers } from '../generated/tipos';
+import * as pedidosService from '../../services/pedidos.service';
+import { Mutation } from './Mutation';
+import { Producto } from './Producto';
+import { Query } from './Query';
 import { Resena } from './Resena';
 import { TipoProducto } from './TipoProducto';
 import { Usuario } from './Usuario';
@@ -29,9 +34,6 @@ export const resolvers: Resolvers = {
     ...Mutation,
     ...(pedidoResolvers.Mutation as unknown as Partial<Resolvers['Mutation']>),
   },
-  Usuario,
-  Query,
-  Mutation,
   TipoProducto,
   Usuario,
   Producto,
