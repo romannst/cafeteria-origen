@@ -141,3 +141,49 @@ describe('admin.js · sin HTML armado con datos', () => {
     expect(ADMIN_JS).not.toContain(api);
   });
 });
+
+/**
+ * 043: la sección de productos usa las operaciones de la 010 y la 012
+ * (contracts/panel-productos.md, "Operaciones"). Cada historia suma la suya.
+ */
+const OPERACIONES_PRODUCTOS = [
+  { constante: 'OP_PRODUCTOS', tipo: 'query', nombre: 'ProductosPanel', raiz: 'productos', ca: 'CA-1' },
+  { constante: 'OP_CREAR_PRODUCTO', tipo: 'mutation', nombre: 'CrearProducto', raiz: 'crearProducto', ca: 'CA-5' },
+  { constante: 'OP_ELIMINAR_PRODUCTO', tipo: 'mutation', nombre: 'EliminarProducto', raiz: 'eliminarProducto', ca: 'CA-14' },
+  { constante: 'OP_ACTUALIZAR_PRODUCTO', tipo: 'mutation', nombre: 'ActualizarProducto', raiz: 'actualizarProducto', ca: 'CA-10' },
+] as const;
+
+describe('043 · admin.js · operaciones de la sección de productos', () => {
+  it.each(OPERACIONES_PRODUCTOS)(
+    '$ca: $constante existe y es la $tipo con nombre $nombre sobre $raiz',
+    ({ constante, tipo, nombre, raiz }) => {
+      expect(textoDeOperacion(constante), `${constante} no está declarada como texto literal`).not.toBeNull();
+      const op = operacion(documento(constante));
+
+      expect(op.operation).toBe(tipo);
+      expect(op.name?.value).toBe(nombre);
+      expect(nombresDeCampos(op.selectionSet)).toEqual([raiz]);
+    }
+  );
+
+  it.each(OPERACIONES_PRODUCTOS)('$ca: $constante valida contra schema.graphql', ({ constante }) => {
+    expect(textoDeOperacion(constante), `${constante} no está declarada como texto literal`).not.toBeNull();
+
+    expect(validate(ESQUEMA, documento(constante)).map((e) => e.message)).toEqual([]);
+  });
+
+  it('CA-1: OP_PRODUCTOS pide lo que muestran la lista y el formulario de edición', () => {
+    const productos = campo(operacion(documento('OP_PRODUCTOS')).selectionSet, 'productos');
+
+    expect(nombresDeCampos(productos?.selectionSet)).toEqual(
+      expect.arrayContaining(['id', 'nombre', 'tipo', 'descripcion', 'tamanio', 'gramosCafe', 'variedad', 'precio'])
+    );
+    expect(nombresDeCampos(campo(productos?.selectionSet, 'variedad')?.selectionSet)).toEqual(['nombre']);
+  });
+});
+
+describe('043 · admin.js · sin rutas REST de productos', () => {
+  it.each(["'/productos'", "'/admin/productos"])('CA-20: no llama a %s', (ruta) => {
+    expect(ADMIN_JS).not.toContain(ruta);
+  });
+});

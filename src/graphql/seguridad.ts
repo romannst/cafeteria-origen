@@ -4,6 +4,7 @@
  *  - formatearError   : formato de errores; no filtra stack, SQL ni detalle interno (falla 21-22).
  *  - reglaLimiteProfundidad : máximo de niveles por operación (falla 27).
  *  - reglaLimiteAlias : máximo de alias por operación (falla 26).
+ *  - MENSAJE_BATCHING : rechazo en castellano de un array de operaciones (falla 29).
  *
  * Los límites de costo y paginación (falla 28) los agrega Persona 4 en este
  * archivo; las sugerencias del esquema (falla 31) las desactiva Persona 2 en
@@ -40,6 +41,10 @@ const CODIGOS_DE_ENTRADA_INVALIDA = new Set([
 
 const MENSAJE_INTROSPECCION = 'La introspección del esquema no está habilitada.';
 
+/** Falla 29: Apollo rechaza un array de operaciones antes de ejecutar ninguna. */
+const MENSAJE_BATCHING_APOLLO = 'Operation batching disabled.';
+export const MENSAJE_BATCHING = 'No se aceptan varias operaciones en una misma petición.';
+
 /** Baja por `originalError` hasta el error que realmente se lanzó. */
 function errorOriginal(error: unknown): unknown {
   let actual = error;
@@ -74,7 +79,9 @@ export function formatearError(formateado: GraphQLFormattedError, error: unknown
   if (typeof codigo === 'string' && CODIGOS_DE_ENTRADA_INVALIDA.has(codigo)) {
     const message = formateado.message.startsWith('GraphQL introspection is not allowed')
       ? MENSAJE_INTROSPECCION
-      : formateado.message;
+      : formateado.message === MENSAJE_BATCHING_APOLLO
+        ? MENSAJE_BATCHING
+        : formateado.message;
     return { ...base, message, extensions: { code: 'BAD_USER_INPUT' } };
   }
 

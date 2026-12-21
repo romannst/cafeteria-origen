@@ -1,0 +1,47 @@
+
+> cafeteria-origen@1.0.0 test
+> vitest run --passWithNoTests tests/unit tests/resolvers tests/integration
+
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vitest.config.mts:8:36). Use `import.meta.dirname` instead
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/nicolas/Escritorio/TP_5/cafeteria-origen[39m
+
+ [32m✓[39m tests/integration/administracion-http.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 135[2mms[22m[39m
+ [32m✓[39m tests/resolvers/administracion.test.ts [2m([22m[2m24 tests[22m[2m)[22m[33m 520[2mms[22m[39m
+[90mstderr[2m | tests/integration/imagenes-ruta-vieja.test.ts[2m > [22m[2mTope del cuerpo[2m > [22m[2mCA-20: un cuerpo de más de 1 MB a /api/admin/subir-archivo y a /api/pedidos responde 413
+[22m[39m[error] [33m413[39m POST /api/admin/subir-archivo PayloadTooLargeError
+
+[90mstderr[2m | tests/integration/imagenes-ruta-vieja.test.ts[2m > [22m[2mTope del cuerpo[2m > [22m[2mCA-20: un cuerpo de más de 1 MB a /api/admin/subir-archivo y a /api/pedidos responde 413
+[22m[39m[error] [33m413[39m POST /api/pedidos PayloadTooLargeError
+
+ [32m✓[39m tests/integration/imagenes-ruta-vieja.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 674[2mms[22m[39m
+   [32m✓[39m Tope del cuerpo [2m(2)[22m
+     [33m[2m✓[22m[39m CA-20: un PNG válido de 1,5 MB se acepta en /api/admin/imagenes[33m 442[2mms[22m[39m
+ [32m✓[39m tests/resolvers/sesion.test.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 271[2mms[22m[39m
+ [32m✓[39m tests/integration/imagenes-subida-http.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 343[2mms[22m[39m
+ [32m✓[39m tests/unit/graphql-cliente.test.ts [2m([22m[2m21 tests[22m[2m)[22m[32m 72[2mms[22m[39m
+ [32m✓[39m tests/integration/graphql-http.test.ts [2m([22m[2m12 tests[22m[2m)[22m[33m 324[2mms[22m[39m
+ [32m✓[39m tests/unit/servicios/reportes-normalizacion.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+ [32m✓[39m tests/unit/front/graphql-subida.test.ts [2m([22m[2m21 tests[22m[2m)[22m[32m 68[2mms[22m[39m
+ [32m✓[39m tests/unit/graphql/formatear-error.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+ [32m✓[39m tests/integration/sesion-http.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 370[2mms[22m[39m
+ [32m✓[39m tests/unit/front/admin-subida.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 29[2mms[22m[39m
+ [32m✓[39m tests/unit/graphql/limite-alias.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 26[2mms[22m[39m
+ [32m✓[39m tests/unit/servicios/conexion.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 31[2mms[22m[39m
+ [32m✓[39m tests/unit/front/admin-panel.test.ts [2m([22m[2m19 tests[22m[2m)[22m[32m 28[2mms[22m[39m
+ [32m✓[39m tests/unit/graphql/rate-limit-login.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m tests/unit/graphql/validacion-admin.test.ts [2m([22m[2m35 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+ [32m✓[39m tests/unit/graphql/validacion-sesion.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m tests/unit/graphql/limite-profundidad.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 54[2mms[22m[39m
+ [32m✓[39m tests/unit/graphql/autorizacion.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m20 passed[39m[22m[90m (20)[39m
+[2m      Tests [22m [1m[32m263 passed[39m[22m[90m (263)[39m
+[2m   Start at [22m 16:44:16
+[2m   Duration [22m 5.75s[2m (import 51%, tests 26%, transform 22%, worker 1%)[22m
+
+[2m    Isolate [22m [33m20 workers spawned[39m[2m · ~149ms startup each (spawn + environment, per file)[22m
+[2m            [22m [2mat least ~846ms faster with [22m[33misolate: false[39m[2m — reuses workers across files instead of one per file[22m
+

@@ -51,6 +51,10 @@ err.errores  // el arreglo errors completo, para depurar ([] en RED y CLIENTE)
 - `consultar` nunca toca el DOM. Cada pantalla decide cómo mostrar el error (con
   `textContent`) y conserva su estado: carrito, formulario y filtros.
 
+- `graphql.js` expone también `window.subirImagen(nombre, contenidoBase64)`, la subida de
+  imágenes del panel (spec 042). Rechaza con el mismo `ErrorGraphQL` y no cambia
+  `consultar`. Su contrato está en `specs/042-imagenes/contracts/cliente-subida.md`.
+
 ## Uso típico
 
 ```js

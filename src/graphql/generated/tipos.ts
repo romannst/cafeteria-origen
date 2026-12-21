@@ -1,5 +1,5 @@
 import type { GraphQLResolveInfo } from 'graphql';
-import type { UsuarioSesion } from '../../tipos';
+import type { UsuarioSesion, ProductoConPrecio, Comentario } from '../../tipos';
 import type { ProductoMasVendidoResumen } from '../../services/reportes.service';
 import type { Contexto } from '../contexto';
 export type Maybe<T> = T | null;
@@ -13,6 +13,18 @@ export type Scalars = {
   Boolean: { input: boolean; output: boolean; }
   Int: { input: number; output: number; }
   Float: { input: number; output: number; }
+};
+
+export type CambiosProducto = {
+  activo?: InputMaybe<Scalars['Boolean']['input']>;
+  descripcion?: InputMaybe<Scalars['String']['input']>;
+  gramosCafe?: InputMaybe<Scalars['Int']['input']>;
+  nombre?: InputMaybe<Scalars['String']['input']>;
+  origen?: InputMaybe<Scalars['String']['input']>;
+  precioBase?: InputMaybe<Scalars['Int']['input']>;
+  precioPorGramo?: InputMaybe<Scalars['Int']['input']>;
+  tamanio?: InputMaybe<Scalars['String']['input']>;
+  tipo?: InputMaybe<TipoProducto>;
 };
 
 export type EstadoPedido =
@@ -55,13 +67,23 @@ export type MesaPedidosArgs = {
 
 export type Mutation = {
   __typename?: 'Mutation';
+  actualizarProducto: Producto;
   cambiarEstadoPedido: Pedido;
   cambiarRol: Usuario;
   crearPedido: Pedido;
+  crearProducto: Producto;
   crearResena: Resena;
+  eliminarProducto: Producto;
+  eliminarResena: Resena;
   login: Usuario;
   logout: Scalars['Boolean']['output'];
   probarConexion: Scalars['Boolean']['output'];
+};
+
+
+export type MutationActualizarProductoArgs = {
+  cambios: CambiosProducto;
+  id: Scalars['ID']['input'];
 };
 
 
@@ -82,9 +104,24 @@ export type MutationCrearPedidoArgs = {
 };
 
 
+export type MutationCrearProductoArgs = {
+  datos: ProductoNuevo;
+};
+
+
 export type MutationCrearResenaArgs = {
   puntaje: Scalars['Int']['input'];
   texto: Scalars['String']['input'];
+};
+
+
+export type MutationEliminarProductoArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type MutationEliminarResenaArgs = {
+  id: Scalars['ID']['input'];
 };
 
 
@@ -115,6 +152,8 @@ export type Pedido = {
 
 export type Producto = {
   __typename?: 'Producto';
+  activo: Scalars['Boolean']['output'];
+  descripcion: Scalars['String']['output'];
   gramosCafe?: Maybe<Scalars['Int']['output']>;
   id: Scalars['ID']['output'];
   nombre: Scalars['String']['output'];
@@ -130,6 +169,17 @@ export type ProductoMasVendido = {
   nombre: Scalars['String']['output'];
   productoId: Scalars['ID']['output'];
   unidades: Scalars['Int']['output'];
+};
+
+export type ProductoNuevo = {
+  descripcion?: InputMaybe<Scalars['String']['input']>;
+  gramosCafe?: InputMaybe<Scalars['Int']['input']>;
+  nombre: Scalars['String']['input'];
+  origen?: InputMaybe<Scalars['String']['input']>;
+  precioBase: Scalars['Int']['input'];
+  precioPorGramo?: InputMaybe<Scalars['Int']['input']>;
+  tamanio?: InputMaybe<Scalars['String']['input']>;
+  tipo: TipoProducto;
 };
 
 export type Query = {
@@ -314,21 +364,23 @@ export type DirectiveResolverFn<TResult = Record<PropertyKey, never>, TParent = 
 /** Mapping between all available schema types and the resolvers types */
 export type ResolversTypes = {
   Boolean: ResolverTypeWrapper<Scalars['Boolean']['output']>;
+  CambiosProducto: CambiosProducto;
   EstadoPedido: EstadoPedido;
   FiltroProductos: FiltroProductos;
   ID: ResolverTypeWrapper<Scalars['ID']['output']>;
   Int: ResolverTypeWrapper<Scalars['Int']['output']>;
-  ItemPedido: ResolverTypeWrapper<ItemPedido>;
+  ItemPedido: ResolverTypeWrapper<Omit<ItemPedido, 'producto'> & { producto: ResolversTypes['Producto'] }>;
   ItemPedidoInput: ItemPedidoInput;
-  Mesa: ResolverTypeWrapper<Mesa>;
+  Mesa: ResolverTypeWrapper<Omit<Mesa, 'pedidos'> & { pedidos: Array<ResolversTypes['Pedido']> }>;
   Mutation: ResolverTypeWrapper<Record<PropertyKey, never>>;
   NuevoPedidoInput: NuevoPedidoInput;
-  Pedido: ResolverTypeWrapper<Pedido>;
-  Producto: ResolverTypeWrapper<Producto>;
+  Pedido: ResolverTypeWrapper<Omit<Pedido, 'items' | 'mesa'> & { items: Array<ResolversTypes['ItemPedido']>, mesa?: Maybe<ResolversTypes['Mesa']> }>;
+  Producto: ResolverTypeWrapper<ProductoConPrecio>;
   ProductoMasVendido: ResolverTypeWrapper<ProductoMasVendidoResumen>;
+  ProductoNuevo: ProductoNuevo;
   Query: ResolverTypeWrapper<Record<PropertyKey, never>>;
   ReporteOrigen: ResolverTypeWrapper<ReporteOrigen>;
-  Resena: ResolverTypeWrapper<Resena>;
+  Resena: ResolverTypeWrapper<Comentario>;
   ResumenVentas: ResolverTypeWrapper<Omit<ResumenVentas, 'masVendido'> & { masVendido?: Maybe<ResolversTypes['ProductoMasVendido']> }>;
   Rol: Rol;
   String: ResolverTypeWrapper<Scalars['String']['output']>;
@@ -342,20 +394,22 @@ export type ResolversTypes = {
 /** Mapping between all available schema types and the resolvers parents */
 export type ResolversParentTypes = {
   Boolean: Scalars['Boolean']['output'];
+  CambiosProducto: CambiosProducto;
   FiltroProductos: FiltroProductos;
   ID: Scalars['ID']['output'];
   Int: Scalars['Int']['output'];
-  ItemPedido: ItemPedido;
+  ItemPedido: Omit<ItemPedido, 'producto'> & { producto: ResolversParentTypes['Producto'] };
   ItemPedidoInput: ItemPedidoInput;
-  Mesa: Mesa;
+  Mesa: Omit<Mesa, 'pedidos'> & { pedidos: Array<ResolversParentTypes['Pedido']> };
   Mutation: Record<PropertyKey, never>;
   NuevoPedidoInput: NuevoPedidoInput;
-  Pedido: Pedido;
-  Producto: Producto;
+  Pedido: Omit<Pedido, 'items' | 'mesa'> & { items: Array<ResolversParentTypes['ItemPedido']>, mesa?: Maybe<ResolversParentTypes['Mesa']> };
+  Producto: ProductoConPrecio;
   ProductoMasVendido: ProductoMasVendidoResumen;
+  ProductoNuevo: ProductoNuevo;
   Query: Record<PropertyKey, never>;
   ReporteOrigen: ReporteOrigen;
-  Resena: Resena;
+  Resena: Comentario;
   ResumenVentas: Omit<ResumenVentas, 'masVendido'> & { masVendido?: Maybe<ResolversParentTypes['ProductoMasVendido']> };
   String: Scalars['String']['output'];
   UnidadesPorTipo: UnidadesPorTipo;
@@ -377,10 +431,14 @@ export type MesaResolvers<ContextType = Contexto, ParentType extends ResolversPa
 };
 
 export type MutationResolvers<ContextType = Contexto, ParentType extends ResolversParentTypes['Mutation'] = ResolversParentTypes['Mutation']> = {
+  actualizarProducto?: Resolver<ResolversTypes['Producto'], ParentType, ContextType, RequireFields<MutationActualizarProductoArgs, 'cambios' | 'id'>>;
   cambiarEstadoPedido?: Resolver<ResolversTypes['Pedido'], ParentType, ContextType, RequireFields<MutationCambiarEstadoPedidoArgs, 'estado' | 'id'>>;
   cambiarRol?: Resolver<ResolversTypes['Usuario'], ParentType, ContextType, RequireFields<MutationCambiarRolArgs, 'rol' | 'usuarioId'>>;
   crearPedido?: Resolver<ResolversTypes['Pedido'], ParentType, ContextType, RequireFields<MutationCrearPedidoArgs, 'input'>>;
+  crearProducto?: Resolver<ResolversTypes['Producto'], ParentType, ContextType, RequireFields<MutationCrearProductoArgs, 'datos'>>;
   crearResena?: Resolver<ResolversTypes['Resena'], ParentType, ContextType, RequireFields<MutationCrearResenaArgs, 'puntaje' | 'texto'>>;
+  eliminarProducto?: Resolver<ResolversTypes['Producto'], ParentType, ContextType, RequireFields<MutationEliminarProductoArgs, 'id'>>;
+  eliminarResena?: Resolver<ResolversTypes['Resena'], ParentType, ContextType, RequireFields<MutationEliminarResenaArgs, 'id'>>;
   login?: Resolver<ResolversTypes['Usuario'], ParentType, ContextType, RequireFields<MutationLoginArgs, 'contrasena' | 'usuario'>>;
   logout?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
   probarConexion?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType, RequireFields<MutationProbarConexionArgs, 'host'>>;
@@ -396,6 +454,8 @@ export type PedidoResolvers<ContextType = Contexto, ParentType extends Resolvers
 };
 
 export type ProductoResolvers<ContextType = Contexto, ParentType extends ResolversParentTypes['Producto'] = ResolversParentTypes['Producto']> = {
+  activo?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  descripcion?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
   gramosCafe?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   nombre?: Resolver<ResolversTypes['String'], ParentType, ContextType>;

@@ -4,9 +4,7 @@ import helmet from 'helmet';
 
 import config from './config';
 import { rutaNoEncontrada, manejadorErrores } from './middleware/errores';
-import productosRoutes from './routes/productos.routes';
 import pedidosRoutes from './routes/pedidos.routes';
-import comentariosRoutes from './routes/comentarios.routes';
 import adminRoutes from './routes/admin.routes';
 import debugRoutes from './routes/debug.routes';
 import { obtenerToken, protegerCsrf } from './middleware/csrf';
@@ -34,7 +32,7 @@ app.use(
   })
 );
 
-app.use('/api/admin/subir-archivo', express.json({ limit: '3mb' }));
+app.use('/api/admin/imagenes', express.json({ limit: '3mb' }));
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true }));
 
@@ -62,9 +60,7 @@ app.use('/graphql', crearManejadorGraphQL());
 app.get('/api/csrf-token', obtenerToken);
 app.use('/api', protegerCsrf);
 
-app.use('/api/productos', productosRoutes);
 app.use('/api/pedidos', pedidosRoutes);
-app.use('/api/comentarios', comentariosRoutes);
 app.use('/api/admin', adminRoutes);
 
 if (config.enableDebugRoutes) {

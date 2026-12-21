@@ -4,14 +4,12 @@ import path from 'path';
 import { randomUUID } from 'crypto';
 
 import config from '../config';
-import * as catalogo from '../services/catalogo.service';
 import * as usuarios from '../services/usuarios.service';
 import { requiereSesion, requiereRol, ROLES_ADMIN } from '../middleware/auth';
 import { limiteCambioPassword } from '../middleware/limites';
 import { crearSesion, destruirSesionesDeUsuario } from '../middleware/sesion';
 import { problemaDePassword } from '../passwords';
 import { imagenPng, MAX_BYTES } from '../validacion-archivo';
-import { idValido } from '../validacion';
 
 const router = express.Router();
 
@@ -27,11 +25,6 @@ const router = express.Router();
  * -----------------------------------------------------------------------------
  */
 router.use(requiereSesion);
-
-router.param('id', (req, res, next, id) => {
-  if (!idValido(id)) return res.status(400).json({ error: 'ID inválido.' });
-  next();
-});
 
 /**
  * POST /api/admin/cambiar-contrasena
@@ -73,61 +66,15 @@ router.post('/cambiar-contrasena', limiteCambioPassword, async (req, res, next) 
 // A partir de acá, sólo administradores.
 router.use(requiereRol(...ROLES_ADMIN));
 
-router.param('id', (req, res, next, id) => {
-  if (!idValido(id)) return res.status(400).json({ error: 'ID inválido.' });
-  next();
-});
-
 // 040: la lista de usuarios y el cambio de rol son `usuarios` y `cambiarRol` de
 // GraphQL. La edición de contraseña y nombre de usuario ajenos se quitó (research R8,
 // opción B); la contraseña propia sigue en POST /cambiar-contrasena.
-
-/** POST /api/admin/productos — alta de producto. */
-router.post('/productos', async (req, res, next) => {
-  try {
-    const producto = await catalogo.crear(req.body || {});
-    res.status(201).json(producto);
-  } catch (err) {
-    // El nombre del producto es único en la base.
-    if ((err as { code?: string }).code === '23505') {
-      return res.status(409).json({ error: 'Ya existe un producto con ese nombre.' });
-    }
-    next(err);
-  }
-});
-
-/** PUT /api/admin/productos/:id */
-router.put('/productos/:id', async (req, res, next) => {
-  try {
-    const producto = await catalogo.actualizar(req.params.id, req.body || {});
-    if (!producto) {
-      return res.status(404).json({ error: 'Producto no encontrado.' });
-    }
-    res.json(producto);
-  } catch (err) {
-    next(err);
-  }
-});
+//
+// 043: el ABM de productos es `crearProducto`, `actualizarProducto` y `eliminarProducto`
+// de GraphQL (spec 012); las rutas POST/PUT/DELETE /productos se quitaron.
 
 /**
- * DELETE /api/admin/productos/:id
- *
- * Token CSRF y origen verificados por el middleware montado en src/app.ts.
- */
-router.delete('/productos/:id', async (req, res, next) => {
-  try {
-    const producto = await catalogo.eliminar(req.params.id);
-    if (!producto) {
-      return res.status(404).json({ error: 'Producto no encontrado.' });
-    }
-    res.json(producto);
-  } catch (err) {
-    next(err);
-  }
-});
-
-/**
- * POST /api/admin/subir-archivo
+ * POST /api/admin/imagenes
  *
  * -----------------------------------------------------------------------------
  * Línea de base: carga de archivos sin restricciones (OWASP A04:2021).
@@ -140,7 +87,7 @@ router.delete('/productos/:id', async (req, res, next) => {
  * sirve por la ruta controlada en app.ts.
  * -----------------------------------------------------------------------------
  */
-router.post('/subir-archivo', (req, res, next) => {
+router.post('/imagenes', (req, res, next) => {
   try {
     const { nombre, contenidoBase64 } = req.body || {};
 

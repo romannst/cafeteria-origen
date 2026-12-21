@@ -83,6 +83,16 @@ docker compose down            # bajar los contenedores
 docker compose down -v         # bajar TODO y borrar la base (volumen)
 ```
 
+### Bases creadas antes de un script nuevo
+
+Los scripts de `docker/initdb/` corren solo cuando el volumen de la base es
+nuevo. Si tu base ya existía, aplicá a mano los que se agregaron después:
+
+```bash
+docker compose exec -T db psql -U postgres -d origen < docker/initdb/03-pedidos-propietario.sql
+docker compose exec -T db psql -U postgres -d origen < docker/initdb/04-productos-nombre-unico.sql
+```
+
 ### Editar código
 
 El código está **montado desde el host** (`./src`, `./tests`, `./scripts`), así que
@@ -210,10 +220,45 @@ cafeteria-origen/
 | GET | `/api/pedidos?mesa=` | Pedidos de todas las mesas |
 | GET | `/api/pedidos/:id` | Pedido con sus items |
 | PATCH | `/api/pedidos/:id/estado` | Cambiar estado |
-| GET | `/api/comentarios` · POST `/api/comentarios` | Reseñas |
-| POST | `/graphql`: `mutation login(usuario, contrasena)` · `mutation logout` · `query yo` | Sesión |
+| POST | `/graphql`: `mutation login(usuario, contrasena)` · `mutation logout` · `query yo` | Sesión (ejemplos abajo) |
 | — | `/api/admin/*` | Panel (productos, subida de archivos, cambiar mi contraseña) |
 | GET | `/api/_diagnostico` | Diagnóstico del servidor |
+
+### GraphQL: sesión (`POST /graphql`)
+
+Iniciar y cerrar sesión y saber quién soy se hace por GraphQL. `login` abre la
+sesión (el servidor responde con la cookie de sesión), `logout` la cierra en el
+servidor y `yo` devuelve el usuario de la sesión actual.
+
+```graphql
+# Abre la sesión. Devuelve el usuario sin la contraseña. rol: ADMIN | BARISTA |
+# MOZO | CLIENTE. Cada intento cuenta contra el límite, también el que falla.
+mutation Login($usuario: String!, $contrasena: String!) {
+  login(usuario: $usuario, contrasena: $contrasena) { id usuario nombre rol }
+}
+# variables: { "usuario": "barista", "contrasena": "<la clave de la cuenta>" }
+# → { "data": { "login": { "id": "<id>", "usuario": "barista", "nombre": "Barista", "rol": "BARISTA" } } }
+
+# Cierra la sesión en el servidor (la cookie vieja deja de servir). Devuelve
+# true; llamarla sin sesión tampoco da error.
+mutation Logout {
+  logout
+}
+
+# El usuario de la sesión actual. Sin sesión devuelve null, no un error:
+# un visitante es válido.
+query Yo {
+  yo { id usuario nombre rol }
+}
+# sin sesión → { "data": { "yo": null } }
+```
+
+| Caso | `errors[0].extensions.code` |
+|---|---|
+| `login` con usuario o contraseña vacíos o demasiado largos | `BAD_USER_INPUT` |
+| `login` con usuario inexistente o contraseña incorrecta (mismo mensaje en los dos casos, para no revelar qué cuentas existen) | `UNAUTHENTICATED` |
+| `login` después de superar el máximo de intentos (5 por cuenta y 20 por IP cada 15 minutos) | `TOO_MANY_REQUESTS` |
+| `logout` y `yo` | nunca dan error de sesión |
 
 ### GraphQL · administración (040)
 
@@ -243,6 +288,111 @@ Solo responde sí o no, y únicamente para `127.0.0.1`, `localhost` y `db`.
 `ticket-promedio`, `ventas-por-variedad`). Ya no se puede editar la contraseña
 ni el nombre de usuario de otra cuenta: cada uno cambia la suya con
 `POST /api/admin/cambiar-contrasena`.
+
+### GraphQL: catálogo (`POST /graphql`)
+
+El sitio público ya pide el menú por GraphQL. `GET /api/productos` queda solo
+para el panel hasta que se migre el ABM de productos.
+
+```graphql
+# Menú filtrado. Todos los filtros son opcionales y se cumplen a la vez:
+# tipo (EXPRESO | FILTRADO | PASTELERIA), origen, texto (sin acentos ni
+# mayúsculas; busca en nombre y descripción) y precioMax (inclusivo).
+query Productos($filtro: FiltroProductos) {
+  productos(filtro: $filtro) { id tipo nombre descripcion tamanio gramosCafe precio variedad { nombre descripcion } }
+}
+# variables: { "filtro": { "tipo": "FILTRADO", "origen": "Etiopía", "precioMax": 7000 } }
+# → filtrado pocillo ($4.640) y filtrado mediano ($6.800) de Etiopía
+
+# Un producto, aunque esté dado de baja (activo: false). Si no existe o el id
+# no es válido, devuelve null, no un error.
+query Producto($id: ID!) {
+  producto(id: $id) { id nombre precio activo }
+}
+# variables: { "id": "5" } → Espresso Mediano Colombia, $7.360
+```
+
+Un filtro inválido (texto de más de 100 caracteres, origen de más de 40 o
+`precioMax` negativo) devuelve `errors[0].extensions.code = "BAD_USER_INPUT"`.
+
+### GraphQL: reseñas (`POST /graphql`)
+
+Las reseñas ya no usan `/api/comentarios`: leer es público, publicar exige sesión
+(cualquier rol) y eliminar es solo para admin.
+
+```graphql
+# Públicas, de la más nueva a la más vieja. creadaEn en ISO 8601.
+query Resenas {
+  resenas { id autor texto puntaje creadaEn }
+}
+
+# Requiere sesión. No hay argumento autor: sale del nombre visible de la
+# sesión ("Cliente" si no tiene). texto: 1 a 500 caracteres, se guarda tal
+# cual; puntaje: entero de 1 a 5.
+mutation CrearResena($texto: String!, $puntaje: Int!) {
+  crearResena(texto: $texto, puntaje: $puntaje) { id autor texto puntaje creadaEn }
+}
+# variables: { "texto": "Muy rico el expreso", "puntaje": 5 }
+
+# Solo admin. Baja definitiva; devuelve la reseña eliminada.
+mutation EliminarResena($id: ID!) {
+  eliminarResena(id: $id) { id }
+}
+# variables: { "id": "3" }
+```
+
+| Caso | `errors[0].extensions.code` |
+|---|---|
+| Publicar o eliminar sin sesión | `UNAUTHENTICATED` |
+| Eliminar con un rol que no es admin (aunque la reseña no exista) | `FORBIDDEN` |
+| Texto vacío o de más de 500 caracteres; puntaje fuera de 1..5 | `BAD_USER_INPUT` |
+| Eliminar una reseña que no existe | `NOT_FOUND` |
+
+### GraphQL: ABM de productos (`POST /graphql`)
+
+Estas tres mutations no están en el esquema de referencia del enunciado: las
+agrega la spec 012. Son solo para admin. Las rutas REST del panel
+(`/api/admin/productos`) siguen hasta que se migre esa sección del panel.
+
+```graphql
+# Alta. Un café lleva origen, tamanio, gramosCafe y precioPorGramo; una
+# pastelería no lleva ninguno. El precio final lo calcula el servidor.
+mutation CrearProducto($datos: ProductoNuevo!) {
+  crearProducto(datos: $datos) { id nombre tipo precio activo }
+}
+# variables: { "datos": { "nombre": "Filtrado Jarra Colombia", "tipo": "FILTRADO",
+#   "origen": "Colombia", "tamanio": "Jarra", "gramosCafe": 40,
+#   "precioBase": 3200, "precioPorGramo": 180 } }  → precio 10400
+
+# Modificación parcial: lo que no se manda se conserva. null en origen,
+# tamanio o gramosCafe los borra (para pasar un café a pastelería).
+# { "activo": true } reactiva un producto dado de baja.
+mutation ActualizarProducto($id: ID!, $cambios: CambiosProducto!) {
+  actualizarProducto(id: $id, cambios: $cambios) { id nombre precio activo }
+}
+# variables: { "id": "19", "cambios": { "precioBase": 2800 } }  → muffin a $2.800
+
+# Baja lógica (activo: false): sale del menú, los pedidos viejos lo siguen
+# nombrando. Repetirla no da error.
+mutation EliminarProducto($id: ID!) {
+  eliminarProducto(id: $id) { id activo }
+}
+```
+
+| Caso | `errors[0].extensions.code` |
+|---|---|
+| Sin sesión | `UNAUTHENTICATED` |
+| Rol que no es admin (aunque el producto no exista) | `FORBIDDEN` |
+| Id inexistente o inválido | `NOT_FOUND` |
+| Dato fuera de rango, incoherente con el tipo o nombre repetido (sin distinguir mayúsculas) | `BAD_USER_INPUT` |
+
+Para conectar el panel (`admin.js`) con `consultar()`:
+
+```js
+var OP_CREAR_PRODUCTO = 'mutation CrearProducto($datos: ProductoNuevo!) { crearProducto(datos: $datos) { id nombre tipo precio activo } }';
+var OP_ACTUALIZAR_PRODUCTO = 'mutation ActualizarProducto($id: ID!, $cambios: CambiosProducto!) { actualizarProducto(id: $id, cambios: $cambios) { id nombre precio activo } }';
+var OP_ELIMINAR_PRODUCTO = 'mutation EliminarProducto($id: ID!) { eliminarProducto(id: $id) { id activo } }';
+```
 
 ### Reglas de negocio
 

@@ -67,6 +67,48 @@ mutation { a0: login(usuario:"admin", contrasena:"x0") { id }  a1: login(usuario
 - Un valor demasiado bajo rompería consultas legítimas del front. Elegimos 6 porque el esquema de referencia más profundo (pedidos → ítems → producto → variedad) usa 4 niveles de datos.
 - Cuando coinciden varias reglas en un mismo error, Apollo devuelve también los errores de validación del esquema; el cliente debe tomar `errors[0]`.
 
+## Falla 29 · Batching sin límite (Nicolás Castellini)
+
+**Qué es.** La consigna (tabla de la página 8) la describe así: «29 · Batching sin límite · Cómo se explota: un arreglo de 500 operaciones en un solo POST · Defensa: batching deshabilitado, o un máximo de 5 operaciones por petición». Si el servidor acepta un array JSON como cuerpo, ejecuta cada elemento como una operación aparte: 500 `login` viajan en un solo POST y cualquier límite que se cuente por petición HTTP queda inútil. Es la misma idea que la falla 26, pero con una lista de operaciones en vez de alias.
+
+**Cómo se explota.**
+```bash
+curl -s -i localhost:3000/graphql -H 'Content-Type: application/json' \
+  -d '[{"query":"{ __typename }"},{"query":"{ __typename }"}]'
+```
+En el ataque real, el array trae 500 copias de la mutación `login` con contraseñas distintas.
+
+**Cómo se observó (antes de la corrección).** Apollo Server 4 ya trae `allowBatchedHttpRequests` en `false` por defecto, así que el array se rechazaba sin ejecutar nada, pero el código no lo declaraba y el mensaje llegaba en inglés. Lo comprobamos con arrays de 0, 1, 3 y 500 operaciones y con uno que mezcla consulta y mutación, en producción y en desarrollo, siempre con la misma respuesta:
+```
+HTTP 400 {"errors":[{"message":"Operation batching disabled.","extensions":{"code":"BAD_USER_INPUT"}}]}
+```
+La protección dependía de un valor por defecto: una actualización de la biblioteca o un `true` escrito sin querer la habrían abierto, y nada lo habría detectado.
+
+**Qué hicimos.** De las dos defensas que admite la consigna, elegimos **batching deshabilitado** y no el máximo de 5 operaciones por petición (justificación completa en `specs/041-falla-29-batching/spec.md`, Assumptions): el front manda siempre una operación por petición, el rechazo total ya lo trae Apollo y un máximo de 5 pediría código propio y seguiría dejando empaquetar 5 `login` (25 con los alias de la falla 26) por envío.
+1. `src/graphql/servidor.ts` declara `allowBatchedHttpRequests: false` aunque coincida con el valor por defecto.
+2. `formatearError` (`src/graphql/seguridad.ts`) traduce el mensaje de Apollo a "No se aceptan varias operaciones en una misma petición." y conserva `BAD_USER_INPUT`, igual que hicimos con la introspección de la falla 25.
+
+**Evidencia (ejecutada sobre el código final, array de 500 `login`).**
+```
+HTTP 400 {"errors":[{"message":"No se aceptan varias operaciones en una misma petición.","extensions":{"code":"BAD_USER_INPUT"}}]}
+```
+No se verificó ninguna contraseña y no se consumió ningún intento del límite de la falla 26.
+
+**Cómo lo probamos.** `tests/seguridad/falla-29-batching.test.ts`:
+- CA-1 a CA-4 y CA-10: rechazo de arrays de 3, 1, 0 y 500 operaciones y de uno mixto, en producción y en desarrollo, sin llamar a `autenticar`.
+- CA-5 y CA-6: el login suelto sigue funcionando, y un lote rechazado no gasta intentos.
+- CA-7: ejecuta `npm run check:security` y exige `✔ GQL-08`.
+
+Además, un caso unitario en `tests/unit/graphql/formatear-error.test.ts` y el control crítico `GQL-08` de `npm run check:security`, que falla si `allowBatchedHttpRequests: false` no está escrito en `servidor.ts`.
+
+**Costo y límites.**
+- Si en algún momento un cliente legítimo necesitara batching (por ejemplo, para ahorrar viajes en una red lenta), habría que pasar a la segunda defensa de la consigna: un máximo de operaciones por petición, contado antes de ejecutar y combinado con el límite de alias, porque los dos multiplican.
+- `GQL-08` sólo mira el texto del archivo. Los comentarios no lo engañan: `check-security.ts` los oculta (`enmascararComentarios`) antes de buscar, así que un `// allowBatchedHttpRequests: false` no cuenta. El punto ciego son los literales fuera de comentarios: el texto dentro de un string (`'allowBatchedHttpRequests: false'`) o la opción escrita en otro objeto de configuración que no se pasa a `new ApolloServer(...)`, mientras el real dice `true`. En esos casos `GQL-08` da ✔ igual; por eso la conducta la verifican los tests HTTP y no el control.
+- Una lista de más de 1 MB no llega a Apollo: `express.json({ limit: '1mb' })` de `src/app.ts` la corta antes con HTTP 413, sin el mensaje de esta falla. Tampoco ejecuta nada. El ataque de la consigna (500 `login`, unos 98 KB) queda muy por debajo y sí recibe el rechazo de arriba.
+- El rechazo ocurre antes de leer las operaciones, así que no protege contra un único POST con una operación cara (eso lo cubren las fallas 26, 27 y 28).
+
+**Reflexión para un proyecto real.** El valor por defecto de una biblioteca no es una decisión de seguridad hasta que alguien lo escribe y lo controla. En un proyecto real dejaría explícitas en la configuración todas las opciones con impacto en seguridad, aunque coincidan con el valor por defecto, y sumaría un test de conducta, no sólo uno que mire el texto, para que una actualización de la dependencia no las cambie sin que nadie lo note.
+
 ## Semántica HTTP común a las tres
 Los rechazos de validación y límites devuelven **HTTP 400** y los errores de resolvers devuelven **HTTP 200**. Está documentado para que el front y los tests no asuman un solo patrón.
 
@@ -126,9 +168,68 @@ El `${ZONA_CAFETERIA}` (la zona horaria de la cafetería) lo introdujimos nosotr
 
 **Cómo lo probamos.** `tests/permisos-regresion.test.ts` ('las rutas REST de administración ya no existen (404)') entra como admin, con token CSRF, y comprueba 404 en las siete rutas de usuarios y reportes; `tests/seguridad.test.ts` ('la ruta REST POST /api/admin/probar-conexion ya no existe (404)') hace lo mismo con `POST /api/admin/probar-conexion`.
 
+**Spec 042.** También se quitó `POST /api/admin/subir-archivo`: la subida de imágenes pasó a `POST /api/admin/imagenes` (ver la sección siguiente). `tests/integration/imagenes-ruta-vieja.test.ts` entra como admin con token CSRF y comprueba que la ruta vieja responde 404 "Ruta no encontrada." sin guardar ningún archivo (CA-19), y que un cuerpo de más de 1 MB enviado ahí responde 413, porque el límite de 3 MB quedó solo en la ruta nueva (CA-20). Con la base real, `tests/subidas-regresion.test.ts` ('CA-19: con sesión admin, POST /api/admin/subir-archivo responde 404') hace la misma comprobación.
+
 **Tests heredados.** Los casos del TP4 que usaban esas rutas se pasaron a GraphQL uno por uno, y los que probaban la capacidad quitada se eliminaron con su justificación. Las dos tablas (migrados y eliminados) están en [`evidencia/administracion/migracion-rest.md`](../evidencia/administracion/migracion-rest.md).
 
 **Costo y límites.**
 - Un admin ya no puede resetear la contraseña de alguien que la olvidó. Hoy eso requiere acceso a la base, y sería una funcionalidad nueva con su propia spec (por ejemplo, un reseteo que obligue a cambiarla en el próximo login).
 - El cierre de sesiones al cambiar de rol se hace sobre las sesiones en memoria del proceso. Con más de una instancia habría que guardar las sesiones en un almacenamiento compartido.
 - `probarConexion` sigue lanzando un proceso por pedido. Lo acota el tiempo límite y que solo puede usarla un admin, pero no tiene un límite propio de frecuencia.
+
+## Subida de imágenes: `/api/admin/imagenes` (spec 042)
+
+**Qué es.** La subida de imágenes es una de las dos rutas REST que deja la consigna. En la 042 cambió de ruta y el panel dejó de subir por su propio `fetch`.
+
+**Qué hicimos.**
+- **Ruta nueva**: `POST /api/admin/imagenes` en lugar de `POST /api/admin/subir-archivo`, con el mismo handler. Sigue aceptando solo PNG válidos de hasta 2 MB, guarda con un nombre UUID generado en el servidor y nunca usa el nombre recibido como ruta. El límite de 3 MB del cuerpo JSON se aplica solo a esta ruta; el resto de `/api` queda en 1 MB.
+- **`subirImagen` en `graphql.js`**: el panel sube con `window.subirImagen(nombre, contenidoBase64)`, así `graphql.js` sigue siendo el único archivo del front que hace la petición. La función no toca el DOM y rechaza con el mismo `ErrorGraphQL` que `consultar`. `admin.js` muestra el resultado y los errores con `textContent` (contrato en `specs/042-imagenes/contracts/cliente-subida.md`).
+- **CSRF**: `subirImagen` pide `GET /api/csrf-token` y manda el token en `X-CSRF-Token`. La ruta pasa por `protegerCsrf`, que también rechaza un `Origin` de otro sitio, y por `requiereRol` de admin. La sesión y el rol se controlan antes que el archivo, así que un pedido sin permiso nunca recibe un 400 que revele algo de la validación.
+
+**Cómo lo probamos.** `tests/seguridad/imagenes-permisos.test.ts`: sin sesión → 401 (CA-13); cliente, mozo y barista → 403 (CA-14); admin sin token o con token falso → 403 "Token CSRF inválido o ausente." (CA-15); token pedido antes del login → 403 (CA-16); `Origin` de otro sitio → 403 "Origen de petición no permitido." (CA-17); con un archivo inválido siguen siendo 401/403 y nunca 400 (CA-18), y en ningún caso queda un archivo nuevo. Del lado del front, `tests/unit/front/graphql-subida.test.ts` prueba `subirImagen` sin `document` (token, `X-CSRF-Token`, cuerpo y errores), y `tests/unit/front/admin-subida.test.ts` ejecuta el panel con un DOM falso y comprueba que un mensaje con HTML se muestra como texto (CA-21 a CA-24).
+
+---
+
+# Sugerencias del esquema (Román Strizzi)
+
+Spec `specs/013-falla-31-sugerencias`.
+
+## Falla 31 · Mensajes de error que filtran el esquema
+
+**Qué es.** Cuando una consulta nombra algo que no existe, `graphql-js` responde con sugerencias del tipo "Did you mean …?". Aunque la introspección esté apagada (falla 25), un atacante puede reconstruir el esquema probando nombres parecidos: con `cambiarRo` el servidor le contesta que la operación se llama `cambiarRol`. Además, los mensajes de tipo repiten lo que mandó el cliente (`3.5`, `<script>…`), y eso contradecía los criterios de las specs 010 y 011 que dicen que un error no repite la entrada. Esto último lo encontró la revisión de la PR #12.
+
+**Cómo se observó.** En localhost, con `NODE_ENV=production`, antes de la corrección:
+```
+{ productoss { id } }
+HTTP 400 "Cannot query field \"productoss\" on type \"Query\". Did you mean \"productos\" or \"producto\"?"
+
+mutation { cambiarRo(usuarioId: 1, rol: ADMIN) { id } }
+HTTP 400 "Cannot query field \"cambiarRo\" on type \"Mutation\". Did you mean \"cambiarRol\"?"
+
+productos(filtro: $f) con { "precioMax": "<script>x</script>" }
+HTTP 200 "Variable \"$f\" got invalid value \"<script>x</script>\" at \"f.precioMax\"; Int cannot represent non-integer value: \"<script>x</script>\""
+```
+La falla estaba en producción: el `produccion: true` de la falla 25 no la cubría.
+
+**Qué hicimos.** Dos capas, activas en todo modo salvo `development` (ante la duda, no se revela nada):
+1. La opción `hideSchemaDetailsFromClientErrors` de Apollo, que quita las sugerencias de los errores de validación.
+2. `mensajeSeguro` (`src/graphql/sugerencias.ts`), que corre después de `formatearError` y reemplaza todo mensaje que arma `graphql-js` al leer, validar o convertir variables por uno fijo en castellano: "La consulta no es válida." o "Algún dato enviado no tiene el formato esperado.". Conserva el código `BAD_USER_INPUT` y la ubicación. Los mensajes propios no se tocan: los de los resolvers y Zod, los de los límites de profundidad y alias, el de la introspección y el aviso de CSRF de Apollo.
+
+La opción `mostrarDetalles` de `crearServidorApollo` no se deriva de `produccion`, porque su valor seguro tiene que ser el de por defecto: `produccion` vale `false` salvo con `NODE_ENV=production`, y acá hay que ocultar salvo con `NODE_ENV=development`.
+
+**Evidencia (después de la corrección, mismas consultas).**
+```
+productoss            HTTP 400 {"message":"La consulta no es válida.","extensions":{"code":"BAD_USER_INPUT"}}
+cambiarRo             HTTP 400 {"message":"La consulta no es válida.","extensions":{"code":"BAD_USER_INPUT"}}
+precioMax <script>    HTTP 200 {"message":"Algún dato enviado no tiene el formato esperado.","extensions":{"code":"BAD_USER_INPUT"}}
+texto de 101 (propio) HTTP 200 {"message":"El texto de búsqueda puede tener hasta 100 caracteres.","extensions":{"code":"BAD_USER_INPUT"}}
+```
+
+**Cómo lo probamos.** `tests/seguridad/falla-31-sugerencias.test.ts` (corre en `npm run test:seguridad`): los cinco nombres mal escritos no revelan el nombre real, ni literales ni en variables; los valores de tipo equivocado no vuelven en el mensaje; los mensajes propios se conservan; el modo por defecto oculta. El control es CA-7: en desarrollo, la misma consulta sí sugiere `productos`, así los demás tests no pasan por casualidad. Sacando la corrección, fallan 14 de los 19 tests. `tests/unit/sugerencias.test.ts` prueba las dos funciones puras.
+
+**Costo y límites.**
+- El cliente legítimo sabe que se equivocó, pero ya no sabe en qué campo. En desarrollo ve el mensaje completo, y el front manda operaciones constantes que no deberían fallar así.
+- Hoy `docker-compose.yml` arranca con `NODE_ENV=development`, así que la entrega levantada con Compose muestra las sugerencias, igual que la introspección de la falla 25. Pasar Compose a `production` lo decide el grupo.
+- Distinguir un mensaje propio de uno de `graphql-js` depende de cómo Apollo envuelve los errores (código, `path`, error original). Si una versión nueva cambia eso, los tests lo muestran: buscan los nombres reales y los valores enviados, no una frase.
+
+**Reflexión para un proyecto real.** Apagar sugerencias es oscuridad, no control de acceso: quien adivine `cambiarRol` igual tiene que pasar por la sesión y el rol de cada resolver, que es la defensa real. En un proyecto con clientes propios conviene ir más lejos y aceptar solo operaciones conocidas (*persisted queries* o una lista de operaciones permitidas). Así el servidor no ejecuta documentos arbitrarios, y esta falla deja de importar porque nadie puede tantear nombres.

@@ -1,0 +1,3092 @@
+ ▐▛███▛█   Claude Code v2.1.351
+▝▜██████▀  Opus 5.5 · Claude Pro
+ ▝▝   ▝▝   ~\OneDrive\Desktop\TP_Final\cafeteria-origen
+
+
+❯ /clear                                                                        
+
+❯ /speckit-specify No crees una rama nueva: trabajá en la rama actual           
+spec/castellini-040-administracion. Spec 040 del TP final, Persona 5:           
+administración (funcionalidad 9). Usá el número 040. Solo un administrador      
+puede: (1) ver la lista de usuarios (identificador, nombre de usuario y rol;    
+nunca la contraseña); (2) cambiar el rol de otro usuario a uno de una lista     
+cerrada (ADMIN, BARISTA, MOZO, CLIENTE), sin poder cambiar su propio rol; si el 
+usuario no existe se informa que no se encontró, y el usuario modificado tiene  
+que volver a iniciar sesión; (3) ver las ventas por origen del café (Brasil,    
+Colombia, Etiopía) con unidades y facturado, opcionalmente entre dos fechas     
+válidas donde "desde" no puede ser posterior a "hasta"; (4) ver un resumen para 
+el panel: facturación total, cantidad de pedidos, ticket promedio, producto     
+más vendido y unidades vendidas por tipo de producto; (5) probar la conexión    
+con un servidor interno elegido de una lista cerrada (127.0.0.1, localhost,     
+db), respondiendo solo si hubo conexión o no, sin mostrar nunca la salida del   
+comando ni ejecutar nada que venga del usuario. Sin sesión: no autenticado. Con 
+sesión de cliente, mozo o barista: prohibido. Entrada inválida: entrada         
+inválida. Usá los códigos de error de la constitución. El panel de              
+administración actual tiene que seguir haciendo lo mismo que antes.             
+
+  Searched for 3 patterns, read 6 files, ran 2 shell commands · 1 failed (ctrl+o to expand)
+
+● Estoy revisando el esquema y el código actual del panel antes de escribir la
+  spec 040.
+
+  Read 1 file (ctrl+o to expand)
+
+● Write(specs\040-administracion\spec.md)
+  ⎿  Wrote 362 lines to specs\040-administracion\spec.md
+       1 # Feature Specification: Administración (usuarios, reportes y he
+         rramientas)
+       2 
+       3 **Feature Branch**: `spec/castellini-040-administracion`
+       4 
+       5 **Created**: 2026-12-17
+       6 
+       7 **Status**: Draft
+       8 
+       9 **Input**: User description: "Spec 040 del TP final, Persona 5:
+     … +354 lines (~21 KB) (ctrl+o to expand)
+
+● Write(.specify\feature.json)
+  ⎿  Wrote 3 lines to .specify\feature.json
+      1 {
+      2   "feature_directory": "specs/040-administracion"
+      3 }
+
+● Write(specs\040-administracion\checklists\requirements.md)
+  ⎿  Wrote 40 lines to specs\040-administracion\checklists\requirements.md
+       1 # Specification Quality Checklist: Administración (usuarios, rep
+         ortes y herramientas)
+       2 
+       3 **Purpose**: Validate specification completeness and quality bef
+         ore proceeding to planning
+       4 **Created**: 2026-12-17
+       5 **Feature**: [spec.md](../spec.md)
+       6 
+       7 ## Content Quality
+       8 
+     … +32 lines (ctrl+o to expand)
+
+● La spec 040 está escrita en specs/040-administracion/spec.md, en la rama
+  actual spec/castellini-040-administracion (no creé otra). No hice commit.
+
+  - Carpeta: specs/040-administracion (también quedó registrada en
+    .specify/feature.json)
+  - Checklist de calidad: specs/040-administracion/checklists/requirements.md.
+    La spec cumple los 16 puntos y no le quedan marcas [NEEDS CLARIFICATION].
+  - Hooks: no hay .specify/extensions.yml, así que no había ninguno para correr.
+
+  Qué tiene la spec: 7 historias de usuario, 30 criterios de aceptación (CA-1 a
+  CA-30) y 15 requisitos (FR-001 a FR-015). Las primeras cinco historias son tus
+  cinco operaciones: lista de usuarios, cambio de rol, ventas por origen,
+  resumen y prueba de conexión. La sexta cubre los permisos de esas cinco: sin
+  sesión da UNAUTHENTICATED, con otro rol da FORBIDDEN, y el permiso se controla
+  antes de validar la entrada o buscar el usuario. La séptima es que el panel
+  siga funcionando. Las firmas de usuarios, cambiarRol, reportePorOrigen y
+  probarConexion ya están en el esquema y se respetan. El resumen no está: se
+  agrega y se documenta en el README, igual que hizo la 012.
+
+  Decisiones que tomé yo y conviene que el grupo revise (están en Assumptions):
+  1. Propio rol: un admin no puede apuntar a su propia cuenta, ni siquiera con
+     el rol que ya tiene. La ruta REST de hoy sí lo permitía con el mismo rol.
+  2. Pedidos que cuentan: la facturación, el ticket promedio y los reportes
+     cuentan todos los pedidos, también los cancelados, porque así lo hace hoy
+     el panel.
+  3. Filas en cero: los tres orígenes y los tres tipos de producto aparecen
+     siempre, aunque tengan 0. Si dos productos empatan como más vendidos, gana
+     el de menor identificador.
+  4. Fechas: formato AAAA-MM-DD, con los dos extremos incluidos, en hora de
+     Argentina. Se puede pasar solo una de las dos.
+  5. Cambios que vas a notar en el panel: la prueba de conexión deja de mostrar
+     la salida del comando, como pediste. Además, la lista de usuarios pierde la
+     columna "Nombre" y las ventas por origen pasan a mostrar los tres orígenes
+     con un rango de fechas, en lugar del detalle por producto de un solo
+     origen. Esto choca un poco con "seguir haciendo lo mismo que antes", así
+     que confirmalo.
+  6. Lo que queda afuera: las secciones de pedidos, productos, imágenes y cambio
+     de la propia contraseña no entran en esta spec y siguen como hoy.
+
+  Próximo paso: si querés discutir alguna de estas decisiones, /speckit-clarify;
+  si no, /speckit-plan.
+
+✻ Cooked for 2m 14s · done 11:15 AM
+
+❯ /speckit-clarify Decisiones del equipo: (1) el panel NO puede perder          
+información, porque la consigna dice que los nombres de los campos pueden       
+variar pero la información no. La lista de usuarios tiene que seguir mostrando  
+el nombre de cada usuario, así que se agrega ese dato al usuario. Las ventas    
+por origen tienen que seguir permitiendo ver el detalle por producto de cada    
+origen (nombre del producto, unidades y total), además del total por origen con 
+el rango de fechas opcional. (2) La prueba de conexión deja de mostrar la       
+salida del comando: eso se acepta, porque es una corrección de seguridad, y se  
+documenta como cambio intencional. (3) Las demás decisiones por defecto quedan  
+como están. Actualizá spec.md y el checklist con estas decisiones.              
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Las tres decisiones del equipo ya resuelven las dudas abiertas; no hace falta
+  preguntar más. Las integro en la spec.
+
+● Update(specs\040-administracion\spec.md)
+  ⎿  Added 16 lines
+      21  códigos de error de la constitución. El panel de administración
+           actual tiene que seguir
+      22  haciendo lo mismo que antes."
+      23 
+      24 +## Clarifications                                              
+      25 +                                                               
+      26 +### Session 2026-12-17                                         
+      27 +                                                               
+      28 +- Q: ¿El panel puede perder información que hoy muestra (el nom
+         +bre de cada usuario y el                                       
+      29 +  detalle por producto de las ventas por origen)? → A: No. La c
+         +onsigna permite que cambien                                    
+      30 +  los nombres de los campos, pero no la información. El usuario
+         + suma su nombre a la lista, y                                  
+      31 +  las ventas por origen traen, además del total por origen con 
+         +el rango de fechas opcional,                                   
+      32 +  el detalle por producto de cada origen (nombre del producto, 
+         +unidades y total).                                             
+      33 +- Q: ¿Se acepta que la prueba de conexión deje de mostrar la sa
+         +lida del comando? → A: Sí. Es                                  
+      34 +  una corrección de seguridad y queda documentada como cambio i
+         +ntencional del panel.                                          
+      35 +- Q: ¿Se mantienen las demás decisiones por defecto (propio rol
+         + siempre rechazado, se cuentan                                 
+      36 +  todos los pedidos, orígenes y tipos siempre presentes con 0, 
+         +empate por menor                                               
+      37 +  identificador, fechas AAAA-MM-DD incluidas en hora de Argenti
+         +na)? → A: Sí, quedan como                                      
+      38 +  están.                                                       
+      39 +                                                               
+      40  ## User Scenarios & Testing *(mandatory)*
+      41 
+      42  Los ejemplos usan los datos de prueba: los usuarios `admin` (AD
+          MIN), `barista` (BARISTA),
+
+● Update(specs\040-administracion\spec.md)
+  ⎿  Added 3 lines, removed 3 lines
+      52  puede elegir a quién cambiarle el rol.
+      53 
+      54  **Independent Test**: con una sesión de admin se pide la lista
+          y se verifica que están todos
+      55 -los usuarios con su identificador, nombre de usuario y rol, y q
+         -ue ningún dato de contraseña                                   
+      56 -aparece en la respuesta.                                       
+      55 +los usuarios con su identificador, nombre de usuario, nombre y 
+         +rol, y que ningún dato de                                      
+      56 +contraseña aparece en la respuesta.                            
+      57 
+      58  **Acceptance Scenarios**:
+      59 
+      60  1. **CA-1** — **Dado** una sesión de admin, **Cuando** pide la
+          lista de usuarios, **Entonces**
+      61     recibe a todos los usuarios registrados, cada uno con su ide
+          ntificador, su nombre de
+      62 -   usuario y su rol (uno de ADMIN, BARISTA, MOZO, CLIENTE).    
+      62 +   usuario, su nombre y su rol (uno de ADMIN, BARISTA, MOZO, CL
+         +IENTE).                                                        
+      63  2. **CA-2** — **Dado** una sesión de admin, **Cuando** pide la
+          lista de usuarios, incluso
+      64     pidiendo explícitamente un dato de contraseña, **Entonces**
+          la respuesta no contiene
+      65     ninguna contraseña ni nada derivado de ella, y pedir ese dat
+          o se rechaza como consulta
+
+● Update(specs\040-administracion\spec.md)
+  ⎿  Added 3 lines, removed 3 lines
+      107  ### User Story 3 - Ver las ventas por origen del café (Priorit
+           y: P2)
+      108 
+      109  Como dueña, quiero ver cuántas unidades se vendieron y cuánto
+           se facturó de cada origen
+      110 -(Brasil, Colombia, Etiopía), en todo el período o entre dos fe
+          -chas, para decidir qué café                                   
+      111 -comprar.                                                      
+      110 +(Brasil, Colombia, Etiopía), y qué productos de cada origen se
+          + vendieron, en todo el período                                
+      111 +o entre dos fechas, para decidir qué café comprar.            
+      112 
+      113  **Why this priority**: es el reporte central del negocio, pero
+            el panel funciona sin él.
+      114 
+      115  **Independent Test**: con una sesión de admin se pide el repor
+           te sin fechas y con un rango, y
+      116 -se comparan las unidades y lo facturado con los pedidos de pru
+          -eba.                                                          
+      116 +se comparan las unidades, lo facturado y el detalle por produc
+          +to con los pedidos de prueba.                                 
+      117 
+      118  **Acceptance Scenarios**:
+      119 
+
+● Update(specs\040-administracion\spec.md)
+  ⎿  Added 5 lines
+      139  7. **CA-15** — **Dado** un producto cuyo precio cambió después
+            de venderse, **Cuando** el
+      140     admin pide el reporte, **Entonces** lo facturado usa el pre
+           cio al que se vendió, no el
+      141     precio actual.
+      142 +8. **CA-31** — **Dado** una sesión de admin, **Cuando** pide e
+          +l reporte, con o sin fechas,                                  
+      143 +   **Entonces** cada origen trae además su detalle por product
+          +o: el nombre de cada producto                                 
+      144 +   de ese origen vendido en el período, sus unidades y su tota
+          +l en pesos enteros, ordenado                                  
+      145 +   de más a menos unidades (y por nombre si empatan); la suma 
+          +del detalle coincide con las                                  
+      146 +   unidades y lo facturado del origen, y un origen sin ventas 
+          +trae el detalle vacío.                                        
+      147 
+      148  ---
+      149 
+
+● Update(specs\040-administracion\spec.md)
+  ⎿  Added 2 lines, removed 1 line
+      181  para saber si un problema es de red, sin poder usar esta herra
+           mienta para ejecutar otra cosa.
+      182 
+      183  **Why this priority**: es una herramienta de diagnóstico ocasi
+           onal; además mantiene cerrada la
+      184 -inyección de comandos del TP4.                                
+      184 +inyección de comandos del TP4. Que deje de mostrarse la salida
+          + del comando es un cambio                                     
+      185 +intencional, aceptado por el equipo como corrección de segurid
+          +ad.                                                           
+      186 
+      187  **Independent Test**: con una sesión de admin se prueba cada s
+           ervidor de la lista y uno que no
+      188  está, y se verifica que la respuesta es solo sí o no, o un err
+           or de datos inválidos.
+
+● Update(specs\040-administracion\spec.md)
+  ⎿  Added 2 lines, removed 1 line
+      237  Como administradora, quiero que el panel siga mostrando y haci
+           endo lo mismo que antes después
+      238  del cambio, para no perder herramientas de trabajo.
+      239 
+      240 -**Why this priority**: el TP final no puede romper lo que el T
+          -P4 ya ofrecía.                                                
+      240 +**Why this priority**: el TP final no puede romper lo que el T
+          +P4 ya ofrecía; la consigna                                    
+      241 +permite que cambien los nombres de los campos, pero no la info
+          +rmación.                                                      
+      242 
+      243  **Independent Test**: se recorre el panel con una sesión de ad
+           min (resumen, reportes,
+      244  usuarios, herramientas) y se comparan los datos con los que de
+           vuelven las operaciones.
+
+● Update(specs\040-administracion\spec.md)
+  ⎿  Added 7 lines, removed 5 lines
+      249     **Entonces** ve la facturación total, los pedidos registrad
+           os, el producto más vendido y
+      250     las unidades por tipo; y en reportes ve además el ticket pr
+           omedio.
+      251  2. **CA-27** — **Dado** una sesión de admin en el panel, **Cua
+           ndo** abre la sección de
+      252 -   usuarios y cambia el rol de otro usuario desde la lista, **
+          -Entonces** el cambio se guarda y                              
+      253 -   la lista se actualiza; si falla, ve el mensaje del error.  
+      252 +   usuarios, **Entonces** ve de cada usuario su identificador,
+          + nombre de usuario, nombre y                                  
+      253 +   rol, como antes; y **Cuando** cambia el rol de otro usuario
+          + desde la lista, el cambio se                                 
+      254 +   guarda y la lista se actualiza; si falla, ve el mensaje del
+          + error.                                                       
+      255  3. **CA-28** — **Dado** una sesión de admin en el panel, **Cua
+           ndo** consulta las ventas por
+      255 -   origen, con o sin fechas, **Entonces** ve una fila por orig
+          -en con unidades y facturado; si                               
+      256 -   las fechas son inválidas, ve el mensaje del error.         
+      256 +   origen, con o sin fechas, **Entonces** ve el total de cada 
+          +origen (unidades y facturado) y                               
+      257 +   puede ver el detalle por producto de cada origen (nombre de
+          +l producto, unidades y total),                                
+      258 +   como antes; si las fechas son inválidas, ve el mensaje del 
+          +error.                                                        
+      259  4. **CA-29** — **Dado** una sesión de admin en el panel, **Cua
+           ndo** prueba la conexión con un
+      260     servidor de la lista, **Entonces** ve solo si hubo conexión
+            o no, sin la salida del
+      259 -   comando.                                                   
+      261 +   comando (cambio intencional por seguridad).                
+      262  5. **CA-30** — **Dado** un nombre de usuario con `<script>` o
+           etiquetas HTML, **Cuando** el
+      263     panel lo muestra en la lista de usuarios, **Entonces** se v
+           e como texto y no se ejecuta.
+      264 
+
+● Update(specs\040-administracion\spec.md)
+  ⎿  Added 2 lines, removed 1 line
+      277  - La pastelería no tiene origen: no suma en el reporte por ori
+           gen, pero sí en la facturación
+      278    total, en el producto más vendido y en las unidades por tipo
+            del resumen.
+      279  - Los productos dados de baja siguen contando en los reportes
+           y en el resumen por los pedidos
+      280 -  en que se vendieron.                                        
+      280 +  en que se vendieron, y aparecen en el detalle por producto d
+          +e su origen.                                                  
+      281 +- El detalle por producto respeta el mismo rango de fechas que
+          + el total del origen.                                         
+      282  - Los mensajes de error no repiten lo que escribió el usuario
+           (ni el servidor pedido, ni la
+      283    fecha, ni el rol).
+      284  - Si el comando de prueba de conexión no está disponible en el
+            servidor, la respuesta es "no
+
+● Update(specs\040-administracion\spec.md)
+  ⎿  Added 1 line, removed 1 line
+      289  ### Functional Requirements
+      290 
+      291  - **FR-001**: El sistema MUST permitir a un administrador ver
+           la lista de todos los usuarios,
+      292 -  cada uno con identificador, nombre de usuario y rol. La list
+          -a MUST NOT exponer contraseñas                                
+      292 +  cada uno con identificador, nombre de usuario, nombre y rol.
+          + La lista MUST NOT exponer contraseñas                        
+      293    ni datos derivados de ellas, ni siquiera si se piden.
+      294  - **FR-002**: El sistema MUST permitir a un administrador camb
+           iar el rol de otro usuario a uno
+      295    de la lista cerrada ADMIN, BARISTA, MOZO, CLIENTE, y devolve
+           r el usuario con su rol nuevo.
+
+● Update(specs\040-administracion\spec.md)
+  ⎿  Added 3 lines, removed 1 line
+      302  - **FR-006**: El sistema MUST permitir a un administrador ver,
+            para cada uno de los tres
+      303    orígenes (Brasil, Colombia, Etiopía), las unidades de café v
+           endidas y lo facturado por
+      304    ellas, calculado con el precio al que se vendió cada ítem. L
+           os tres orígenes MUST aparecer
+      305 -  siempre, con 0 si no tuvieron ventas.                       
+      305 +  siempre, con 0 si no tuvieron ventas. Cada origen MUST traer
+          + además su detalle por                                        
+      306 +  producto (nombre del producto, unidades y total), con el mis
+          +mo período, ordenado de más a                                 
+      307 +  menos unidades y por nombre si empatan, y cuya suma coincide
+          + con el total del origen.                                     
+      308  - **FR-007**: El reporte por origen MUST aceptar opcionalmente
+            una fecha "desde" y una
+      309    "hasta" en formato AAAA-MM-DD, ambas incluidas. Una fecha co
+           n otro formato o inexistente, o
+      310    un "desde" posterior al "hasta", MUST responderse con un err
+           or de datos inválidos
+
+● Update(specs\040-administracion\spec.md)  ⎿  Added 5 lines, removed 2 lines
+      332    cliente y no repetir lo que escribió el usuario.
+      333  - **FR-015**: El panel de administración MUST seguir ofreciend
+           o el resumen, los indicadores de
+      334    reportes, las ventas por origen, la lista de usuarios con ca
+           mbio de rol y la prueba de
+      335 -  conexión, usando estas operaciones, y MUST mostrar los datos
+          - como texto (nunca interpretados                              
+      336 -  como HTML). La prueba de conexión del panel MUST mostrar sol
+          -o si hubo conexión o no.                                      
+      335 +  conexión, usando estas operaciones, sin perder información r
+          +especto de antes (en                                          
+      336 +  particular, el nombre de cada usuario y el detalle por produ
+          +cto de las ventas por origen),                                
+      337 +  y MUST mostrar los datos como texto (nunca interpretados com
+          +o HTML). La prueba de conexión                                
+      338 +  del panel MUST mostrar solo si hubo conexión o no; dejar de 
+          +mostrar la salida del comando es                              
+      339 +  el único cambio intencional de información, por seguridad.  
+      340 
+      341  ### Key Entities *(include if feature involves data)*
+      342 
+
+● Update(specs\040-administracion\spec.md)
+  ⎿  Added 1 line, removed 1 line
+      341  ### Key Entities *(include if feature involves data)*
+      342 
+      343  - **Usuario**: cuenta de la cafetería; para esta funcionalidad
+            se expone su identificador, su
+      344 -  nombre de usuario y su rol. La contraseña existe pero nunca 
+          -sale del sistema.                                             
+      344 +  nombre de usuario, su nombre y su rol. La contraseña existe 
+          +pero nunca sale del sistema.                                  
+      345  - **Rol**: uno de ADMIN, BARISTA, MOZO, CLIENTE; define qué pu
+           ede hacer cada usuario.
+      346  - **Reporte por origen**: una fila por origen de café, con uni
+           dades vendidas y facturado en
+      347    pesos, para un período opcional.
+
+● Update(specs\040-administracion\spec.md)
+  ⎿  Added 3 lines, removed 1 line
+      344    nombre de usuario, su nombre y su rol. La contraseña existe
+           pero nunca sale del sistema.
+      345  - **Rol**: uno de ADMIN, BARISTA, MOZO, CLIENTE; define qué pu
+           ede hacer cada usuario.
+      346  - **Reporte por origen**: una fila por origen de café, con uni
+           dades vendidas y facturado en
+      347 -  pesos, para un período opcional.                            
+      347 +  pesos, para un período opcional, y su detalle por producto. 
+      348 +- **Venta de un producto por origen**: una fila del detalle: n
+          +ombre del producto, unidades y                                
+      349 +  total en pesos dentro del período.                          
+      350  - **Resumen del panel**: facturación total, cantidad de pedido
+           s, ticket promedio, producto más
+      351    vendido con sus unidades y unidades por tipo de producto.
+      352  - **Servidor interno**: uno de 127.0.0.1, localhost, db; el re
+           sultado de probarlo es solo sí o
+
+● Update(specs\040-administracion\spec.md)
+  ⎿  Added 2 lines
+      368    su sesión anterior.
+      369  - **SC-006**: Una administradora que entra al panel ve el resu
+           men y puede cambiar un rol o
+      370    consultar las ventas por origen sin otras herramientas, igua
+           l que antes del cambio.
+      371 +- **SC-007**: Toda la información que el panel mostraba antes 
+          +sigue disponible después del                                  
+      372 +  cambio, salvo la salida del comando de la prueba de conexión
+          + (cambio intencional).                                        
+      373 
+      374  ## Assumptions
+      375 
+
+● Update(specs\040-administracion\spec.md)
+  ⎿  Added 10 lines, removed 6 lines
+      383  - Las fechas son días del calendario en la zona horaria de la
+           cafetería (Argentina).
+      384  - El tiempo límite de la prueba de conexión es de unos pocos s
+           egundos (se fija en el plan);
+      385    en las pruebas automáticas la conexión se simula, sin red.
+      386 -- La lista de usuarios del panel deja de mostrar el nombre com
+          -pleto, porque la operación expone                             
+      387 -  solo identificador, nombre de usuario y rol.                
+      386 +- El nombre de cada usuario ya existe en el sistema (el panel 
+          +lo muestra hoy); se agrega a los                              
+      387 +  datos que expone el usuario.                                
+      388  - La consulta de ventas por origen del panel pasa de elegir un
+            origen a mostrar los tres, con
+      389 -  un rango de fechas opcional, y lo facturado reemplaza al det
+          -alle por producto.                                            
+      390 -- El resumen del panel no está en el esquema de referencia del
+          - enunciado: se agrega y se                                    
+      391 -  documenta en el README. Las otras cuatro operaciones ya está
+          -n en el esquema de referencia y                               
+      392 -  se respetan sus firmas.                                     
+      389 +  un rango de fechas opcional, y conserva el detalle por produ
+          +cto de cada origen.                                           
+      390 +- El resumen del panel, el nombre del usuario y el detalle por
+          + producto del reporte por origen                              
+      391 +  no están en el esquema de referencia del enunciado: se agreg
+          +an sin cambiar las firmas                                     
+      392 +  existentes y se documentan en el README. Las cuatro operacio
+          +nes del esquema de referencia                                 
+      393 +  conservan sus firmas.                                       
+      394 +- Que la prueba de conexión del panel deje de mostrar la salid
+          +a del comando es un cambio                                    
+      395 +  intencional por seguridad, aceptado por el equipo; se docume
+          +nta en el README y en el                                      
+      396 +  informe de seguridad.                                       
+      397  - Las secciones del panel de pedidos, productos, carga de imág
+           enes y cambio de la propia
+      398    contraseña no son parte de esta spec: siguen funcionando com
+           o hoy y las conectan sus
+      399    propias specs.
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+● Update(specs\040-administracion\checklists\requirements.md)
+  ⎿  Added 8 lines, removed 5 lines
+      33 
+      34  - Los CA nombran códigos de error (`BAD_USER_INPUT`, `UNAUTHENT
+          ICATED`, `FORBIDDEN`,
+      35    `NOT_FOUND`): lo permite la constitución 0.1.2 (Flujo de trab
+          ajo del equipo).
+      36 -- Decisiones tomadas por defecto, a revisar en `/speckit-clarif
+         -y` si el grupo no está de                                      
+      37 -  acuerdo (ver Assumptions): el admin no puede apuntar a su pro
+         -pia cuenta ni con el mismo rol;                                
+      38 -  los reportes cuentan todos los pedidos, incluso cancelados, c
+         -omo hoy; los tres orígenes y los                               
+      39 -  tres tipos siempre aparecen con 0; empate del más vendido por
+         - menor identificador; el panel                                 
+      40 -  pierde la columna "Nombre" de usuarios y el detalle por produ
+         -cto de ventas por origen.                                      
+      36 +- Decisiones por defecto confirmadas por el equipo en `/speckit
+         +-clarify` (sesión                                              
+      37 +  2026-12-17): el admin no puede apuntar a su propia cuenta ni 
+         +con el mismo rol; los reportes                                 
+      38 +  cuentan todos los pedidos, incluso cancelados, como hoy; los 
+         +tres orígenes y los tres tipos                                 
+      39 +  siempre aparecen con 0; empate del más vendido por menor iden
+         +tificador.                                                     
+      40 +- Decisión del equipo: el panel no pierde información. El usuar
+         +io suma su nombre (FR-001,                                     
+      41 +  CA-1, CA-27) y el reporte por origen suma el detalle por prod
+         +ucto (FR-006, CA-31, CA-28).                                   
+      42 +- Decisión del equipo: que la prueba de conexión deje de mostra
+         +r la salida del comando es un                                  
+      43 +  cambio intencional por seguridad (FR-015, CA-29, SC-007) y se
+         + documenta.                                                    
+
+● Actualicé la spec y el checklist con las tres decisiones del equipo. No tuve
+  que hacerte ninguna pregunta, porque las decisiones ya cubrían lo que quedaba
+  abierto. No hice commit.
+
+  Lo que cambió en la spec (specs/040-administracion/spec.md):
+  - Sección nueva "Clarifications" (sesión 2026-12-17): registra las tres
+    decisiones como pregunta y respuesta.
+  - Nombre del usuario: la lista de usuarios ahora incluye el nombre de cada
+    uno. Lo cambié en FR-001, CA-1, la prueba independiente de la historia 1 y
+    la entidad Usuario.
+  - Detalle por producto en las ventas por origen:
+    - Agregué el criterio CA-31: cada origen trae su detalle (nombre del
+      producto, unidades y total) con el mismo rango de fechas.
+    - El detalle va ordenado de más a menos unidades, y por nombre si empatan.
+      La suma del detalle tiene que coincidir con el total del origen, y un
+      origen sin ventas trae el detalle vacío.
+    - También lo sumé a FR-006, a la entidad nueva "Venta de un producto por
+      origen" y a dos casos borde: el detalle respeta el rango de fechas y los
+      productos dados de baja siguen apareciendo.
+  - El panel no pierde información: reescribí CA-27 y CA-28 para que el panel
+    siga mostrando el nombre de cada usuario y el detalle por producto. Lo
+    agregué a FR-015 y sumé el criterio de éxito SC-007.
+  - Salida del comando en la prueba de conexión: quedó escrito como cambio
+    intencional por seguridad en la historia 5, CA-29, FR-015 y SC-007. En
+    Assumptions dice que se documenta en el README y en el informe de seguridad.
+  - Assumptions: borré los dos puntos que decían que el panel perdía
+    información. Agregué que el nombre del usuario y el detalle por producto no
+    están en el esquema de referencia: se suman sin tocar las firmas que ya
+    existen y se documentan en el README.
+
+  Checklist (specs/040-administracion/checklists/requirements.md): sigue en 16
+  de 16 puntos cumplidos y no cambió ningún punto. Reescribí las notas para
+  dejar las decisiones del equipo y las que quedan por defecto confirmadas.
+
+  ┌─────────────────────────────┬───────────────────────────────────────────┐
+  │          Categoría          │                  Estado                   │
+  ├─────────────────────────────┼───────────────────────────────────────────┤
+  │ Alcance y comportamiento    │ Resuelto                                  │
+  ├─────────────────────────────┼───────────────────────────────────────────┤
+  │ Modelo de datos             │ Resuelto                                  │
+  ├─────────────────────────────┼───────────────────────────────────────────┤
+  │ Flujo en el panel y estados │ Resuelto                                  │
+  │  vacíos o de error          │                                           │
+  ├─────────────────────────────┼───────────────────────────────────────────┤
+  │ Seguridad y privacidad      │ Resuelto                                  │
+  ├─────────────────────────────┼───────────────────────────────────────────┤
+  │ Casos borde                 │ Claro                                     │
+  ├─────────────────────────────┼───────────────────────────────────────────┤
+  │ Restricciones y decisiones  │ Resuelto                                  │
+  │ descartadas                 │                                           │
+  ├─────────────────────────────┼───────────────────────────────────────────┤
+  │ Rendimiento y               │ Claro: no aplica más allá del tiempo      │
+  │ disponibilidad              │ límite de la conexión, que se fija en el  │
+  │                             │ plan                                      │
+  ├─────────────────────────────┼───────────────────────────────────────────┤
+  │ Terminología y criterios    │ Claro                                     │
+  │ comprobables                │                                           │
+  └─────────────────────────────┴───────────────────────────────────────────┘
+
+  No quedó nada abierto ni postergado. El siguiente paso es /speckit-plan.
+
+✻ Churned for 35s · done 11:20 AM
+
+❯ /speckit-plan Seguí en la rama actual, sin crear ramas ni commits. Respetá la 
+constitución y AGENTS.md, y reusá lo que integró la PR #11: resolvers delgados  
+en src/graphql/resolvers/ (un archivo por tipo), exigirRol(ctx, 'admin') de     
+autorizacion.ts (los roles de la base van en minúscula), errorGraphQL y         
+errorDesdeZod de errores.ts, Zod para validar, y los helpers de                 
+tests/helpers-graphql.ts con vi.mock de los servicios para no depender de la    
+base. Esquema: se agregan Usuario.nombre, ReporteOrigen.productos con un tipo   
+nuevo para el detalle, y Query.resumenVentas con su tipo; no se cambia ninguna  
+firma existente, y después se corre npm run codegen. Lógica:                    
+reportes.service.ts suma una consulta parametrizada por origen con rango de     
+fechas opcional (zona America/Argentina/Buenos_Aires) y el resumen reusa        
+facturacion, ticketPromedio, masVendido y cantidadVendidaPorTipo; la prueba de  
+conexión pasa de admin.routes.ts a un servicio nuevo que usa spawn('ping',      
+['-c', '1', host], { shell: false }) con lista blanca y tiempo límite, devuelve 
+solo true o false, y se prueba simulando spawn; el cambio de rol reusa          
+usuarios.actualizar y destruirSesionesDeUsuario. Front: migrar las secciones de 
+resumen, reportes, ventas por origen, usuarios y herramientas de                
+src/public/js/admin.js a window.consultar con operaciones con nombre y          
+textContent. Tests: unitarios para las validaciones (fechas, rol, id, host), de 
+resolvers con los 4 contextos de rol, y de integración HTTP. Cada tarea tiene   
+que nombrar el CA que cubre y seguir el orden test en rojo, implementación en   
+verde.                                                                          
+
+  Made 1 scratchpad edit +29, ran 2 shell commands (ctrl+o to expand)
+
+● Dejé el plan para que lo revises en C:\Users\praline\AppData\Local\Temp\claude
+  \s\932191515428\scratchpad\plan-for-review.md; todavía no generé plan.md ni el
+  resto de los archivos en specs/040-administracion/, y los armo cuando me
+  digas que arranque.
+
+✻ Churned for 33s · done 11:24 AM
+
+❯ Aprobado, arrancá: generá plan.md y los demás artefactos en                   
+  specs/040-administracion/, sin crear ramas ni commits.                        
+
+  Searched for 4 patterns, read 6 files, ran 2 shell commands (ctrl+o to expand)
+
+● Ya tengo el contexto del código; reviso un detalle de los tests heredados y
+  escribo los artefactos.
+
+  Searched for 2 patterns (ctrl+o to expand)
+
+● Write(specs\040-administracion\contracts\administracion.graphql)
+  ⎿  Wrote 68 lines to
+     specs\040-administracion\contracts\administracion.graphql
+       1 # ==============================================================
+         ===============
+       2 # Contrato de 040-administracion: fragmento que se suma a src/gr
+         aphql/schema.graphql.
+       3 # Ninguna firma existente cambia: solo se agregan campos y tipos
+         .
+       4 # Después de pegarlo: npm run codegen.
+       5 # ==============================================================
+         ===============
+       6 
+     … +62 lines (ctrl+o to expand)
+
+● Write(specs\040-administracion\research.md)
+  ⎿  Wrote 133 lines to specs\040-administracion\research.md
+       1 # Research: 040-administracion
+       2 
+       3 No quedaron `NEEDS CLARIFICATION` en el Technical Context. Cada
+         decisión sigue el formato
+       4 Decisión / Razón / Alternativas.
+       5 
+       6 ## R1. Rango de fechas en la zona de la cafetería
+       7 
+       8 - **Decisión**: las fechas llegan como texto `AAAA-MM-DD` y se p
+         asan al SQL como `$1::date` y
+     … +125 lines (ctrl+o to expand)
+
+● Write(specs\040-administracion\data-model.md)
+  ⎿  Wrote 77 lines to specs\040-administracion\data-model.md
+       1 # Data Model: 040-administracion
+       2 
+       3 Sin cambios en la base: se leen `usuarios`, `productos`, `pedido
+         s` y `pedido_items` como están
+       4 (`docker/initdb/01-esquema.sql`). Los tipos nuevos son de TypeSc
+         ript (servicios) y de GraphQL
+       5 ([contracts/administracion.graphql](contracts/administracion.gra
+         phql)).
+       6 
+       7 ## Usuario (GraphQL `Usuario`, padre `UsuarioSesion`)
+     … +70 lines (ctrl+o to expand)
+
+● Write(specs\040-administracion\quickstart.md)
+  ⎿  Wrote 54 lines to specs\040-administracion\quickstart.md
+       1 # Quickstart: validar 040-administracion
+       2 
+       3 ## Requisitos
+       4 
+       5 - PR #11 integrada: servidor, contexto, `exigirRol`, `errorGraph
+         QL`/`errorDesdeZod`,
+       6   `tests/helpers-graphql.ts`.
+       7 - Fragmento de [contracts/administracion.graphql](contracts/admi
+         nistracion.graphql) en
+       8   `src/graphql/schema.graphql` y `npm run codegen` corrido.
+     … +46 lines (ctrl+o to expand)
+
+● Update(specs\040-administracion\data-model.md)
+  ⎿  Added 2 lines, removed 3 lines
+      66  ```
+      67 
+      68  - `unidadesPorTipo` siempre con los tres tipos en ese orden, 0
+          si faltan (CA-17).
+      69 -- `masVendido`: `ORDER BY unidades DESC, pr.id ASC LIMIT 1` (CA
+         --18); `productoId` se expone                                   
+      70 -  como `ID` (`String`). Si `ProductoMasVendido.productoId` nece
+         -sita conversión, se hace en el                                 
+      71 -  servicio devolviendo el id ya como número y GraphQL lo serial
+         -iza como `ID`.                                                 
+      69 +- `masVendido`: `ORDER BY unidades DESC, pr.id ASC LIMIT 1` (CA
+         +-18). `productoId` es un                                       
+      70 +  número en el servicio; GraphQL lo serializa como `ID` sin res
+         +olver propio.                                                  
+      71  - `tipo` se traduce al enum por `enumValues` (research R5).
+      72 
+      73  ## HostPermitido (entrada de `probarConexion`)
+
+● Write(specs\040-administracion\plan.md)
+  ⎿  Added 203 lines, removed 74 lines
+        1 -# Implementation Plan: [FEATURE]                              
+        1 +# Implementation Plan: Administración (usuarios, reportes y he
+          +rramientas)                                                   
+        2 
+        3 -**Branch**: `[###-feature-name]` | **Date**: 2026-12-17 | **Sp
+          -ec**: [link]                                                  
+        3 +**Branch**: `spec/castellini-040-administracion` | **Date**: 2
+          +026-12-17 | **Spec**: [spec.md](spec.md)                      
+        4 
+        5 -**Input**: Feature specification from `/specs/[###-feature-nam
+          -e]/spec.md`                                                   
+        5 +**Input**: Feature specification from `/specs/040-administraci
+          +on/spec.md`                                                   
+        6 
+        7 -**Note**: This template is filled in by the `/speckit-plan` co
+          -mmand; its definition describes the execution workflow.       
+        8 -                                                              
+        7  ## Summary
+        8 
+       11 -[Extract from feature spec: primary requirement + technical ap
+          -proach from research]                                         
+        9 +Cinco operaciones solo para admin reemplazan, para el panel, a
+          + `GET/PUT /api/admin/usuarios`,                               
+       10 +`/api/reportes/*` y `POST /api/admin/probar-conexion`:        
+       11 
+       12 +- `Query.usuarios` (con el campo nuevo `Usuario.nombre`).     
+       13 +- `Mutation.cambiarRol`: no sobre la propia cuenta; cierra las
+          + sesiones del modificado.                                     
+       14 +- `Query.reportePorOrigen(desde, hasta)`: siempre los tres orí
+          +genes, con el detalle nuevo                                   
+       15 +  `ReporteOrigen.productos`, rango en hora de Argentina.      
+       16 +- `Query.resumenVentas` (nueva): reusa las cuatro funciones de
+          + reportes del TP4.                                            
+       17 +- `Mutation.probarConexion`: lista blanca, `spawn` sin shell, 
+          +solo `true`/`false`.                                          
+       18 +                                                              
+       19 +Los resolvers son delgados (`exigirRol` → Zod → servicio). El 
+          +panel migra esas secciones a                                  
+       20 +`window.consultar` sin perder información; la salida de `ping`
+          + deja de mostrarse (cambio                                    
+       21 +intencional por seguridad).                                   
+       22 +                                                              
+       23  ## Technical Context
+       24 
+       15 -<!--                                                          
+       16 -  ACTION REQUIRED: Replace the content in this section with th
+          -e technical details                                           
+       17 -  for the project. The structure here is presented in advisory
+          - capacity to guide                                            
+       18 -  the iteration process.                                      
+       19 --->                                                           
+       25 +**Language/Version**: TypeScript 5 (`strict`), Node 22        
+       26 
+       21 -**Language/Version**: [e.g., Python 3.11, Swift 5.9, Rust 1.75
+          - or NEEDS CLARIFICATION]                                      
+       27 +**Primary Dependencies**: `@apollo/server` 4, `graphql` 16, `z
+          +od` 4, GraphQL Code Generator,                                
+       28 +`node:child_process`                                          
+       29 
+       23 -**Primary Dependencies**: [e.g., FastAPI, UIKit, LLVM or NEEDS
+          - CLARIFICATION]                                               
+       30 +**Storage**: PostgreSQL, sin cambios de esquema (`usuarios`, `
+          +productos`, `pedidos`,                                        
+       31 +`pedido_items`)                                               
+       32 
+       25 -**Storage**: [if applicable, e.g., PostgreSQL, CoreData, files
+          - or N/A]                                                      
+       33 +**Testing**: Vitest (unit: Zod y servicio de conexión con `spa
+          +wn` simulado; resolvers con                                   
+       34 +`executeOperation` y los contextos anónimo, cliente, mozo, bar
+          +ista y admin; integración HTTP                                
+       35 +con Supertest contra `crearAppDePrueba`), con `vi.mock` de `se
+          +rvices/` y                                                    
+       36 +`middleware/sesion`. `node:test` heredado con base para el SQL
+          + de reportes.                                                 
+       37 
+       27 -**Testing**: [e.g., pytest, XCTest, cargo test or NEEDS CLARIF
+          -ICATION]                                                      
+       38 +**Target Platform**: servidor Linux (Docker Compose); front va
+          +nilla JS en `src/public/`                                     
+       39 
+       29 -**Target Platform**: [e.g., Linux server, iOS 15+, WASM or NEE
+          -DS CLARIFICATION]                                             
+       40 +**Project Type**: web-service + panel web                     
+       41 
+       31 -**Project Type**: [e.g., library/cli/web-service/mobile-app/co
+          -mpiler/desktop-app or NEEDS CLARIFICATION]                    
+       42 +**Performance Goals**: cada sección del panel es 1 petición; l
+          +a prueba de conexión responde                                 
+       43 +en ≤ 3 s (tiempo límite)                                      
+       44 
+       33 -**Performance Goals**: [domain-specific, e.g., 1000 req/s, 10k
+          - lines/sec, 60 fps or NEEDS CLARIFICATION]                    
+       45 +**Constraints**: sin `any`; SQL parametrizado; permiso antes q
+          +ue validación y existencia;                                   
+       46 +mensajes que no repiten la entrada; nunca se lee ni devuelve l
+          +a salida del comando; no se                                   
+       47 +cambia ninguna firma del esquema de referencia                
+       48 
+       35 -**Constraints**: [domain-specific, e.g., <200ms p95, <100MB me
+          -mory, offline-capable or NEEDS CLARIFICATION]                 
+       49 +**Scale/Scope**: 3 queries, 2 mutations, 1 campo nuevo en `Usu
+          +ario`, 1 en `ReporteOrigen`,                                  
+       50 +4 tipos nuevos; 6 funciones del panel                         
+       51 
+       37 -**Scale/Scope**: [domain-specific, e.g., 10k users, 1M LOC, 50
+          - screens or NEEDS CLARIFICATION]                              
+       52 +**Depende de**: PR #11 (contexto, `exigirRol`, `errorGraphQL`,
+          + `errorDesdeZod`,                                             
+       53 +`tests/helpers-graphql.ts`, mapper `Usuario`). De 010 solo el 
+          +`enumValues` de `TipoProducto`                                
+       54 +(si 010 no está integrada, esta spec lo agrega; research R5). 
+       55 
+       56  ## Constitution Check
+       57 
+       58  *GATE: Must pass before Phase 0 research. Re-check after Phase
+            1 design.*
+       59 
+       43 -[Gates determined based on constitution file]                 
+       60 +| Principio | Cumple | Cómo |                                 
+       61 +|---|---|---|                                                 
+       62 +| I. Tipado estricto | ✅ | Tipos de resolvers generados; `Ran
+          +goSchema`/`HostSchema` infieren los tipos validados; `ReporteO
+          +rigen` y `ResumenVentas` tipados en el servicio; sin `any` en 
+          +el `EventEmitter` falso de los tests |                        
+       63 +| II. Spec → test rojo → verde | ✅ | 31 CA, cada uno con al m
+          +enos un test `CA-n:`; orden rojo → verde por bloque (ver Tests
+          +) |                                                           
+       64 +| III. Otra puerta al mismo dominio | ✅ | Reportes y usuarios
+          + siguen en `services/`; el resumen reusa `facturacion`, `ticke
+          +tPromedio`, `masVendido`, `cantidadVendidaPorTipo`; resolvers 
+          +sin SQL |                                                     
+       65 +| IV. Seguridad sin regresiones | ✅ | Fallas 18/19: `exigirRo
+          +l` primero, matriz 5 × 4. Inyección SQL (reporte por variedad)
+          +: `$n` y orígenes fijos. Inyección de comandos: lista blanca +
+          + `shell:false` + `stdio:'ignore'`. Exposición de credenciales:
+          + `Usuario` sin `password`. XSS: `textContent` |               
+       66 +| V. Errores con extensions.code | ✅ | `UNAUTHENTICATED` → `F
+          +ORBIDDEN` → `BAD_USER_INPUT` → `FORBIDDEN` (propio rol) → `NOT
+          +_FOUND`; ping fallido no es error (`false`) |                 
+       67 
+       68 +Re-check después del diseño: sin violaciones. Una única excepc
+          +ión documentada: las rutas REST                               
+       69 +de usuarios y reportes siguen vivas (research R8) porque las u
+          +san tests heredados; el panel ya                              
+       70 +no las llama. No hace falta Complexity Tracking.              
+       71 +                                                              
+       72 +## Diseño                                                     
+       73 +                                                              
+       74 +### Esquema: `src/graphql/schema.graphql`                     
+       75 +                                                              
+       76 +Se agrega el fragmento de [contracts/administracion.graphql](c
+          +ontracts/administracion.graphql)                              
+       77 +dentro de los bloques existentes (`Usuario.nombre`, `ReporteOr
+          +igen.productos`,                                              
+       78 +`VentaProductoOrigen`, `ProductoMasVendido`, `UnidadesPorTipo`
+          +, `ResumenVentas`,                                            
+       79 +`Query.resumenVentas`). `codegen.ts` suma `enumValues` de `Tip
+          +oProducto` (R5). Después,                                     
+       80 +`npm run codegen`.                                            
+       81 +                                                              
+       82 +### Resolvers                                                 
+       83 +                                                              
+       84 +```ts                                                         
+       85 +// resolvers/Query.ts                                         
+       86 +usuarios: (_, __, ctx) => { exigirRol(ctx, 'admin'); return us
+          +uarios.listar() }                                             
+       87 +                                                              
+       88 +reportePorOrigen: (_, args, ctx) => {                         
+       89 +  exigirRol(ctx, 'admin')                                     
+       90 +  const { desde, hasta } = validarRango(args)          // BAD_
+          +USER_INPUT (CA-13, CA-14)                                     
+       91 +  return reportes.ventasPorOrigen({ desde, hasta })           
+       92 +}                                                             
+       93 +                                                              
+       94 +resumenVentas: (_, __, ctx) => { exigirRol(ctx, 'admin'); retu
+          +rn reportes.resumenVentas() }                                 
+       95 +                                                              
+       96 +// resolvers/Mutation.ts                                      
+       97 +cambiarRol: async (_, { usuarioId, rol }, ctx) => {           
+       98 +  const yo = exigirRol(ctx, 'admin')                          
+       99 +  const id = validarIdUsuario(usuarioId)                // BAD
+          +_USER_INPUT (CA-7)                                            
+      100 +  if (id === yo.id) throw errorGraphQL('FORBIDDEN', 'No podés 
+          +cambiar tu propio rol.')  // CA-5                             
+      101 +  const usuario = await usuarios.actualizar(id, { rol: ENUM_A_
+          +ROL[rol] })                                                   
+      102 +  if (!usuario) throw errorGraphQL('NOT_FOUND', 'Usuario no en
+          +contrado.')             // CA-6                               
+      103 +  destruirSesionesDeUsuario(id)                         // CA-
+          +4                                                             
+      104 +  return usuario                                              
+      105 +}                                                             
+      106 +                                                              
+      107 +probarConexion: (_, args, ctx) => {                           
+      108 +  exigirRol(ctx, 'admin')                                     
+      109 +  const host = validarHost(args.host)                   // BAD
+          +_USER_INPUT (CA-21)                                           
+      110 +  return conexion.probarConexion(host)                  // tru
+          +e | false                                                     
+      111 +}                                                             
+      112 +                                                              
+      113 +// resolvers/Usuario.ts                                       
+      114 +nombre: (usuario) => usuario.nombre                           
+      115 +```                                                           
+      116 +                                                              
+      117 +`ENUM_A_ROL` se exporta junto a `ROL_A_ENUM` en `Usuario.ts`. 
+          +`ReporteOrigen`,                                              
+      118 +`VentaProductoOrigen`, `ResumenVentas` y `UnidadesPorTipo` usa
+          +n los resolvers por defecto (el                               
+      119 +servicio devuelve la forma exacta del esquema), así que no hay
+          + archivos de resolvers nuevos.                                
+      120 +                                                              
+      121 +### Validación: `src/graphql/validacion-admin.ts` (NUEVO)     
+      122 +                                                              
+      123 +`FechaSchema`, `RangoSchema`, `IdUsuarioSchema`, `HostSchema` 
+          +(research R2), y                                              
+      124 +`validarRango`, `validarIdUsuario`, `validarHost`, que lanzan 
+          +`errorDesdeZod(error)`.                                       
+      125 +                                                              
+      126 +### Servicios                                                 
+      127 +                                                              
+      128 +- `src/services/reportes.service.ts`:                         
+      129 +  - `ventasPorOrigen({ desde?, hasta? }): Promise<ReporteOrige
+          +n[]>` (R1, R3), con                                           
+      130 +    `ORIGENES = ['Brasil', 'Colombia', 'Etiopía'] as const` y 
+      131 +    `ZONA = 'America/Argentina/Buenos_Aires'`.                
+      132 +  - `resumenVentas(): Promise<ResumenVentas>` (R4).           
+      133 +  - `masVendido`: `ORDER BY unidades DESC, pr.id ASC` (CA-18).
+      134 +- `src/services/conexion.service.ts` (NUEVO): `HOSTS_PERMITIDO
+          +S`, `TIEMPO_LIMITE_MS = 3000`,                                
+      135 +  `probarConexion(host)` (R6).                                
+      136 +- `src/services/usuarios.service.ts`: sin cambios (`listar`, `
+          +actualizar`).                                                 
+      137 +- `src/routes/admin.routes.ts`: `probar-conexion` usa `conexio
+          +n.probarConexion` y responde                                  
+      138 +  `{ conectado }`; se quitan `HOSTS_PERMITIDOS` locales y la l
+          +ectura de stdout/stderr.                                      
+      139 +                                                              
+      140 +### Front: `src/public/js/admin.js` y `admin.html`            
+      141 +                                                              
+      142 +Operaciones y comportamiento en [quickstart.md](quickstart.md)
+          + y research R9. Se migran                                     
+      143 +`cargarResumen`, `cargarReportes`, `consultarVentas`, `cargarU
+          +suarios`, `cambiarRol` y                                      
+      144 +`probarConexion`. La tabla de usuarios conserva la columna Nom
+          +bre; las ventas muestran fila                                 
+      145 +por origen y su detalle por producto; la conexión muestra "Hay
+          + conexión" / "Sin conexión".                                  
+      146 +Pedidos, productos, imágenes, contraseña y diagnóstico no se t
+          +ocan.                                                         
+      147 +                                                              
+      148 +### Errores                                                   
+      149 +                                                              
+      150 +| Caso | extensions.code | CA |                               
+      151 +|---|---|---|                                                 
+      152 +| Sin sesión (las 5 operaciones) | `UNAUTHENTICATED` | CA-23, 
+          +CA-4 |                                                        
+      153 +| Cliente, mozo o barista | `FORBIDDEN` | CA-24, CA-25 |      
+      154 +| Pedir `password` en `usuarios` | `GRAPHQL_VALIDATION_FAILED`
+          + (campo inexistente) | CA-2 |                                 
+      155 +| Fecha mal formada o inexistente | `BAD_USER_INPUT` | CA-13 |
+      156 +| `desde` > `hasta` | `BAD_USER_INPUT` | CA-14 |              
+      157 +| Id de usuario no entero positivo | `BAD_USER_INPUT` | CA-7 |
+      158 +| Rol fuera del enum (en `variables`) | `BAD_USER_INPUT` (coer
+          +ción de Apollo) | CA-7 |                                      
+      159 +| Cambiar el propio rol | `FORBIDDEN` | CA-5 |                
+      160 +| Usuario inexistente | `NOT_FOUND` | CA-6 |                  
+      161 +| Host fuera de la lista | `BAD_USER_INPUT` | CA-21 |         
+      162 +| Ping sin respuesta, sin `ping` o tiempo límite | sin error: 
+          +`false` | CA-20 |                                             
+      163 +                                                              
+      164 +### Riesgos de seguridad                                      
+      165 +                                                              
+      166 +| Riesgo | Mitigación | Test |                                
+      167 +|---|---|---|                                                 
+      168 +| Escalada: un mozo se da rol admin (18/19) | `exigirRol(ctx, 
+          +'admin')` primero en las 5 | Matriz CA-23/24 |                
+      169 +| Admin se quita su rol y deja el sistema sin admin | FORBIDDE
+          +N sobre la propia cuenta | CA-5 |                             
+      170 +| Sesión vieja con permisos viejos | `destruirSesionesDeUsuari
+          +o` | CA-4 (resolver + HTTP) |                                 
+      171 +| Inyección de comandos | `HostSchema` + recheck en servicio +
+          + `shell:false` | CA-21, CA-22; heredados de `seguridad.test.ts
+          +` |                                                           
+      172 +| Filtración de la salida del comando | `stdio:'ignore'`, reto
+          +rno booleano | CA-19 |                                        
+      173 +| Inyección SQL en el reporte | fechas como `$n::date`, orígen
+          +es como `$n::text[]` | CA-13 y test heredado con `'; DROP…` co
+          +mo fecha → BAD_USER_INPUT |                                   
+      174 +| Exposición de hashes | `Usuario` sin `password`; `listar()` 
+          +sin la columna | CA-2 |                                       
+      175 +| Enumerar usuarios sin permiso | permiso antes que existencia
+          + y validación | CA-25 |                                       
+      176 +| XSS por nombre de usuario | `textContent` en el panel | CA-3
+          +0 |                                                           
+      177 +| Mensajes que repiten la entrada | mensajes fijos por campo |
+          + aserciones en CA-7, CA-13, CA-21 |                           
+      178 +                                                              
+      179 +### Tests (cada bloque: commit `test(rojo)` y después `feat(ve
+          +rde)`)                                                        
+      180 +                                                              
+      181 +| Archivo | Cubre |                                           
+      182 +|---|---|                                                     
+      183 +| `tests/unit/graphql/validacion-admin.test.ts` | CA-7 (id), C
+          +A-13, CA-14, CA-21 (host), rango de un día, solo desde/solo ha
+          +sta |                                                         
+      184 +| `tests/unit/servicios/conexion.test.ts` (`vi.mock('node:chil
+          +d_process')`, timers falsos) | CA-19, CA-20, CA-21, CA-22 |   
+      185 +| `tests/unit/servicios/reportes-normalizacion.test.ts` (`vi.m
+          +ock('../../../src/db')`) | CA-9, CA-12, CA-15, CA-16, CA-17, C
+          +A-18, CA-31 (armado de filas, orden, ceros, redondeo) |       
+      186 +| `tests/resolvers/administracion.test.ts` (mocks de usuarios,
+          + reportes, conexión, sesión) | CA-1..CA-8, CA-9..CA-14, CA-16,
+          + CA-19..CA-21, CA-31 |                                        
+      187 +| `tests/seguridad/administracion-permisos.test.ts` | CA-23, C
+          +A-24, CA-25 (5 operaciones × 4 contextos; servicios nunca llam
+          +ados) |                                                       
+      188 +| `tests/integration/administracion-http.test.ts` (Supertest) 
+          +| 200 + `errors[].extensions.code`; CA-4 de punta a punta (log
+          +in mozo → admin cambia rol → mozo recibe `UNAUTHENTICATED`) | 
+      189 +| `tests/reportes.test.ts` (heredado, con base) | SQL real: ra
+          +ngo con extremos incluidos (CA-10, CA-11), desempate (CA-18) |
+      190 +| Quickstart a mano | CA-26..CA-30 (panel) |                  
+      191 +                                                              
+      192  ## Project Structure
+      193 
+      194  ### Documentation (this feature)
+      195 
+      196  ```text
+       50 -specs/[###-feature]/                                          
+       51 -├── plan.md              # This file (/speckit-plan command ou
+          -tput)                                                         
+       52 -├── research.md          # Phase 0 output (/speckit-plan comma
+          -nd)                                                           
+       53 -├── data-model.md        # Phase 1 output (/speckit-plan comma
+          -nd)                                                           
+       54 -├── quickstart.md        # Phase 1 output (/speckit-plan comma
+          -nd)                                                           
+       55 -├── contracts/           # Phase 1 output (/speckit-plan comma
+          -nd)                                                           
+       56 -└── tasks.md             # Phase 2 output (/speckit-tasks comm
+          -and - NOT created by /speckit-plan)                           
+      197 +specs/040-administracion/                                     
+      198 +├── spec.md                                                   
+      199 +├── plan.md                          # este archivo           
+      200 +├── research.md                                               
+      201 +├── data-model.md                                             
+      202 +├── quickstart.md                                             
+      203 +├── contracts/administracion.graphql                          
+      204 +├── checklists/requirements.md                                
+      205 +└── tasks.md                         # lo genera /speckit-task
+          +s                                                             
+      206  ```
+      207 
+      208  ### Source Code (repository root)
+       60 -<!--                                                          
+       61 -  ACTION REQUIRED: Replace the placeholder tree below with the
+          - concrete layout                                              
+       62 -  for this feature. Delete unused options and expand the chose
+          -n structure with                                              
+       63 -  real paths (e.g., apps/admin, packages/something). The deliv
+          -ered plan must                                                
+       64 -  not include Option labels.                                  
+       65 --->                                                           
+      209 
+      210  ```text
+       68 -# [REMOVE IF UNUSED] Option 1: Single project (DEFAULT)       
+      211 +codegen.ts                               # + enumValues TipoPr
+          +oducto (si 010 no lo trajo)                                   
+      212  src/
+       70 -├── models/                                                   
+      213 +├── graphql/                                                  
+      214 +│   ├── schema.graphql                   # + fragmento de cont
+          +racts/administracion.graphql                                  
+      215 +│   ├── generated/tipos.ts               # regenerado (npm run
+          + codegen)                                                     
+      216 +│   ├── validacion-admin.ts              # NUEVO (Zod)        
+      217 +│   └── resolvers/                                            
+      218 +│       ├── Query.ts                     # + usuarios, reporte
+          +PorOrigen, resumenVentas                                      
+      219 +│       ├── Mutation.ts                  # + cambiarRol, proba
+          +rConexion                                                     
+      220 +│       └── Usuario.ts                   # + nombre, ENUM_A_RO
+          +L                                                             
+      221  ├── services/
+       72 -├── cli/                                                      
+       73 -└── lib/                                                      
+      222 +│   ├── reportes.service.ts              # + ventasPorOrigen, 
+          +resumenVentas; desempate en masVendido                        
+      223 +│   └── conexion.service.ts              # NUEVO              
+      224 +├── routes/admin.routes.ts               # probar-conexion usa
+          + el servicio; responde { conectado }                          
+      225 +└── public/                                                   
+      226 +    ├── admin.html                       # fechas desde/hasta 
+          +en ventas por origen                                          
+      227 +    └── js/admin.js                      # 6 funciones migrada
+          +s a window.consultar                                          
+      228 
+      229  tests/
+       76 -├── contract/                                                 
+       77 -├── integration/                                              
+       78 -└── unit/                                                     
+       79 -                                                              
+       80 -# [REMOVE IF UNUSED] Option 2: Web application (when "frontend
+          -" + "backend" detected)                                       
+       81 -backend/                                                      
+       82 -├── src/                                                      
+       83 -│   ├── models/                                               
+       84 -│   ├── services/                                             
+       85 -│   └── api/                                                  
+       86 -└── tests/                                                    
+       87 -                                                              
+       88 -frontend/                                                     
+       89 -├── src/                                                      
+       90 -│   ├── components/                                           
+       91 -│   ├── pages/                                                
+       92 -│   └── services/                                             
+       93 -└── tests/                                                    
+       94 -                                                              
+       95 -# [REMOVE IF UNUSED] Option 3: Mobile + API (when "iOS/Android
+          -" detected)                                                   
+       96 -api/                                                          
+       97 -└── [same as backend above]                                   
+       98 -                                                              
+       99 -ios/ or android/                                              
+      100 -└── [platform-specific structure: feature modules, UI flows, p
+          -latform tests]                                                
+      230 +├── unit/graphql/validacion-admin.test.ts                     
+      231 +├── unit/servicios/conexion.test.ts                           
+      232 +├── unit/servicios/reportes-normalizacion.test.ts             
+      233 +├── resolvers/administracion.test.ts                          
+      234 +├── seguridad/administracion-permisos.test.ts                 
+      235 +├── integration/administracion-http.test.ts                   
+      236 +└── reportes.test.ts                     # heredado: + rango y
+          + desempate                                                    
+      237  ```
+      238 
+      103 -**Structure Decision**: [Document the selected structure and r
+          -eference the real                                             
+      104 -directories captured above]                                   
+      105 -                                                              
+      106 -## Complexity Tracking                                        
+      107 -                                                              
+      108 -> **Fill ONLY if Constitution Check has violations that must b
+          -e justified**                                                 
+      109 -                                                              
+      110 -| Violation | Why Needed | Simpler Alternative Rejected Becaus
+          -e |                                                           
+      111 -|-----------|------------|------------------------------------
+          --|                                                            
+      112 -| [e.g., 4th project] | [current need] | [why 3 projects insuf
+          -ficient] |                                                    
+      113 -| [e.g., Repository pattern] | [specific problem] | [why direc
+          -t DB access insufficient] |                                   
+      239 +**Structure Decision**: la de `AGENTS.md`: archivos planos en 
+          +`src/graphql/`, un archivo de                                 
+      240 +resolvers por tipo (se amplían `Query.ts`, `Mutation.ts` y `Us
+          +uario.ts`, sin archivos nuevos                                
+      241 +de resolvers), servicios en `src/services/`. Los tests nuevos 
+          +son Vitest sin base; el SQL real                              
+      242 +se verifica en el test heredado de reportes.                  
+
+● Los artefactos del plan están en specs/040-administracion/, en la rama
+  spec/castellini-040-administracion. No creé ramas ni commits, y no hay hooks
+  de extensiones para correr. Todavía no se ejecutó nada: es diseño.
+
+  Archivos que quedaron:
+  - plan.md: el plan en sí. Pasa los cinco principios de la constitución, con
+    una sola excepción, que está justificada (la explico abajo). Incluye el
+    diseño de los resolvers, la tabla de errores con su código, los riesgos de
+    seguridad y qué archivo de test cubre cada criterio, del CA-1 al CA-31.
+  - research.md: las nueve decisiones técnicas, de R1 a R9, con el motivo y las
+    alternativas descartadas.
+  - data-model.md: los datos que exponen los usuarios, el reporte por origen, el
+    resumen y la prueba de conexión, con sus reglas.
+  - contracts/administracion.graphql: lo que se suma al esquema. Agrega
+    Usuario.nombre, ReporteOrigen.productos, cuatro tipos nuevos y
+    Query.resumenVentas, sin cambiar ninguna firma existente.
+  - quickstart.md: los comandos de test, las cinco operaciones con nombre del
+    panel, los pasos para probarlo a mano y lo que hay que documentar en el
+    README y el informe de seguridad.
+
+  Decisiones que cambian algo respecto de lo que se habló antes:
+  - El cambio de rol cierra sesiones desde el resolver. El resolver llama a
+    usuarios.actualizar y después a destruirSesionesDeUsuario. No lo envolví en
+    un servicio porque esa función recibe solo un id y no toca req ni res, así
+    que no rompe la regla 4 de AGENTS.md. Además, envolverla haría que un
+    servicio dependa de middleware/.
+  - Las rutas REST de usuarios y reportes siguen vivas. El panel deja de
+    usarlas, pero los tests heredados permisos-regresion, reportes y seguridad
+    las prueban. Es la única excepción a la constitución y está justificada en
+    el plan. Solo cambia probar-conexion, que pasa a usar el servicio nuevo y
+    responde { conectado }. Los tests heredados de inyección siguen pasando.
+  - Agrego el enumValues de TipoProducto a codegen.ts si 010 todavía no lo 
+    trajo. Es la misma línea que define 010, así que si se cruzan el conflicto
+    es trivial.
+  - La prueba de conexión no lee nunca la salida. Además de shell: false, el
+    proceso corre con stdio: 'ignore', así que la salida no puede filtrarse. El
+    tiempo límite es de 3 segundos.
+  - El SQL de reportes no se prueba sin base. El rango de fechas con los
+    extremos incluidos y el desempate del más vendido dependen de PostgreSQL
+    real, así que se verifican en tests/reportes.test.ts, que necesita la base.
+  - El panel se valida a mano. Los criterios CA-26 a CA-30 no tienen tests
+    automáticos; se prueban con el quickstart.
+
+  El siguiente paso es /speckit-tasks.
+
+✻ Cogitated for 2m 19s · done 11:30 AM
+
+❯ /speckit-tasks Seguí en la rama actual, sin crear ramas ni commits. Ordená    
+las tareas para TDD: para cada historia, primero la tarea del test en rojo (que 
+nombre los CA que cubre y el archivo de test), después la implementación en     
+verde, y al final el refactor si hace falta. Agrupá por historia de usuario en  
+orden de prioridad (P1 primero). Indicá en cada tarea el archivo que toca y el  
+mensaje de commit que le corresponde, con el formato de la constitución: "test: 
+040 <tema> (rojo)", "feat: 040 <tema> (verde)", "refactor: 040 <tema>". Marcá   
+como [P] las que se pueden hacer en paralelo. Incluí al final las tareas de     
+documentación (README, informe/SEGURIDAD-GRAPHQL.md, informe/USO-DE-IA.md) y de 
+verificación (npm test, npm run typecheck, npm run test:seguridad, npm run      
+check:security).                                                                
+
+  Read 1 file, ran 1 shell command (ctrl+o to expand)
+
+● Write(specs\040-administracion\tasks.md)
+  ⎿  Wrote 286 lines to specs\040-administracion\tasks.md
+      1 ---
+      2 description: "Tareas de 040-administracion"
+      3 ---
+      4 
+      5 # Tasks: Administración (usuarios, reportes y herramientas)
+      6 
+      7 **Input**: [spec.md](spec.md), [plan.md](plan.md), [research.md](
+        research.md),
+      8 [data-model.md](data-model.md), [contracts/administracion.graphql
+        ](contracts/administracion.graphql),
+     … +278 lines (ctrl+o to expand)
+● Update(specs\040-administracion\plan.md)
+  ⎿  Added 2 lines, removed 1 line
+      187  | `tests/seguridad/administracion-permisos.test.ts` | CA-23, C
+           A-24, CA-25 (5 operaciones × 4 contextos; servicios nunca llam
+           ados) |
+      188  | `tests/integration/administracion-http.test.ts` (Supertest)
+           | 200 + `errors[].extensions.code`; CA-4 de punta a punta (log
+           in mozo → admin cambia rol → mozo recibe `UNAUTHENTICATED`) |
+      189  | `tests/reportes.test.ts` (heredado, con base) | SQL real: ra
+           ngo con extremos incluidos (CA-10, CA-11), desempate (CA-18) |
+      190 -| Quickstart a mano | CA-26..CA-30 (panel) |                  
+      190 +| `tests/unit/front/admin-panel.test.ts` (estático) | CA-26..C
+          +A-30: operaciones del panel con nombre, válidas contra el esqu
+          +ema, sin REST viejo ni `innerHTML` |                          
+      191 +| Quickstart a mano | CA-26..CA-30 (panel en el navegador) |  
+      192 
+      193  ## Project Structure
+      194 
+
+● Update(specs\040-administracion\plan.md)
+  ⎿  Added 1 line
+      231  ├── unit/graphql/validacion-admin.test.ts
+      232  ├── unit/servicios/conexion.test.ts
+      233  ├── unit/servicios/reportes-normalizacion.test.ts
+      234 +├── unit/front/admin-panel.test.ts                            
+      235  ├── resolvers/administracion.test.ts
+      236  ├── seguridad/administracion-permisos.test.ts
+      237  ├── integration/administracion-http.test.ts
+
+● Generé specs/040-administracion/tasks.md con 74 tareas, de T001 a T074, sin
+  crear ramas ni commits. Las tareas de commit solo indican el mensaje. No hay
+  hooks de extensiones.
+
+  Orden y reparto por fase:
+  - Setup y base común (T001–T008): se agrega el esquema y se corre codegen. Los
+    módulos nuevos (validacion-admin.ts, conexion.service.ts y las funciones
+    nuevas de reportes) quedan como esqueletos con sus tipos. Así, el commit en
+    rojo de cada historia falla por la conducta pendiente y no por un import que
+    falta, como pide la constitución. Se cierra con el commit spec: 040 esquema
+    de administración.
+  - US6, permisos (P1, 5 tareas): va primero. Es la matriz de 5 operaciones × 4
+    contextos, con los resolvers controlando el rol en la primera línea (CA-23 a
+    CA-25).
+  - US1, lista de usuarios (P1, 5 tareas): CA-1 y CA-2.
+  - US2, cambio de rol (P1, 9 tareas): CA-3 a CA-8, incluido el recorrido HTTP
+    de CA-4: el mozo inicia sesión, el admin le cambia el rol y la sesión vieja
+    del mozo da UNAUTHENTICATED.
+  - US3, ventas por origen (P2, 10 tareas): CA-9 a CA-15 y CA-31. El SQL real
+    del rango de fechas y del facturado se prueba en tests/reportes.test.ts, que
+    necesita la base.
+  - US4, resumen (P2, 7 tareas): CA-16 a CA-18.
+  - US5, prueba de conexión (P3, 10 tareas): CA-19 a CA-22, con spawn simulado y
+    tiempo límite simulado. También pasa la ruta REST a responder solo { 
+    conectado }.
+  - US7, panel (P1, 10 tareas): va al final, aunque es P1, porque usa las cinco
+    operaciones. Cubre CA-26 a CA-30.
+  - Documentación y verificación (10 tareas):
+    - Documentación: README, informe/SEGURIDAD-GRAPHQL.md, informe/USO-DE-IA.md
+      y el commit docs: 040 administración.
+    - Una tarea que comprueba que cada CA tiene su test.
+    - Los comandos: typecheck, npm test, test:seguridad, check:security y
+      test:legacy.
+
+  Cada historia sigue el orden tests → test: 040 <tema> (rojo) → implementación
+  → feat: 040 <tema> (verde), con refactor: 040 <tema> solo en US2, US3 y US7,
+  si hace falta. Cada tarea nombra el archivo que toca y los CA que cubre. Las
+  que implementan citan los campos de data-model.md.
+
+  Tareas en paralelo [P]: hay 15. Los tres esqueletos de la base común, los
+  tests de US2 a US5 que van en archivos distintos y las tres tareas de
+  documentación. Los tests de US3 y US4 van uno detrás del otro porque comparten
+  reportes.service.ts, y todos los bloques de
+  tests/resolvers/administracion.test.ts también, porque es un solo archivo.
+
+  MVP: la base común + US6 + US1 da una lista de usuarios protegida. Con US2
+  queda completa la gestión de usuarios.
+
+  Algo que no estaba en el plan: el panel tenía previsto validarse solo a mano.
+  Ahora tiene además un test sin base, tests/unit/front/admin-panel.test.ts, en
+  la tarea T055. Comprueba que las cinco operaciones del panel tienen nombre y
+  son válidas contra schema.graphql, que piden nombre y productos, que el panel
+  ya no llama a las rutas REST viejas ni usa innerHTML. Así, la historia del
+  panel también tiene un commit en rojo antes de cambiar el código. Lo sumé a
+  plan.md para que los dos documentos coincidan.
+
+  El formato está revisado: todas las tareas tienen casilla, ID, [USn] solo
+  dentro de las fases de historia y la ruta del archivo. El siguiente paso es
+  /speckit-analyze o directamente /speckit-implement.
+
+✻ Churned for 2m 43s · done 11:36 AM
+
+❯ Corregí tasks.md (y plan.md si hace falta) con estas decisiones: (1) T014:    
+  pedir password devuelve BAD_USER_INPUT, no GRAPHQL_VALIDATION_FAILED, porque  
+  formatearError de seguridad.ts lo convierte (ver CA-7 de                      
+  tests/resolvers/sesion.test.ts). (2) La consigna elimina las rutas REST salvo 
+  imágenes y /api/salud: reemplazá T047 y T053 por borrar POST                  
+  /api/admin/probar-conexion, y agregá al final de la fase 9 una tarea para     
+  borrar GET y PUT /api/admin/usuarios y /api/reportes/* cuando el panel ya no  
+  las use, pasando a GraphQL los tests heredados que las usan                   
+  (tests/seguridad.test.ts, tests/permisos-regresion.test.ts,                   
+  tests/reportes.test.ts) sin perder ningún caso, y justificándolo en el PR.    
+  Los CA-10, CA-11, CA-15 y CA-18 con base llaman directo al servicio en vez de 
+  a la ruta REST. (3) T008 no commitea: el commit "spec: 040 administración"    
+  lleva solo specs/040-administracion/ y va primero; el esquema y los           
+  esqueletos van después en "chore: 040 esqueletos y esquema". (4) Recordá en   
+  el encabezado que cada commit hecho con el agente lleva el trailer            
+  Co-Authored-By. No toques nada fuera de specs/040-administracion/.            
+
+  Searched for 2 patterns, read 2 files (ctrl+o to expand)
+
+● Confirmé que formatearError convierte GRAPHQL_VALIDATION_FAILED en
+  BAD_USER_INPUT, como lo prueba tests/resolvers/sesion.test.ts. Encontré un
+  choque con "sin perder ningún caso" en los tests heredados, lo marqué en las
+  tareas, y ahora reescribo tasks.md. · summary
+
+● Write(specs\040-administracion\tasks.md)
+  ⎿  Added 117 lines, removed 99 lines
+      14  tiene que fallar por la conducta, no por un import o un tipo qu
+          e falta: por eso la fase 2 deja
+      15  los módulos nuevos como esqueletos tipados.
+      16 
+      17 -**Rama**: `spec/castellini-040-administracion`. Los commits los
+         - hace quien implementa; las                                    
+      18 -tareas de commit solo indican el mensaje.                      
+      17 +**Commits**: el primero es `spec: 040 administración` y lleva s
+         +olo `specs/040-administracion/`.                               
+      18 +Todo commit hecho con el agente termina con el trailer         
+      19 +`Co-Authored-By: <agente> <correo>` (constitución II). Las tare
+         +as de commit solo indican el                                   
+      20 +mensaje; los commits los hace quien implementa.                
+      21 
+      22 +**Rama**: `spec/castellini-040-administracion`.                
+      23 +                                                               
+      24  ## Format: `[ID] [P?] [Story] Description`
+      25 
+      26  - **[P]**: se puede hacer en paralelo (otro archivo, sin depend
+          er de una tarea pendiente).
+     ...
+      30 
+      31  ## Phase 1: Setup
+      32 
+      29 -- [ ] T001 Verificar la línea de base en la rama actual: PR #11
+         - integrada (`src/graphql/autorizacion.ts` con `exigirRol`, `src
+         -/graphql/errores.ts` con `errorGraphQL`/`errorDesdeZod`, `tests
+         -/helpers-graphql.ts`) y `npm run typecheck && npm test` en verd
+         -e                                                              
+      30 -- [ ] T002 [P] Revisar si `codegen.ts` ya tiene `enumValues` de
+         - `TipoProducto` (lo trae 010); anotar el resultado para T004 (r
+         -esearch R5)                                                    
+      33 +- [ ] T001 Commit `spec: 040 administración` solo con `specs/04
+         +0-administracion/` (spec, plan, research, data-model, contracts
+         +, quickstart, checklists, tasks), antes de tocar código        
+      34 +- [ ] T002 Verificar la línea de base en la rama actual: PR #11
+         + integrada (`src/graphql/autorizacion.ts` con `exigirRol`, `src
+         +/graphql/errores.ts` con `errorGraphQL`/`errorDesdeZod`, `src/g
+         +raphql/seguridad.ts` con `formatearError`, `tests/helpers-graph
+         +ql.ts`) y `npm run typecheck && npm test` en verde             
+      35 +- [ ] T003 [P] Revisar si `codegen.ts` ya tiene `enumValues` de
+         + `TipoProducto` (lo trae 010); anotar el resultado para T005 (r
+         +esearch R5)                                                    
+      36 
+      37  ---
+      38 
+      39  ## Phase 2: Foundational (bloquea todas las historias)
+      40 
+      36 -- [ ] T003 Agregar el fragmento de [contracts/administracion.gr
+         -aphql](contracts/administracion.graphql) a `src/graphql/schema.
+         -graphql`, dentro de los bloques existentes (`type Usuario`, `ty
+         -pe ReporteOrigen`, `type Query`) y sin `extend`; ninguna firma 
+         -existente cambia                                               
+      37 -- [ ] T004 Si T002 dio que falta, sumar a `codegen.ts` `enumVal
+         -ues: { TipoProducto: { EXPRESO: 'espresso', FILTRADO: 'filtrado
+         -', PASTELERIA: 'pasteleria' } }`; correr `npm run codegen` (reg
+         -enera `src/graphql/generated/tipos.ts`, no se edita a mano)    
+      38 -- [ ] T005 [P] Crear el esqueleto tipado de `src/graphql/valida
+         -cion-admin.ts`: exporta `validarRango`, `validarIdUsuario` y `v
+         -alidarHost` con sus tipos de salida (data-model.md `RangoFechas
+         -.desde`, `RangoFechas.hasta`, `HostPermitido`), que por ahora d
+         -evuelven la entrada sin validar                                
+      39 -- [ ] T006 [P] Crear el esqueleto de `src/services/conexion.ser
+         -vice.ts`: exporta `HOSTS_PERMITIDOS`, `TIEMPO_LIMITE_MS = 3000`
+         -, el tipo `HostPermitido` y `probarConexion(host): Promise<bool
+         -ean>` que por ahora resuelve `false`                           
+      40 -- [ ] T007 [P] En `src/services/reportes.service.ts`, declarar 
+         -los tipos `ReporteOrigen`, `VentaProductoOrigen` y `ResumenVent
+         -as` (data-model.md) y las funciones `ventasPorOrigen(rango)` y 
+         -`resumenVentas()`, que por ahora lanzan `new Error('No implemen
+         -tado')`                                                        
+      41 -- [ ] T008 `npm run typecheck` en verde. Commit `spec: 040 esqu
+         -ema de administración`                                         
+      41 +- [ ] T004 Agregar el fragmento de [contracts/administracion.gr
+         +aphql](contracts/administracion.graphql) a `src/graphql/schema.
+         +graphql`, dentro de los bloques existentes (`type Usuario`, `ty
+         +pe ReporteOrigen`, `type Query`) y sin `extend`; ninguna firma 
+         +existente cambia                                               
+      42 +- [ ] T005 Si T003 dio que falta, sumar a `codegen.ts` `enumVal
+         +ues: { TipoProducto: { EXPRESO: 'espresso', FILTRADO: 'filtrado
+         +', PASTELERIA: 'pasteleria' } }`; correr `npm run codegen` (reg
+         +enera `src/graphql/generated/tipos.ts`, no se edita a mano)    
+      43 +- [ ] T006 [P] Crear el esqueleto tipado de `src/graphql/valida
+         +cion-admin.ts`: exporta `validarRango`, `validarIdUsuario` y `v
+         +alidarHost` con sus tipos de salida (data-model.md `RangoFechas
+         +.desde`, `RangoFechas.hasta`, `HostPermitido`), que por ahora d
+         +evuelven la entrada sin validar                                
+      44 +- [ ] T007 [P] Crear el esqueleto de `src/services/conexion.ser
+         +vice.ts`: exporta `HOSTS_PERMITIDOS`, `TIEMPO_LIMITE_MS = 3000`
+         +, el tipo `HostPermitido` y `probarConexion(host): Promise<bool
+         +ean>` que por ahora resuelve `false`                           
+      45 +- [ ] T008 [P] En `src/services/reportes.service.ts`, declarar 
+         +los tipos `ReporteOrigen`, `VentaProductoOrigen` y `ResumenVent
+         +as` (data-model.md) y las funciones `ventasPorOrigen(rango)` y 
+         +`resumenVentas()`, que por ahora lanzan `new Error('No implemen
+         +tado')`                                                        
+      46 +- [ ] T009 `npm run typecheck` en verde. Commit `chore: 040 esq
+         +ueletos y esquema`                                             
+      47 
+      48  **Checkpoint**: el esquema compila y los módulos nuevos existen
+          ; ninguna conducta implementada.
+      49 
+     ...
+      62 
+      63  ### Tests (rojo)
+      64 
+      60 -- [ ] T009 [US6] Crear `tests/seguridad/administracion-permisos
+         -.test.ts` (Vitest, `ejecutar` + `crearContextoDePrueba` + `usua
+         -rioDePrueba` de `tests/helpers-graphql.ts`; `vi.mock` de `src/s
+         -ervices/usuarios.service`, `src/services/reportes.service`, `sr
+         -c/services/conexion.service` y `src/middleware/sesion`): para `
+         -usuarios`, `cambiarRol`, `reportePorOrigen`, `resumenVentas` y 
+         -`probarConexion`, **CA-23** anónimo → `UNAUTHENTICATED`, sin `d
+         -ata` y sin llamadas a servicios; **CA-24** cliente, mozo y bari
+         -sta → `FORBIDDEN`, sin llamadas; **CA-25** mozo con `cambiarRol
+         -(usuarioId: "9999")`, `reportePorOrigen(desde: "2026-02-30")` y
+         - `probarConexion(host: "8.8.8.8")` → `FORBIDDEN`, no `NOT_FOUND
+         -` ni `BAD_USER_INPUT`                                          
+      61 -- [ ] T010 [US6] Correr `npm run test:seguridad -- administraci
+         -on-permisos` y confirmar que falla por la conducta (respuestas 
+         -sin el error esperado). Commit `test: 040 permisos de administr
+         -ación (rojo)`                                                  
+      65 +- [ ] T010 [US6] Crear `tests/seguridad/administracion-permisos
+         +.test.ts` (Vitest, `ejecutar` + `crearContextoDePrueba` + `usua
+         +rioDePrueba` de `tests/helpers-graphql.ts`; `vi.mock` de `src/s
+         +ervices/usuarios.service`, `src/services/reportes.service`, `sr
+         +c/services/conexion.service` y `src/middleware/sesion`): para `
+         +usuarios`, `cambiarRol`, `reportePorOrigen`, `resumenVentas` y 
+         +`probarConexion`, **CA-23** anónimo → `UNAUTHENTICATED`, sin `d
+         +ata` y sin llamadas a servicios; **CA-24** cliente, mozo y bari
+         +sta → `FORBIDDEN`, sin llamadas; **CA-25** mozo con `cambiarRol
+         +(usuarioId: "9999")`, `reportePorOrigen(desde: "2026-02-30")` y
+         + `probarConexion(host: "8.8.8.8")` → `FORBIDDEN`, no `NOT_FOUND
+         +` ni `BAD_USER_INPUT`                                          
+      66 +- [ ] T011 [US6] Correr `npm run test:seguridad -- administraci
+         +on-permisos` y confirmar que falla por la conducta (respuestas 
+         +sin el error esperado). Commit `test: 040 permisos de administr
+         +ación (rojo)`                                                  
+      67 
+      68  ### Implementación (verde)
+      69 
+      65 -- [ ] T011 [US6] En `src/graphql/resolvers/Query.ts`, agregar `
+         -usuarios`, `reportePorOrigen` y `resumenVentas` con `exigirRol(
+         -ctx, 'admin')` como primera línea; el resto, por ahora, `throw 
+         -new Error('No implementado')`                                  
+      66 -- [ ] T012 [US6] En `src/graphql/resolvers/Mutation.ts`, agrega
+         -r `cambiarRol` y `probarConexion` igual que T011               
+      67 -- [ ] T013 [US6] Tests de T009 en verde. Commit `feat: 040 perm
+         -isos de administración (verde)`                                
+      70 +- [ ] T012 [US6] En `src/graphql/resolvers/Query.ts`, agregar `
+         +usuarios`, `reportePorOrigen` y `resumenVentas` con `exigirRol(
+         +ctx, 'admin')` como primera línea; el resto, por ahora, `throw 
+         +new Error('No implementado')`                                  
+      71 +- [ ] T013 [US6] En `src/graphql/resolvers/Mutation.ts`, agrega
+         +r `cambiarRol` y `probarConexion` igual que T012               
+      72 +- [ ] T014 [US6] Tests de T010 en verde. Commit `feat: 040 perm
+         +isos de administración (verde)`                                
+      73 
+      74  **Checkpoint**: ninguna operación de administración responde a
+          quien no es admin.
+      75 
+     ...
+      84 
+      85  ### Tests (rojo)
+      86 
+      82 -- [ ] T014 [US1] Crear `tests/resolvers/administracion.test.ts`
+         - (Vitest, `vi.mock` de los mismos cuatro módulos que T009), blo
+         -que `describe('usuarios')`: **CA-1** con `listar` devolviendo f
+         -ilas con rol en minúscula → recibe `{ id, usuario, nombre, rol 
+         -}` con `id` texto y rol `ADMIN|BARISTA|MOZO|CLIENTE`; **CA-2** 
+         -(a) una consulta que pide `password` → error `GRAPHQL_VALIDATIO
+         -N_FAILED` y `listar` no se llama; (b) con `listar` devolviendo 
+         -además un campo `password: '$2a$…'`, el JSON de la respuesta no
+         - contiene `password` ni `$2a$`                                 
+      83 -- [ ] T015 [US1] Confirmar el rojo por conducta. Commit `test: 
+         -040 lista de usuarios (rojo)`                                  
+      87 +- [ ] T015 [US1] Crear `tests/resolvers/administracion.test.ts`
+         + (Vitest, `vi.mock` de los mismos cuatro módulos que T010), blo
+         +que `describe('usuarios')`: **CA-1** con `listar` devolviendo f
+         +ilas con rol en minúscula → recibe `{ id, usuario, nombre, rol 
+         +}` con `id` texto y rol `ADMIN|BARISTA|MOZO|CLIENTE`; **CA-2** 
+         +(a) con sesión admin, una consulta que pide `password` → `BAD_U
+         +SER_INPUT` (`formatearError` de `src/graphql/seguridad.ts` conv
+         +ierte el error de validación; mismo criterio que el CA-7 de `te
+         +sts/resolvers/sesion.test.ts`), `data` indefinido y `listar` no
+         + se llama; (b) con `listar` devolviendo además un campo `passwo
+         +rd: '$2a$…'`, el JSON de la respuesta no contiene `password` ni
+         + `$2a$`                                                        
+      88 +- [ ] T016 [US1] Confirmar el rojo por conducta. Commit `test: 
+         +040 lista de usuarios (rojo)`                                  
+      89 
+      90  ### Implementación (verde)
+      91 
+      87 -- [ ] T016 [US1] En `src/graphql/resolvers/Usuario.ts`, agregar
+         - el resolver `nombre` (data-model.md `Usuario.nombre`)         
+      88 -- [ ] T017 [US1] En `src/graphql/resolvers/Query.ts`, `usuarios
+         -` devuelve `usuarios.listar()` después de `exigirRol` (data-mod
+         -el.md `Usuario.id`, `Usuario.usuario`, `Usuario.rol`)          
+      89 -- [ ] T018 [US1] T014 y T009 en verde. Commit `feat: 040 lista 
+         -de usuarios (verde)`                                           
+      92 +- [ ] T017 [US1] En `src/graphql/resolvers/Usuario.ts`, agregar
+         + el resolver `nombre` (data-model.md `Usuario.nombre`)         
+      93 +- [ ] T018 [US1] En `src/graphql/resolvers/Query.ts`, `usuarios
+         +` devuelve `usuarios.listar()` después de `exigirRol` (data-mod
+         +el.md `Usuario.id`, `Usuario.usuario`, `Usuario.rol`)          
+      94 +- [ ] T019 [US1] T015 y T010 en verde. Commit `feat: 040 lista 
+         +de usuarios (verde)`                                           
+      95 
+      96  **Checkpoint**: US6 + US1 forman el MVP mínimo (lista de usuari
+          os protegida).
+      97 
+     ...
+      107 
+      108  ### Tests (rojo)
+      109 
+      105 -- [ ] T019 [P] [US2] Crear `tests/unit/graphql/validacion-admi
+          -n.test.ts`, bloque `validarIdUsuario`: **CA-7** acepta `"1"` y
+          - `"2147483647"`; rechaza `"0"`, `"-1"`, `"abc"`, `"1.5"`, `" 1
+          -"`, `""` y `"2147483648"` con `BAD_USER_INPUT`, y el mensaje n
+          -o contiene el valor recibido                                  
+      106 -- [ ] T020 [US2] En `tests/resolvers/administracion.test.ts`, 
+          -bloque `describe('cambiarRol')` (admin con id 1): **CA-3** `mo
+          -zo` (id 3) a `BARISTA` → devuelve rol `BARISTA` y `actualizar`
+          - recibió `(3, { rol: 'barista' })`; **CA-4** `destruirSesiones
+          -DeUsuario` se llamó con `3`; **CA-5** `usuarioId: "1"` con `BA
+          -RISTA` y con `ADMIN` → `FORBIDDEN` "No podés cambiar tu propio
+          - rol.", sin llamar a `actualizar` ni a `destruirSesionesDeUsua
+          -rio`; **CA-6** `actualizar` devuelve `null` → `NOT_FOUND` y no
+          - se cierran sesiones; **CA-7** `rol: "SUPERADMIN"` y `rol: "ad
+          -min"` en `variables` → `BAD_USER_INPUT` y `usuarioId: "abc"` →
+          - `BAD_USER_INPUT`, sin llamar a `actualizar`; **CA-8** asignar
+          - el rol que ya tiene → termina bien y devuelve el usuario     
+      107 -- [ ] T021 [P] [US2] Crear `tests/integration/administracion-h
+          -ttp.test.ts` (Supertest contra `crearAppDePrueba()`; `vi.mock`
+          - de `src/services/usuarios.service` con `autenticar` y `actual
+          -izar`, sesiones reales): **CA-4** el agente `mozo` inicia sesi
+          -ón, el agente `admin` cambia su rol a `BARISTA`, y la siguient
+          -e `query Usuarios` del agente `mozo` responde HTTP 200 con `er
+          -rors[0].extensions.code === 'UNAUTHENTICATED'` (antes era `FOR
+          -BIDDEN`)                                                      
+      108 -- [ ] T022 [US2] Confirmar el rojo por conducta. Commit `test:
+          - 040 cambio de rol (rojo)`                                    
+      110 +- [ ] T020 [P] [US2] Crear `tests/unit/graphql/validacion-admi
+          +n.test.ts`, bloque `validarIdUsuario`: **CA-7** acepta `"1"` y
+          + `"2147483647"`; rechaza `"0"`, `"-1"`, `"abc"`, `"1.5"`, `" 1
+          +"`, `""` y `"2147483648"` con `BAD_USER_INPUT`, y el mensaje n
+          +o contiene el valor recibido                                  
+      111 +- [ ] T021 [US2] En `tests/resolvers/administracion.test.ts`, 
+          +bloque `describe('cambiarRol')` (admin con id 1): **CA-3** `mo
+          +zo` (id 3) a `BARISTA` → devuelve rol `BARISTA` y `actualizar`
+          + recibió `(3, { rol: 'barista' })`; **CA-4** `destruirSesiones
+          +DeUsuario` se llamó con `3`; **CA-5** `usuarioId: "1"` con `BA
+          +RISTA` y con `ADMIN` → `FORBIDDEN` "No podés cambiar tu propio
+          + rol.", sin llamar a `actualizar` ni a `destruirSesionesDeUsua
+          +rio`; **CA-6** `actualizar` devuelve `null` → `NOT_FOUND` y no
+          + se cierran sesiones; **CA-7** `rol: "SUPERADMIN"` y `rol: "ad
+          +min"` en `variables` → `BAD_USER_INPUT` y `usuarioId: "abc"` →
+          + `BAD_USER_INPUT`, sin llamar a `actualizar`; **CA-8** asignar
+          + el rol que ya tiene → termina bien y devuelve el usuario     
+      112 +- [ ] T022 [P] [US2] Crear `tests/integration/administracion-h
+          +ttp.test.ts` (Supertest contra `crearAppDePrueba()`; `vi.mock`
+          + de `src/services/usuarios.service` con `autenticar` y `actual
+          +izar`, sesiones reales): **CA-4** el agente `mozo` inicia sesi
+          +ón, el agente `admin` cambia su rol a `BARISTA`, y la siguient
+          +e `query Usuarios` del agente `mozo` responde HTTP 200 con `er
+          +rors[0].extensions.code === 'UNAUTHENTICATED'` (antes era `FOR
+          +BIDDEN`)                                                      
+      113 +- [ ] T023 [US2] Confirmar el rojo por conducta. Commit `test:
+          + 040 cambio de rol (rojo)`                                    
+      114 
+      115  ### Implementación (verde)
+      116 
+      112 -- [ ] T023 [US2] En `src/graphql/validacion-admin.ts`, impleme
+          -ntar `IdUsuarioSchema` y `validarIdUsuario` (research R2) con 
+          -`errorDesdeZod`                                               
+      113 -- [ ] T024 [US2] En `src/graphql/resolvers/Usuario.ts`, export
+          -ar `ENUM_A_ROL` (inverso de `ROL_A_ENUM`, data-model.md `Usuar
+          -io.rol`)                                                      
+      114 -- [ ] T025 [US2] En `src/graphql/resolvers/Mutation.ts`, imple
+          -mentar `cambiarRol` como en plan.md: `exigirRol` → `validarIdU
+          -suario` → propio → `FORBIDDEN` → `usuarios.actualizar(id, { ro
+          -l })` → `null` ⇒ `NOT_FOUND 'Usuario no encontrado.'` → `destr
+          -uirSesionesDeUsuario(id)` (de `src/middleware/sesion.ts`) → us
+          -uario                                                         
+      115 -- [ ] T026 [US2] T019, T020 y T021 en verde. Commit `feat: 040
+          - cambio de rol (verde)`                                       
+      116 -- [ ] T027 [US2] Si hace falta: mover los mensajes a constante
+          -s exportadas (`PROPIO_ROL`, `USUARIO_NO_ENCONTRADO`) en `src/g
+          -raphql/resolvers/Mutation.ts` y usarlas en los tests. Commit `
+          -refactor: 040 cambio de rol`                                  
+      117 +- [ ] T024 [US2] En `src/graphql/validacion-admin.ts`, impleme
+          +ntar `IdUsuarioSchema` y `validarIdUsuario` (research R2) con 
+          +`errorDesdeZod`                                               
+      118 +- [ ] T025 [US2] En `src/graphql/resolvers/Usuario.ts`, export
+          +ar `ENUM_A_ROL` (inverso de `ROL_A_ENUM`, data-model.md `Usuar
+          +io.rol`)                                                      
+      119 +- [ ] T026 [US2] En `src/graphql/resolvers/Mutation.ts`, imple
+          +mentar `cambiarRol` como en plan.md: `exigirRol` → `validarIdU
+          +suario` → propio → `FORBIDDEN` → `usuarios.actualizar(id, { ro
+          +l })` → `null` ⇒ `NOT_FOUND 'Usuario no encontrado.'` → `destr
+          +uirSesionesDeUsuario(id)` (de `src/middleware/sesion.ts`) → us
+          +uario                                                         
+      120 +- [ ] T027 [US2] T020, T021 y T022 en verde. Commit `feat: 040
+          + cambio de rol (verde)`                                       
+      121 +- [ ] T028 [US2] Si hace falta: mover los mensajes a constante
+          +s exportadas (`PROPIO_ROL`, `USUARIO_NO_ENCONTRADO`) en `src/g
+          +raphql/resolvers/Mutation.ts` y usarlas en los tests. Commit `
+          +refactor: 040 cambio de rol`                                  
+      122 
+      123  **Checkpoint**: US1 + US2 + US6 cubren toda la gestión de usua
+           rios.
+      124 
+     ...
+      130  producto, con rango de fechas opcional.
+      131 
+      132  **Independent Test**: validación de fechas, armado de filas co
+           n `src/db` simulado, resolver con
+      128 -el servicio simulado y el SQL real en el test heredado.       
+      133 +el servicio simulado y el SQL real llamando al servicio con ba
+          +se.                                                           
+      134 
+      135  ### Tests (rojo)
+      136 
+      132 -- [ ] T028 [P] [US3] En `tests/unit/graphql/validacion-admin.t
+          -est.ts`, bloque `validarRango`: **CA-11** solo `desde`, solo `
+          -hasta`, ninguna y `desde = hasta` son válidas; **CA-13** `"202
+          -6-2-3"`, `"2026-02-30"`, `"2026-13-01"`, `""` y `"2026-12-01';
+          - DROP TABLE pedidos;--"` → `BAD_USER_INPUT` con un mensaje que
+          - nombra "desde" o "hasta" y no repite el valor; **CA-14** `des
+          -de: "2026-12-10", hasta: "2026-12-01"` → `BAD_USER_INPUT` '"de
+          -sde" no puede ser posterior a "hasta".'                       
+      133 -- [ ] T029 [P] [US3] Crear `tests/unit/servicios/reportes-norm
+          -alizacion.test.ts` (`vi.mock('../../../src/db')` con filas fal
+          -sas), bloque `ventasPorOrigen`: **CA-9** siempre tres filas en
+          - orden Brasil, Colombia, Etiopía con `unidades` y `facturado` 
+          -enteros; **CA-12** un origen sin filas → `0`, `0` y `productos
+          -: []`; **CA-15** la consulta suma `pi.cantidad * pi.precio_uni
+          -tario` (se verifica el texto SQL) y redondea `NUMERIC` a pesos
+          -; **CA-31** `productos` ordenado por unidades desc y por nombr
+          -e si empatan, y su suma igual a `unidades`/`facturado` del ori
+          -gen; además, `desde`/`hasta` viajan como parámetros `$n` (nunc
+          -a en el texto SQL) y la zona `America/Argentina/Buenos_Aires` 
+          -es constante                                                  
+      134 -- [ ] T030 [US3] En `tests/resolvers/administracion.test.ts`, 
+          -bloque `describe('reportePorOrigen')`: **CA-9** y **CA-31** de
+          -vuelve lo del servicio con `productos { nombre unidades total 
+          -}`; **CA-11** `ventasPorOrigen` recibe `{ desde: '2026-12-05',
+          - hasta: undefined }`; **CA-13** y **CA-14** → `BAD_USER_INPUT`
+          - y el servicio no se llama                                    
+      135 -- [ ] T031 [P] [US3] En `tests/reportes.test.ts` (heredado, `n
+          -ode:test` con base), agregar: **CA-10** pedidos con `creado_en
+          -` 2026-12-01 12:00 y 2026-12-10 23:30 (hora de Argentina) → el
+          - rango 2026-12-05..2026-12-10 cuenta solo el del 10; **CA-11**
+          - solo `desde` y solo `hasta`; **CA-15** cambiar el precio del 
+          -producto después de la venta no cambia `facturado`            
+      136 -- [ ] T032 [US3] Confirmar el rojo por conducta (`npm test` y 
+          -`npm run test:legacy`). Commit `test: 040 ventas por origen (r
+          -ojo)`                                                         
+      137 +- [ ] T029 [P] [US3] En `tests/unit/graphql/validacion-admin.t
+          +est.ts`, bloque `validarRango`: **CA-11** solo `desde`, solo `
+          +hasta`, ninguna y `desde = hasta` son válidas; **CA-13** `"202
+          +6-2-3"`, `"2026-02-30"`, `"2026-13-01"`, `""` y `"2026-12-01';
+          + DROP TABLE pedidos;--"` → `BAD_USER_INPUT` con un mensaje que
+          + nombra "desde" o "hasta" y no repite el valor; **CA-14** `des
+          +de: "2026-12-10", hasta: "2026-12-01"` → `BAD_USER_INPUT` '"de
+          +sde" no puede ser posterior a "hasta".'                       
+      138 +- [ ] T030 [P] [US3] Crear `tests/unit/servicios/reportes-norm
+          +alizacion.test.ts` (`vi.mock('../../../src/db')` con filas fal
+          +sas), bloque `ventasPorOrigen`: **CA-9** siempre tres filas en
+          + orden Brasil, Colombia, Etiopía con `unidades` y `facturado` 
+          +enteros; **CA-12** un origen sin filas → `0`, `0` y `productos
+          +: []`; **CA-15** la consulta suma `pi.cantidad * pi.precio_uni
+          +tario` (se verifica el texto SQL) y redondea `NUMERIC` a pesos
+          +; **CA-31** `productos` ordenado por unidades desc y por nombr
+          +e si empatan, y su suma igual a `unidades`/`facturado` del ori
+          +gen; además, `desde`/`hasta` viajan como parámetros `$n` (nunc
+          +a en el texto SQL) y la zona `America/Argentina/Buenos_Aires` 
+          +es constante                                                  
+      139 +- [ ] T031 [US3] En `tests/resolvers/administracion.test.ts`, 
+          +bloque `describe('reportePorOrigen')`: **CA-9** y **CA-31** de
+          +vuelve lo del servicio con `productos { nombre unidades total 
+          +}`; **CA-11** `ventasPorOrigen` recibe `{ desde: '2026-12-05',
+          + hasta: undefined }`; **CA-13** y **CA-14** → `BAD_USER_INPUT`
+          + y el servicio no se llama                                    
+      140 +- [ ] T032 [P] [US3] En `tests/reportes.test.ts` (heredado, `n
+          +ode:test` con base), agregar casos que llaman directo a `repor
+          +tes.ventasPorOrigen` (no a una ruta REST): **CA-10** pedidos c
+          +on `creado_en` 2026-12-01 12:00 y 2026-12-10 23:30 (hora de Ar
+          +gentina) → el rango 2026-12-05..2026-12-10 cuenta solo el del 
+          +10; **CA-11** solo `desde` y solo `hasta`; **CA-15** cambiar e
+          +l precio del producto después de la venta no cambia `facturado
+          +`                                                             
+      141 +- [ ] T033 [US3] Confirmar el rojo por conducta (`npm test` y 
+          +`npm run test:legacy`). Commit `test: 040 ventas por origen (r
+          +ojo)`                                                         
+      142 
+      143  ### Implementación (verde)
+      144 
+      140 -- [ ] T033 [US3] En `src/graphql/validacion-admin.ts`, impleme
+          -ntar `FechaSchema`, `RangoSchema` y `validarRango` (research R
+          -2; data-model.md `RangoFechas.desde`, `RangoFechas.hasta`)    
+      141 -- [ ] T034 [US3] En `src/services/reportes.service.ts`, implem
+          -entar `ventasPorOrigen({ desde, hasta })` con la consulta para
+          -metrizada de research R1/R3 y el armado de filas (data-model.m
+          -d `ReporteOrigen.origen`, `ReporteOrigen.unidades`, `ReporteOr
+          -igen.facturado`, `ReporteOrigen.productos`, `VentaProductoOrig
+          -en.nombre`, `VentaProductoOrigen.unidades`, `VentaProductoOrig
+          -en.total`)                                                    
+      142 -- [ ] T035 [US3] En `src/graphql/resolvers/Query.ts`, `reporte
+          -PorOrigen`: `exigirRol` → `validarRango(args)` → `reportes.ven
+          -tasPorOrigen(rango)`                                          
+      143 -- [ ] T036 [US3] T028–T031 en verde. Commit `feat: 040 ventas 
+          -por origen (verde)`                                           
+      144 -- [ ] T037 [US3] Si hace falta: extraer `aPesos(valor: Numeric
+          -o): number` en `src/services/reportes.service.ts` para todos l
+          -os redondeos. Commit `refactor: 040 ventas por origen`        
+      145 +- [ ] T034 [US3] En `src/graphql/validacion-admin.ts`, impleme
+          +ntar `FechaSchema`, `RangoSchema` y `validarRango` (research R
+          +2; data-model.md `RangoFechas.desde`, `RangoFechas.hasta`)    
+      146 +- [ ] T035 [US3] En `src/services/reportes.service.ts`, implem
+          +entar `ventasPorOrigen({ desde, hasta })` con la consulta para
+          +metrizada de research R1/R3 y el armado de filas (data-model.m
+          +d `ReporteOrigen.origen`, `ReporteOrigen.unidades`, `ReporteOr
+          +igen.facturado`, `ReporteOrigen.productos`, `VentaProductoOrig
+          +en.nombre`, `VentaProductoOrigen.unidades`, `VentaProductoOrig
+          +en.total`)                                                    
+      147 +- [ ] T036 [US3] En `src/graphql/resolvers/Query.ts`, `reporte
+          +PorOrigen`: `exigirRol` → `validarRango(args)` → `reportes.ven
+          +tasPorOrigen(rango)`                                          
+      148 +- [ ] T037 [US3] T029–T032 en verde. Commit `feat: 040 ventas 
+          +por origen (verde)`                                           
+      149 +- [ ] T038 [US3] Si hace falta: extraer `aPesos(valor: Numeric
+          +o): number` en `src/services/reportes.service.ts` para todos l
+          +os redondeos. Commit `refactor: 040 ventas por origen`        
+      150 
+      151  **Checkpoint**: el reporte por origen funciona por sí solo, si
+           n el panel.
+      152 
+     ...
+      158  consulta.
+      159 
+      160  **Independent Test**: normalización con `src/db` simulado, res
+           olver con el servicio simulado y
+      156 -desempate real en el test heredado.                           
+      161 +desempate real llamando al servicio con base.                 
+      162 
+      163  ### Tests (rojo)
+      164 
+      160 -- [ ] T038 [P] [US4] En `tests/unit/servicios/reportes-normali
+          -zacion.test.ts`, bloque `resumenVentas`: **CA-16** convierte `
+          -NUMERIC` a enteros y redondea el ticket promedio (p. ej. `4133
+          -.33` → `4133`); **CA-17** sin pedidos → `facturacion`, `pedido
+          -s` y `ticketPromedio` en `0`, `masVendido: null` y `unidadesPo
+          -rTipo` con `espresso`, `filtrado`, `pasteleria` en ese orden y
+          - en `0`; **CA-18** la consulta de `masVendido` ordena por `uni
+          -dades DESC, pr.id ASC`                                        
+      161 -- [ ] T039 [P] [US4] En `tests/resolvers/administracion.test.t
+          -s`, bloque `describe('resumenVentas')`: **CA-16** devuelve los
+          - cinco indicadores con `unidadesPorTipo { tipo }` como `EXPRES
+          -O`, `FILTRADO`, `PASTELERIA`; **CA-17** `masVendido` en `null`
+          - sin error                                                    
+      162 -- [ ] T040 [P] [US4] En `tests/reportes.test.ts` (heredado, co
+          -n base): **CA-18** dos productos empatados en unidades → el má
+          -s vendido es el de menor `id`                                 
+      163 -- [ ] T041 [US4] Confirmar el rojo por conducta. Commit `test:
+          - 040 resumen del panel (rojo)`                                
+      165 +- [ ] T039 [P] [US4] En `tests/unit/servicios/reportes-normali
+          +zacion.test.ts`, bloque `resumenVentas`: **CA-16** convierte `
+          +NUMERIC` a enteros y redondea el ticket promedio (p. ej. `4133
+          +.33` → `4133`); **CA-17** sin pedidos → `facturacion`, `pedido
+          +s` y `ticketPromedio` en `0`, `masVendido: null` y `unidadesPo
+          +rTipo` con `espresso`, `filtrado`, `pasteleria` en ese orden y
+          + en `0`; **CA-18** la consulta de `masVendido` ordena por `uni
+          +dades DESC, pr.id ASC`                                        
+      166 +- [ ] T040 [P] [US4] En `tests/resolvers/administracion.test.t
+          +s`, bloque `describe('resumenVentas')`: **CA-16** devuelve los
+          + cinco indicadores con `unidadesPorTipo { tipo }` como `EXPRES
+          +O`, `FILTRADO`, `PASTELERIA`; **CA-17** `masVendido` en `null`
+          + sin error                                                    
+      167 +- [ ] T041 [P] [US4] En `tests/reportes.test.ts` (heredado, co
+          +n base), llamando directo a `reportes.masVendido` y `reportes.
+          +resumenVentas`: **CA-18** dos productos empatados en unidades 
+          +→ el más vendido es el de menor `id`                          
+      168 +- [ ] T042 [US4] Confirmar el rojo por conducta. Commit `test:
+          + 040 resumen del panel (rojo)`                                
+      169 
+      170  ### Implementación (verde)
+      171 
+      167 -- [ ] T042 [US4] En `src/services/reportes.service.ts`: sumar 
+          -`pr.id ASC` al `ORDER BY` de `masVendido` e implementar `resum
+          -enVentas()` reusando `facturacion`, `ticketPromedio`, `masVend
+          -ido` y `cantidadVendidaPorTipo` (research R4; data-model.md `R
+          -esumenVentas.facturacion`, `ResumenVentas.pedidos`, `ResumenVe
+          -ntas.ticketPromedio`, `ResumenVentas.masVendido`, `ResumenVent
+          -as.unidadesPorTipo`)                                          
+      168 -- [ ] T043 [US4] En `src/graphql/resolvers/Query.ts`, `resumen
+          -Ventas`: `exigirRol` → `reportes.resumenVentas()`             
+      169 -- [ ] T044 [US4] T038–T040 en verde. Commit `feat: 040 resumen
+          - del panel (verde)`                                           
+      172 +- [ ] T043 [US4] En `src/services/reportes.service.ts`: sumar 
+          +`pr.id ASC` al `ORDER BY` de `masVendido` e implementar `resum
+          +enVentas()` reusando `facturacion`, `ticketPromedio`, `masVend
+          +ido` y `cantidadVendidaPorTipo` (research R4; data-model.md `R
+          +esumenVentas.facturacion`, `ResumenVentas.pedidos`, `ResumenVe
+          +ntas.ticketPromedio`, `ResumenVentas.masVendido`, `ResumenVent
+          +as.unidadesPorTipo`)                                          
+      173 +- [ ] T044 [US4] En `src/graphql/resolvers/Query.ts`, `resumen
+          +Ventas`: `exigirRol` → `reportes.resumenVentas()`             
+      174 +- [ ] T045 [US4] T039–T041 en verde. Commit `feat: 040 resumen
+          + del panel (verde)`                                           
+      175 
+      176  **Checkpoint**: los indicadores del panel salen de una sola op
+           eración.
+      177 
+     ...
+      180  ## Phase 8: User Story 5 - Probar la conexión con un servidor
+           interno (P3)
+      181 
+      182  **Goal**: solo `true`/`false` para 127.0.0.1, localhost o db;
+           cualquier otro valor es
+      178 -`BAD_USER_INPUT` sin ejecutar nada.                           
+      183 +`BAD_USER_INPUT` sin ejecutar nada. La ruta REST `POST /api/ad
+          +min/probar-conexion` desaparece.                              
+      184 
+      185  **Independent Test**: servicio con `spawn` simulado y timers f
+           alsos; resolver con el servicio
+      181 -simulado.                                                     
+      186 +simulado; los tests heredados de inyección pasan por GraphQL. 
+      187 
+      188  ### Tests (rojo)
+      189 
+      185 -- [ ] T045 [P] [US5] En `tests/unit/graphql/validacion-admin.t
+          -est.ts`, bloque `validarHost`: **CA-21** acepta exactamente `1
+          -27.0.0.1`, `localhost` y `db`; rechaza `8.8.8.8`, `db; cat /et
+          -c/passwd`, `localhost && ls`, `DB`, `" localhost"` y `""` con 
+          -`BAD_USER_INPUT` y un mensaje que no repite el valor          
+      186 -- [ ] T046 [P] [US5] Crear `tests/unit/servicios/conexion.test
+          -.ts` (`vi.mock('node:child_process')` con un `EventEmitter` ti
+          -pado, sin `any`): **CA-19** `close` con código 0 → `true`; **C
+          -A-22** `spawn` recibió exactamente `('ping', ['-c', '1', host]
+          -, { shell: false, stdio: 'ignore' })`; **CA-20** código 1 → `f
+          -alse`, evento `error` `ENOENT` → `false`, sin respuesta en 300
+          -0 ms (`vi.useFakeTimers()`) → `false` y `kill()` llamado, y re
+          -suelve una sola vez; **CA-21** un host fuera de la lista (forz
+          -ado con `as`) → `false` sin llamar a `spawn`                  
+      187 -- [ ] T047 [P] [US5] En `tests/seguridad.test.ts` (heredado, c
+          -on base), agregar: **CA-19** `POST /api/admin/probar-conexion`
+          - con `{ host: 'db' }` responde solo `{ conectado: boolean }`, 
+          -sin `comando`, `salida` ni `error`                            
+      188 -- [ ] T048 [US5] En `tests/resolvers/administracion.test.ts`, 
+          -bloque `describe('probarConexion')`: **CA-19** el servicio da 
+          -`true` → `true`; **CA-20** da `false` → `false` sin `errors`; 
+          -**CA-21** `host: "db; ls"` → `BAD_USER_INPUT` y el servicio no
+          - se llama                                                     
+      189 -- [ ] T049 [US5] Confirmar el rojo por conducta. Commit `test:
+          - 040 prueba de conexión (rojo)`                               
+      190 +- [ ] T046 [P] [US5] En `tests/unit/graphql/validacion-admin.t
+          +est.ts`, bloque `validarHost`: **CA-21** acepta exactamente `1
+          +27.0.0.1`, `localhost` y `db`; rechaza `8.8.8.8`, `db; cat /et
+          +c/passwd`, `localhost && ls`, `DB`, `" localhost"` y `""` con 
+          +`BAD_USER_INPUT` y un mensaje que no repite el valor          
+      191 +- [ ] T047 [P] [US5] Crear `tests/unit/servicios/conexion.test
+          +.ts` (`vi.mock('node:child_process')` con un `EventEmitter` ti
+          +pado, sin `any`): **CA-19** `close` con código 0 → `true`; **C
+          +A-22** `spawn` recibió exactamente `('ping', ['-c', '1', host]
+          +, { shell: false, stdio: 'ignore' })`; **CA-20** código 1 → `f
+          +alse`, evento `error` `ENOENT` → `false`, sin respuesta en 300
+          +0 ms (`vi.useFakeTimers()`) → `false` y `kill()` llamado, y re
+          +suelve una sola vez; **CA-21** un host fuera de la lista (forz
+          +ado con `as`) → `false` sin llamar a `spawn`                  
+      192 +- [ ] T048 [P] [US5] Pasar a GraphQL los tests heredados (con 
+          +base) de `POST /api/admin/probar-conexion`, sin perder casos: 
+          +en `tests/seguridad.test.ts`, los dos de inyección de comandos
+          + (`127.0.0.1; echo <marcador>` y `127.0.0.1 && id`) mandan `mu
+          +tation ProbarConexion` a `POST /graphql` con sesión admin y ve
+          +rifican `BAD_USER_INPUT` y que la respuesta no contiene el mar
+          +cador ni `uid=` (**CA-21**, **CA-22**); en `tests/permisos-reg
+          +resion.test.ts` ('sólo un admin usa el panel'), el caso de `pr
+          +obar-conexion` pasa a `probarConexion` → `FORBIDDEN` para cada
+          + rol no admin (**CA-24**). Agregar en `tests/seguridad.test.ts
+          +`: con sesión admin, `POST /api/admin/probar-conexion` respond
+          +e 404 (la ruta ya no existe)                                  
+      193 +- [ ] T049 [US5] En `tests/resolvers/administracion.test.ts`, 
+          +bloque `describe('probarConexion')`: **CA-19** el servicio da 
+          +`true` → `true`; **CA-20** da `false` → `false` sin `errors`; 
+          +**CA-21** `host: "db; ls"` → `BAD_USER_INPUT` y el servicio no
+          + se llama                                                     
+      194 +- [ ] T050 [US5] Confirmar el rojo por conducta. Commit `test:
+          + 040 prueba de conexión (rojo)`                               
+      195 
+      196  ### Implementación (verde)
+      197 
+      193 -- [ ] T050 [US5] En `src/graphql/validacion-admin.ts`, impleme
+          -ntar `HostSchema` y `validarHost` (data-model.md `HostPermitid
+          -o`)                                                           
+      194 -- [ ] T051 [US5] Implementar `probarConexion` en `src/services
+          -/conexion.service.ts` como en research R6                     
+      195 -- [ ] T052 [US5] En `src/graphql/resolvers/Mutation.ts`, `prob
+          -arConexion`: `exigirRol` → `validarHost` → `conexion.probarCon
+          -exion(host)`                                                  
+      196 -- [ ] T053 [US5] En `src/routes/admin.routes.ts`, `POST /proba
+          -r-conexion` valida con la lista del servicio, llama a `conexio
+          -n.probarConexion` y responde `{ conectado }`; se quitan el `HO
+          -STS_PERMITIDOS` local, el `import { spawn }` y la lectura de s
+          -tdout/stderr                                                  
+      197 -- [ ] T054 [US5] T045–T048 en verde, y los tests heredados de 
+          -inyección de `tests/seguridad.test.ts` y `tests/permisos-regre
+          -sion.test.ts` siguen pasando. Commit `feat: 040 prueba de cone
+          -xión (verde)`                                                 
+      198 +- [ ] T051 [US5] En `src/graphql/validacion-admin.ts`, impleme
+          +ntar `HostSchema` y `validarHost` (data-model.md `HostPermitid
+          +o`)                                                           
+      199 +- [ ] T052 [US5] Implementar `probarConexion` en `src/services
+          +/conexion.service.ts` como en research R6                     
+      200 +- [ ] T053 [US5] En `src/graphql/resolvers/Mutation.ts`, `prob
+          +arConexion`: `exigirRol` → `validarHost` → `conexion.probarCon
+          +exion(host)`                                                  
+      201 +- [ ] T054 [US5] En `src/routes/admin.routes.ts`, borrar `POST
+          + /probar-conexion`, el `HOSTS_PERMITIDOS` local y el `import {
+          + spawn }`                                                     
+      202 +- [ ] T055 [US5] T046–T049 en verde. Commit `feat: 040 prueba 
+          +de conexión (verde)`                                          
+      203 
+      199 -**Checkpoint**: las cinco operaciones existen y están probadas
+          -.                                                             
+      204 +**Checkpoint**: las cinco operaciones existen y están probadas
+          +. Entre T054 y T061 la sección                                
+      205 +Herramientas del panel no funciona: no se abre el PR en el med
+          +io.                                                           
+      206 
+      207  ---
+      208 
+      209  ## Phase 9: User Story 7 - El panel de administración sigue fu
+           ncionando (P1, depende de US1–US5)
+      210 
+      211  **Goal**: resumen, reportes, ventas por origen, usuarios y her
+           ramientas del panel usan las
+      206 -operaciones nuevas sin perder información; la conexión muestra
+          - solo sí o no.                                                
+      212 +operaciones nuevas sin perder información; la conexión muestra
+          + solo sí o no. Después se borran                              
+      213 +las rutas REST que el panel dejó de usar.                     
+      214 
+      208 -**Independent Test**: test estático de las operaciones del pan
+          -el contra el esquema y recorrido                              
+      209 -a mano del [quickstart.md](quickstart.md).                    
+      215 +**Independent Test**: test estático de las operaciones del pan
+          +el contra el esquema, recorrido                               
+      216 +a mano del [quickstart.md](quickstart.md) y los tests heredado
+          +s migrados a GraphQL.                                         
+      217 
+      218  Es P1, pero va al final porque usa las cinco operaciones.
+      219 
+      220  ### Tests (rojo)
+      221 
+      215 -- [ ] T055 [US7] Crear `tests/unit/front/admin-panel.test.ts` 
+          -(lee `src/public/js/admin.js` como texto): **CA-26..CA-29** ex
+          -isten `OP_RESUMEN`, `OP_USUARIOS`, `OP_CAMBIAR_ROL`, `OP_REPOR
+          -TE_ORIGEN` y `OP_PROBAR_CONEXION`, cada una es una operación c
+          -on nombre que valida contra `src/graphql/schema.graphql` (`bui
+          -ldSchema` + `parse` + `validate` de `graphql`); `OP_USUARIOS` 
+          -pide `nombre` y `OP_REPORTE_ORIGEN` pide `productos { nombre u
+          -nidades total }`; el archivo ya no llama a `/reportes/`, `/adm
+          -in/usuarios` ni `/admin/probar-conexion`, ni lee `comando`/`sa
+          -lida`; **CA-30** no hay `innerHTML` ni `insertAdjacentHTML`   
+      216 -- [ ] T056 [US7] Confirmar el rojo por conducta. Commit `test:
+          - 040 panel de administración (rojo)`                          
+      222 +- [ ] T056 [US7] Crear `tests/unit/front/admin-panel.test.ts` 
+          +(lee `src/public/js/admin.js` como texto): **CA-26..CA-29** ex
+          +isten `OP_RESUMEN`, `OP_USUARIOS`, `OP_CAMBIAR_ROL`, `OP_REPOR
+          +TE_ORIGEN` y `OP_PROBAR_CONEXION`, cada una es una operación c
+          +on nombre que valida contra `src/graphql/schema.graphql` (`bui
+          +ldSchema` + `parse` + `validate` de `graphql`); `OP_USUARIOS` 
+          +pide `nombre` y `OP_REPORTE_ORIGEN` pide `productos { nombre u
+          +nidades total }`; el archivo ya no llama a `/reportes/`, `/adm
+          +in/usuarios` ni `/admin/probar-conexion`, ni lee `comando`/`sa
+          +lida`; **CA-30** no hay `innerHTML` ni `insertAdjacentHTML`   
+      223 +- [ ] T057 [US7] Confirmar el rojo por conducta. Commit `test:
+          + 040 panel de administración (rojo)`                          
+      224 
+      225  ### Implementación (verde)
+      226 
+      220 -- [ ] T057 [US7] En `src/public/admin.html`, cambiar el `<sele
+          -ct id="reporte-variedad">` por dos `<input type="date">` (`#re
+          -porte-desde`, `#reporte-hasta`) y dejar el contenedor del deta
+          -lle por producto                                              
+      221 -- [ ] T058 [US7] En `src/public/js/admin.js`, agregar las cinc
+          -o operaciones de [quickstart.md](quickstart.md) y migrar `carg
+          -arResumen` y `cargarReportes` a `window.consultar(OP_RESUMEN)`
+          - (**CA-26**)                                                  
+      222 -- [ ] T059 [US7] En `src/public/js/admin.js`, migrar `cargarUs
+          -uarios` (columnas #, Usuario, Nombre, Rol, Acciones; rol mostr
+          -ado en minúscula) y `cambiarRol` (envía el enum en mayúscula e
+          -n `variables`; muestra `error.message` si falla) (**CA-27**, *
+          -*CA-30**)                                                     
+      223 -- [ ] T060 [US7] En `src/public/js/admin.js`, migrar `consulta
+          -rVentas`: manda `desde`/`hasta` (o `null`) en `variables`, mue
+          -stra una fila por origen y debajo su detalle por producto, y e
+          -l mensaje del error si las fechas son inválidas (**CA-28**)   
+      224 -- [ ] T061 [US7] En `src/public/js/admin.js`, migrar `probarCo
+          -nexion` a `OP_PROBAR_CONEXION`: muestra "Hay conexión" o "Sin 
+          -conexión" con `textContent` (**CA-29**)                       
+      227 +- [ ] T058 [US7] En `src/public/admin.html`, cambiar el `<sele
+          +ct id="reporte-variedad">` por dos `<input type="date">` (`#re
+          +porte-desde`, `#reporte-hasta`) y dejar el contenedor del deta
+          +lle por producto                                              
+      228 +- [ ] T059 [US7] En `src/public/js/admin.js`, agregar las cinc
+          +o operaciones de [quickstart.md](quickstart.md) y migrar `carg
+          +arResumen` y `cargarReportes` a `window.consultar(OP_RESUMEN)`
+          + (**CA-26**)                                                  
+      229 +- [ ] T060 [US7] En `src/public/js/admin.js`, migrar `cargarUs
+          +uarios` (columnas #, Usuario, Nombre, Rol, Acciones; rol mostr
+          +ado en minúscula) y `cambiarRol` (envía el enum en mayúscula e
+          +n `variables`; muestra `error.message` si falla) (**CA-27**, *
+          +*CA-30**)                                                     
+      230 +- [ ] T061 [US7] En `src/public/js/admin.js`, migrar `consulta
+          +rVentas` (manda `desde`/`hasta` o `null` en `variables`, muest
+          +ra una fila por origen y debajo su detalle por producto, y el 
+          +mensaje del error si las fechas son inválidas; **CA-28**) y `p
+          +robarConexion` (`OP_PROBAR_CONEXION`, muestra "Hay conexión" o
+          + "Sin conexión" con `textContent`; **CA-29**)                 
+      231  - [ ] T062 [US7] Recorrer a mano los escenarios 1–6 de [quicks
+           tart.md](quickstart.md) con `docker compose up -d --build` y g
+           uardar capturas o notas en `evidencia/administracion/panel.md`
+      226 -- [ ] T063 [US7] T055 en verde. Commit `feat: 040 panel de adm
+          -inistración (verde)`                                          
+      232 +- [ ] T063 [US7] T056 en verde. Commit `feat: 040 panel de adm
+          +inistración (verde)`                                          
+      233  - [ ] T064 [US7] Si hace falta: quitar de `src/public/js/admin
+           .js` el código que quedó sin uso por la migración, sin tocar p
+           edidos, productos, imágenes, contraseña ni diagnóstico. Commit
+            `refactor: 040 panel de administración`
+      234 
+      229 -**Checkpoint**: el panel muestra la misma información que ante
+          -s, salvo la salida de `ping`.                                 
+      235 +### Quitar las rutas REST de administración (la consigna solo 
+          +deja imágenes y `/api/salud`)                                 
+      236 
+      237 +- [ ] T065 [US7] Armar en `evidencia/administracion/migracion-
+          +rest.md` el inventario de cada caso heredado que usa `GET /api
+          +/admin/usuarios`, `PUT /api/admin/usuarios/:id` o `/api/report
+          +es/*` y su reemplazo en GraphQL: `tests/seguridad.test.ts` ('e
+          +l reporte por origen NO filtra otras tablas con UNION', 'un us
+          +uario sin rol admin NO puede entrar al panel', 'un usuario NO 
+          +puede cambiar su propio rol a admin'), `tests/permisos-regresi
+          +on.test.ts` ('sólo un admin usa el panel', 'el admin no recibe
+          + hashes, valida los cambios y no cambia su propio rol', y el b
+          +loque de `/api/reportes/facturacion`) y todos los de `tests/re
+          +portes.test.ts`. **Bloqueante**: en 'el admin no recibe hashes
+          +…' hay casos que cambian la contraseña o el nombre de usuario 
+          +de otro usuario por `PUT` (`{ password: 'corta' }`, `{ usernam
+          +e: 'a b' }`, nombre repetido → 409, contraseña propia → 403, `
+          +{ rol, password }` juntos); no tienen equivalente en GraphQL n
+          +i en esta spec. Se listan aparte y el equipo decide (otra spec
+          + con una mutation, o aceptar quitar esa capacidad) antes de T0
+          +68; no se borran sin esa decisión                             
+      238 +- [ ] T066 [US7] Pasar a GraphQL esos tests, uno por uno según
+          + el inventario y sin perder casos: el UNION se manda como `des
+          +de` de `reportePorOrigen` → `BAD_USER_INPUT` y ningún hash en 
+          +la respuesta; cliente → `usuarios` `FORBIDDEN`; cliente que se
+          + pone `ADMIN` con `cambiarRol` → `FORBIDDEN` y su rol sigue `c
+          +liente`; anónimo/mozo/admin sobre `usuarios`, `cambiarRol` y `
+          +resumenVentas` → `UNAUTHENTICATED`/`FORBIDDEN`/datos; lista si
+          +n `password` ni `$2a$`; rol inválido, propio rol, y sesión del
+          + modificado que ya no sirve; facturación, cantidad por tipo y 
+          +más vendido → `resumenVentas`; ventas por variedad → `reporteP
+          +orOrigen`. Agregar: con sesión admin, `GET /api/admin/usuarios
+          +`, `PUT /api/admin/usuarios/:id` y `GET /api/reportes/facturac
+          +ion` responden 404. Archivos: `tests/seguridad.test.ts`, `test
+          +s/permisos-regresion.test.ts`, `tests/reportes.test.ts`       
+      239 +- [ ] T067 [US7] Confirmar que solo fallan los casos de 404 (l
+          +os migrados ya pasan contra GraphQL). Commit `test: 040 quitar
+          + REST de administración (rojo)`                               
+      240 +- [ ] T068 [US7] Borrar `GET /usuarios` y `PUT /usuarios/:id` 
+          +de `src/routes/admin.routes.ts` (y los imports que queden sin 
+          +uso); borrar `src/routes/reportes.routes.ts` y su `app.use('/a
+          +pi/reportes', …)` en `src/app.ts`; borrar `ventasPorVariedad` 
+          +y `VentaPorVariedad` de `src/services/reportes.service.ts`; si
+          + `npm run check:security` revisa alguna de estas rutas, ajusta
+          +rlo para que revise la operación GraphQL equivalente          
+      241 +- [ ] T069 [US7] T066 en verde y `npm run test:legacy` / `npm 
+          +run test:seguridad` en verde. Commit `feat: 040 quitar REST de
+          + administración (verde)`. En el PR, justificar cada test hered
+          +ado migrado con la tabla de T065 (constitución: un test del TP
+          +4 que cambia se justifica en el PR)                           
+      242 +                                                              
+      243 +**Checkpoint**: el panel muestra la misma información que ante
+          +s, salvo la salida de `ping`, y                               
+      244 +ya no quedan rutas REST de administración salvo las de otras s
+          +pecs (productos, imágenes,                                    
+      245 +contraseña propia).                                           
+      246 +                                                              
+      247  ---
+      248 
+      249  ## Phase 10: Polish, documentación y verificación
+      250 
+      235 -- [ ] T065 [P] `README.md`: las cinco operaciones de administr
+          -ación, los campos y tipos nuevos (`Usuario.nombre`, `ReporteOr
+          -igen.productos`, `VentaProductoOrigen`, `ProductoMasVendido`, 
+          -`UnidadesPorTipo`, `ResumenVentas`, `Query.resumenVentas`) com
+          -o agregados al esquema de referencia, el cambio intencional de
+          - la prueba de conexión y las rutas REST que siguen vivas (rese
+          -arch R8)                                                      
+      236 -- [ ] T066 [P] `informe/SEGURIDAD-GRAPHQL.md`: controles de 04
+          -0 (autorización en cada resolver, propio rol, cierre de sesion
+          -es, lista blanca + `shell:false` + `stdio:'ignore'`, SQL param
+          -etrizado del reporte, `Usuario` sin contraseña) con el test qu
+          -e prueba cada uno, y la salida de `ping` como cambio intencion
+          -al                                                            
+      237 -- [ ] T067 [P] `informe/USO-DE-IA.md`: registrar el uso del ag
+          -ente en 040 (specify, clarify, plan, tasks, implement), las de
+          -cisiones del equipo en clarify y lo que se revisó o corrigió a
+          - mano                                                         
+      238 -- [ ] T068 Commit `docs: 040 administración`                  
+      239 -- [ ] T069 Verificar que cada CA-1..CA-31 tiene al menos un te
+          -st cuyo nombre empieza con su CA (`CA-26..CA-30` cubiertos por
+          - T055 y T062)                                                 
+      240 -- [ ] T070 `npm run typecheck`                                
+      241 -- [ ] T071 `npm test`                                         
+      242 -- [ ] T072 `npm run test:seguridad` (con la base levantada)   
+      243 -- [ ] T073 `npm run check:security` (sin ✘ críticos)          
+      244 -- [ ] T074 `npm run test:legacy` (reportes heredados con base)
+          - y guardar las salidas de T070–T074 en `evidencia/administraci
+          -on/`                                                          
+      251 +- [ ] T070 [P] `README.md`: las cinco operaciones de administr
+          +ación, los campos y tipos nuevos (`Usuario.nombre`, `ReporteOr
+          +igen.productos`, `VentaProductoOrigen`, `ProductoMasVendido`, 
+          +`UnidadesPorTipo`, `ResumenVentas`, `Query.resumenVentas`) com
+          +o agregados al esquema de referencia, el cambio intencional de
+          + la prueba de conexión y las rutas REST quitadas (`/api/admin/
+          +usuarios`, `/api/admin/probar-conexion`, `/api/reportes/*`)   
+      252 +- [ ] T071 [P] `informe/SEGURIDAD-GRAPHQL.md`: controles de 04
+          +0 (autorización en cada resolver, propio rol, cierre de sesion
+          +es, lista blanca + `shell:false` + `stdio:'ignore'`, SQL param
+          +etrizado del reporte, `Usuario` sin contraseña) con el test qu
+          +e prueba cada uno, la salida de `ping` como cambio intencional
+          + y la migración de los tests heredados                        
+      253 +- [ ] T072 [P] `informe/USO-DE-IA.md`: registrar el uso del ag
+          +ente en 040 (specify, clarify, plan, tasks, implement), las de
+          +cisiones del equipo en clarify y en tasks (códigos de error, q
+          +uitar REST, orden de commits) y lo que se revisó o corrigió a 
+          +mano                                                          
+      254 +- [ ] T073 Commit `docs: 040 administración`                  
+      255 +- [ ] T074 Verificar que cada CA-1..CA-31 tiene al menos un te
+          +st cuyo nombre empieza con su CA (`CA-26..CA-30` cubiertos por
+          + T056 y T062)                                                 
+      256 +- [ ] T075 `npm run typecheck`                                
+      257 +- [ ] T076 `npm test`                                         
+      258 +- [ ] T077 `npm run test:seguridad` (con la base levantada)   
+      259 +- [ ] T078 `npm run check:security` (sin ✘ críticos)          
+      260 +- [ ] T079 `npm run test:legacy` (con base) y guardar las sali
+          +das de T075–T079 en `evidencia/administracion/`               
+      261 
+      262  ---
+      263 
+      264  ## Dependencies & Execution Order
+      265 
+      250 -- **Setup (T001–T002)** → **Foundational (T003–T008)** → histo
+          -rias.                                                         
+      266 +- **T001** (commit de la spec) va antes que todo.             
+      267 +- **Setup (T002–T003)** → **Foundational (T004–T009)** → histo
+          +rias.                                                         
+      268  - **US6** primero: deja los cinco resolvers con el control de
+           rol.
+      252 -- **US1** y **US2** (P1) después de US6. US2 usa `Usuario.ts` 
+          -de US1 (T016) y comparte                                      
+      269 +- **US1** y **US2** (P1) después de US6. US2 usa `Usuario.ts` 
+          +de US1 (T017) y comparte                                      
+      270    `tests/resolvers/administracion.test.ts`.
+      271  - **US3** y **US4** (P2) después de US6; comparten `reportes.s
+           ervice.ts` y sus tests, así que
+      272    van en secuencia (US3 → US4).
+      273  - **US5** (P3) después de US6; independiente de US1–US4 salvo
+           los archivos compartidos
+      274    (`validacion-admin.ts`, `Mutation.ts`, tests de resolvers).
+      258 -- **US7** al final: necesita US1–US5.                         
+      259 -- **Polish (T065–T074)** al final.                            
+      275 +- **US7** al final: necesita US1–US5. T065–T069 (quitar REST) 
+          +van después de T063, cuando el                                
+      276 +  panel ya no llama a esas rutas, y T068 espera la decisión de
+          +l equipo de T065.                                             
+      277 +- **Polish (T070–T079)** al final.                            
+      278 
+      279  Dentro de cada historia: tests → commit rojo → implementación
+           → commit verde → refactor.
+      280 
+      281  ## Parallel Opportunities
+      282 
+      265 -- Fase 2: T005, T006 y T007 (tres archivos distintos).        
+      266 -- US2: T019 y T021 en paralelo; T020 aparte (archivo compartid
+          -o).                                                           
+      267 -- US3: T028, T029 y T031 en paralelo; T030 después.           
+      268 -- US4: T038, T039 y T040 en paralelo.                         
+      269 -- US5: T045, T046 y T047 en paralelo; T048 después.           
+      270 -- Polish: T065, T066 y T067 en paralelo.                      
+      283 +- Fase 2: T006, T007 y T008 (tres archivos distintos).        
+      284 +- US2: T020 y T022 en paralelo; T021 aparte (archivo compartid
+          +o).                                                           
+      285 +- US3: T029, T030 y T032 en paralelo; T031 después.           
+      286 +- US4: T039, T040 y T041 en paralelo.                         
+      287 +- US5: T046, T047 y T048 en paralelo; T049 después.           
+      288 +- Polish: T070, T071 y T072 en paralelo.                      
+      289 
+      290  ```text
+      291  # Ejemplo US5: tres tests en paralelo
+      274 -T045 tests/unit/graphql/validacion-admin.test.ts (validarHost)
+      275 -T046 tests/unit/servicios/conexion.test.ts                    
+      276 -T047 tests/seguridad.test.ts (respuesta { conectado })        
+      292 +T046 tests/unit/graphql/validacion-admin.test.ts (validarHost)
+      293 +T047 tests/unit/servicios/conexion.test.ts                    
+      294 +T048 tests/seguridad.test.ts + tests/permisos-regresion.test.t
+          +s (inyección y permisos por GraphQL)                          
+      295  ```
+      296 
+      297  ## Implementation Strategy
+      298 
+      281 -1. **MVP**: Setup + Foundational + US6 + US1 → lista de usuari
+          -os protegida.                                                 
+      299 +1. **MVP**: commit de la spec + Setup + Foundational + US6 + U
+          +S1 → lista de usuarios protegida.                             
+      300  2. **+US2**: gestión de usuarios completa (la corrección de es
+           calada del TP4).
+      301  3. **+US3, +US4**: reportes y resumen.
+      284 -4. **+US5**: herramienta de conexión.                         
+      285 -5. **+US7**: el panel pasa a GraphQL sin perder información.  
+      302 +4. **+US5**: herramienta de conexión (y se va su ruta REST).  
+      303 +5. **+US7**: el panel pasa a GraphQL sin perder información y 
+          +se borran las rutas REST.                                     
+      304  6. **Polish**: documentación y verificación; PR revisado por o
+           tro integrante.
+
+∷ This session is on auto, which now autocompacts near 400k tokens 
+  instead of 1m to lower the cost of long sessions. To opt out, run 
+  /autocompact 1m.
+
+● Ahora alineo plan.md, research.md y quickstart.md con estas decisiones.
+
+● Update(specs\040-administracion\plan.md)
+  ⎿  Added 4 lines, removed 3 lines
+      65  | IV. Seguridad sin regresiones | ✅ | Fallas 18/19: `exigirRol
+          ` primero, matriz 5 × 4. Inyección SQL (reporte por variedad):
+          `$n` y orígenes fijos. Inyección de comandos: lista blanca + `s
+          hell:false` + `stdio:'ignore'`. Exposición de credenciales: `Us
+          uario` sin `password`. XSS: `textContent` |
+      66  | V. Errores con extensions.code | ✅ | `UNAUTHENTICATED` → `FO
+          RBIDDEN` → `BAD_USER_INPUT` → `FORBIDDEN` (propio rol) → `NOT_F
+          OUND`; ping fallido no es error (`false`) |
+      67 
+      68 -Re-check después del diseño: sin violaciones. Una única excepci
+         -ón documentada: las rutas REST                                 
+      69 -de usuarios y reportes siguen vivas (research R8) porque las us
+         -an tests heredados; el panel ya                                
+      70 -no las llama. No hace falta Complexity Tracking.               
+      68 +Re-check después del diseño: sin violaciones. Las rutas REST de
+         + esta funcionalidad                                            
+      69 +(`/api/admin/usuarios`, `/api/admin/probar-conexion`, `/api/rep
+         +ortes/*`) se borran y sus tests                                
+      70 +heredados pasan a GraphQL sin perder casos, justificado en el P
+         +R (research R8). No hace falta                                 
+      71 +Complexity Tracking.                                           
+      72 
+      73  ## Diseño
+      74 
+
+● Update(specs\040-administracion\plan.md)
+  ⎿  Added 5 lines, removed 2 lines
+      135  - `src/services/conexion.service.ts` (NUEVO): `HOSTS_PERMITIDO
+           S`, `TIEMPO_LIMITE_MS = 3000`,
+      136    `probarConexion(host)` (R6).
+      137  - `src/services/usuarios.service.ts`: sin cambios (`listar`, `
+           actualizar`).
+      138 -- `src/routes/admin.routes.ts`: `probar-conexion` usa `conexio
+          -n.probarConexion` y responde                                  
+      139 -  `{ conectado }`; se quitan `HOSTS_PERMITIDOS` locales y la l
+          -ectura de stdout/stderr.                                      
+      138 +- `src/routes/admin.routes.ts`: se borran `POST /probar-conexi
+          +on` (US5), `GET /usuarios` y                                  
+      139 +  `PUT /usuarios/:id` (US7, cuando el panel ya no las usa), co
+          +n el `HOSTS_PERMITIDOS` local y                               
+      140 +  el `import { spawn }`.                                      
+      141 +- `src/routes/reportes.routes.ts` y su montaje en `src/app.ts`
+          +: se borran (US7), junto con                                  
+      142 +  `reportes.ventasPorVariedad`.                               
+      143 
+      144  ### Front: `src/public/js/admin.js` y `admin.html`
+      145 
+
+● Update(specs\040-administracion\plan.md)
+  ⎿  Added 1 line, removed 1 line
+      155  |---|---|---|
+      156  | Sin sesión (las 5 operaciones) | `UNAUTHENTICATED` | CA-23,
+           CA-4 |
+      157  | Cliente, mozo o barista | `FORBIDDEN` | CA-24, CA-25 |
+      158 -| Pedir `password` en `usuarios` | `GRAPHQL_VALIDATION_FAILED`
+          - (campo inexistente) | CA-2 |                                 
+      158 +| Pedir `password` en `usuarios` | `BAD_USER_INPUT` (`formatea
+          +rError` convierte el error de validación) | CA-2 |            
+      159  | Fecha mal formada o inexistente | `BAD_USER_INPUT` | CA-13 |
+      160  | `desde` > `hasta` | `BAD_USER_INPUT` | CA-14 |
+      161  | Id de usuario no entero positivo | `BAD_USER_INPUT` | CA-7 |
+
+● Update(specs\040-administracion\plan.md)
+  ⎿  Added 1 line, removed 1 line
+      172  | Escalada: un mozo se da rol admin (18/19) | `exigirRol(ctx,
+           'admin')` primero en las 5 | Matriz CA-23/24 |
+      173  | Admin se quita su rol y deja el sistema sin admin | FORBIDDE
+           N sobre la propia cuenta | CA-5 |
+      174  | Sesión vieja con permisos viejos | `destruirSesionesDeUsuari
+           o` | CA-4 (resolver + HTTP) |
+      175 -| Inyección de comandos | `HostSchema` + recheck en servicio +
+          - `shell:false` | CA-21, CA-22; heredados de `seguridad.test.ts
+          -` |                                                           
+      175 +| Inyección de comandos | `HostSchema` + recheck en servicio +
+          + `shell:false`; ruta REST borrada | CA-21, CA-22; heredados de
+          + `seguridad.test.ts` pasados a GraphQL |                      
+      176  | Filtración de la salida del comando | `stdio:'ignore'`, reto
+           rno booleano | CA-19 |
+      177  | Inyección SQL en el reporte | fechas como `$n::date`, orígen
+           es como `$n::text[]` | CA-13 y test heredado con `'; DROP…` co
+           mo fecha → BAD_USER_INPUT |
+      178  | Exposición de hashes | `Usuario` sin `password`; `listar()`
+           sin la columna | CA-2 |
+
+● Update(specs\040-administracion\plan.md)
+  ⎿  Added 2 lines, removed 1 line
+      190  | `tests/resolvers/administracion.test.ts` (mocks de usuarios,
+            reportes, conexión, sesión) | CA-1..CA-8, CA-9..CA-14, CA-16,
+            CA-19..CA-21, CA-31 |
+      191  | `tests/seguridad/administracion-permisos.test.ts` | CA-23, C
+           A-24, CA-25 (5 operaciones × 4 contextos; servicios nunca llam
+           ados) |
+      192  | `tests/integration/administracion-http.test.ts` (Supertest)
+           | 200 + `errors[].extensions.code`; CA-4 de punta a punta (log
+           in mozo → admin cambia rol → mozo recibe `UNAUTHENTICATED`) |
+      193 -| `tests/reportes.test.ts` (heredado, con base) | SQL real: ra
+          -ngo con extremos incluidos (CA-10, CA-11), desempate (CA-18) |
+      193 +| `tests/reportes.test.ts` (heredado, con base) | SQL real lla
+          +mando directo al servicio: rango con extremos incluidos (CA-10
+          +, CA-11), precio de venta (CA-15), desempate (CA-18); sus caso
+          +s REST pasan a GraphQL |                                      
+      194 +| `tests/seguridad.test.ts`, `tests/permisos-regresion.test.ts
+          +` (heredados, con base) | Casos de `/api/admin/usuarios`, `/ap
+          +i/admin/probar-conexion` y `/api/reportes/*` pasados a GraphQL
+          + sin perder ninguno; las rutas borradas responden 404 |       
+      195  | `tests/unit/front/admin-panel.test.ts` (estático) | CA-26..C
+           A-30: operaciones del panel con nombre, válidas contra el esqu
+           ema, sin REST viejo ni `innerHTML` |
+      196  | Quickstart a mano | CA-26..CA-30 (panel en el navegador) |
+      197 
+
+● Update(specs\040-administracion\plan.md)
+  ⎿  Added 3 lines, removed 1 line
+      227  ├── services/
+      228  │   ├── reportes.service.ts              # + ventasPorOrigen,
+           resumenVentas; desempate en masVendido
+      229  │   └── conexion.service.ts              # NUEVO
+      230 -├── routes/admin.routes.ts               # probar-conexion usa
+          - el servicio; responde { conectado }                          
+      230 +├── app.ts                               # sin app.use('/api/r
+          +eportes', …)                                                  
+      231 +├── routes/admin.routes.ts               # sin /usuarios ni /p
+          +robar-conexion                                                
+      232 +├── routes/reportes.routes.ts            # SE BORRA           
+      233  └── public/
+      234      ├── admin.html                       # fechas desde/hasta
+           en ventas por origen
+      235      └── js/admin.js                      # 6 funciones migrada
+           s a window.consultar
+
+● Update(specs\040-administracion\plan.md)
+  ⎿  Added 3 lines, removed 1 line
+      242  ├── resolvers/administracion.test.ts
+      243  ├── seguridad/administracion-permisos.test.ts
+      244  ├── integration/administracion-http.test.ts
+      245 -└── reportes.test.ts                     # heredado: + rango y
+          - desempate                                                    
+      245 +├── reportes.test.ts                     # heredado: servicio 
+          +directo + casos REST a GraphQL                                
+      246 +├── seguridad.test.ts                    # heredado: casos de 
+          +estas rutas a GraphQL                                         
+      247 +└── permisos-regresion.test.ts           # heredado: casos de 
+          +estas rutas a GraphQL                                         
+      248  ```
+      249 
+      250  **Structure Decision**: la de `AGENTS.md`: archivos planos en
+           `src/graphql/`, un archivo de
+
+● Update(specs\040-administracion\plan.md)
+  ⎿  Added 2 lines, removed 2 lines
+       6 
+       7  ## Summary
+       8 
+       9 -Cinco operaciones solo para admin reemplazan, para el panel, a 
+         -`GET/PUT /api/admin/usuarios`,                                 
+      10 -`/api/reportes/*` y `POST /api/admin/probar-conexion`:         
+       9 +Cinco operaciones solo para admin reemplazan a `GET/PUT /api/ad
+         +min/usuarios`,                                                 
+      10 +`/api/reportes/*` y `POST /api/admin/probar-conexion`, que se b
+         +orran:                                                         
+      11 
+      12  - `Query.usuarios` (con el campo nuevo `Usuario.nombre`).
+      13  - `Mutation.cambiarRol`: no sobre la propia cuenta; cierra las
+          sesiones del modificado.
+
+● Ahora research.md (R6 y R8) y quickstart.md.
+
+● Update(specs\040-administracion\research.md)
+  ⎿  Added 3 lines, removed 3 lines
+      85    - Los tests reemplazan `spawn` con `vi.mock('node:child_proce
+          ss')` y un `EventEmitter`
+      86      falso; verifican los argumentos exactos (CA-22) y que con u
+          n host no permitido no se llama
+      87      (CA-21). El tiempo límite se prueba con `vi.useFakeTimers()
+          `.
+      88 -- **Ruta REST**: `POST /api/admin/probar-conexion` deja de leer
+         - stdout/stderr, usa este                                       
+      89 -  servicio y responde `{ conectado: boolean }`. Los tests hered
+         -ados de inyección                                              
+      90 -  (`tests/seguridad.test.ts`) siguen pasando: el host inyectado
+         - da 400 y no hay salida.                                       
+      88 +- **Ruta REST**: `POST /api/admin/probar-conexion` se borra. Lo
+         +s tests heredados de inyección                                 
+      89 +  (`tests/seguridad.test.ts`) y de permisos (`tests/permisos-re
+         +gresion.test.ts`) pasan a                                      
+      90 +  `mutation ProbarConexion` por `POST /graphql`, con los mismos
+         + casos.                                                        
+      91  - **Razón**: pedido del usuario; `-c 1` acota la duración; `std
+          io: 'ignore'` hace imposible
+      92    devolver la salida.
+      93  - **Alternativas**: `net.connect` a un puerto (cambia la semánt
+          ica de "ping" del TP4);
+
+● Update(specs\040-administracion\research.md)
+  ⎿  Added 15 lines, removed 8 lines
+      108    pasaría a depender de `middleware/`); exponerlo en `ctx.sesi
+           on` (cambia el contrato del
+      109    contexto de la PR #11).
+      110 
+      111 -## R8. Rutas REST que quedan                                  
+      111 +## R8. Rutas REST de administración                           
+      112 
+      113 -- **Decisión**: `GET/PUT /api/admin/usuarios` y `/api/reportes
+          -/*` se mantienen en esta spec;                                
+      114 -  solo cambia `probar-conexion` (R6). El panel deja de usarlas
+          -.                                                             
+      115 -- **Razón**: `tests/permisos-regresion.test.ts`, `tests/report
+          -es.test.ts` y                                                 
+      116 -  `tests/seguridad.test.ts` (heredados, con base) las ejercita
+          -n; quitarlas exige justificar                                 
+      117 -  cada test eliminado en el PR (constitución). Se quitan en la
+          - spec de cierre de REST, junto                                
+      118 -  con las de 012.                                             
+      119 -- **Alternativas**: quitarlas ya (rompe tests heredados sin re
+          -emplazo aprobado).                                            
+      113 +- **Decisión (del equipo)**: la consigna elimina las rutas RES
+          +T salvo imágenes y `/api/salud`.                              
+      114 +  `POST /api/admin/probar-conexion` se borra en US5; `GET/PUT 
+          +/api/admin/usuarios` y                                        
+      115 +  `/api/reportes/*` (con `ventasPorVariedad`) se borran al fin
+          +al de US7, cuando el panel ya no                              
+      116 +  las usa. Antes, los casos heredados que las usan (`tests/seg
+          +uridad.test.ts`,                                              
+      117 +  `tests/permisos-regresion.test.ts`, `tests/reportes.test.ts`
+          +) pasan a GraphQL uno por uno,                                
+      118 +  con un inventario en `evidencia/administracion/migracion-res
+          +t.md` que justifica el cambio                                 
+      119 +  en el PR. Los casos con base de CA-10, CA-11, CA-15 y CA-18 
+          +llaman directo al servicio.                                   
+      120 +- **Punto abierto**: `PUT /api/admin/usuarios/:id` también per
+          +mite cambiar la contraseña y el                               
+      121 +  nombre de usuario de otro usuario, y `tests/permisos-regresi
+          +on.test.ts` lo prueba. Esa                                    
+      122 +  capacidad no está en esta spec ni tiene operación GraphQL: e
+          +l equipo decide (otra spec o                                  
+      123 +  aceptar quitarla) antes de borrar la ruta (tasks T065).     
+      124 +- **Razón**: constitución III (solo quedan `POST /api/admin/im
+          +agenes` y `GET /api/salud`) y                                 
+      125 +  "un test del TP4 que se elimine se justifica en el PR".     
+      126 +- **Alternativas**: mantenerlas hasta una spec de cierre de RE
+          +ST (descartada por el equipo).                                
+      127 
+      128  ## R9. Front del panel
+      129 
+
+● Update(specs\040-administracion\quickstart.md)
+  ⎿  Added 5 lines, removed 3 lines
+      16  npm run check:security              # sin ✘ críticos
+      17  ```
+      18 
+      19 -Con base (heredados, siguen en verde): `npm run test:legacy` (i
+         -ncluye `tests/reportes.test.ts`                                
+      20 -con el desempate y el rango de fechas) y `tests/seguridad.test.
+         -ts` (inyección en                                              
+      21 -`probar-conexion`).                                            
+      19 +Con base (heredados, pasados a GraphQL): `npm run test:legacy` 
+         +(incluye `tests/reportes.test.ts`,                             
+      20 +que llama directo al servicio para el rango de fechas, el preci
+         +o de venta y el desempate) y                                   
+      21 +`npm run test:seguridad` (incluye `tests/seguridad.test.ts`, co
+         +n la inyección de comandos y el                                
+      22 +UNION por GraphQL). Las rutas `/api/admin/usuarios`, `/api/admi
+         +n/probar-conexion` y                                           
+      23 +`/api/reportes/*` responden 404.                               
+      24 
+      25  ## Operaciones del panel (`src/public/js/admin.js`)
+      26 
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+● Corregí tasks.md con las cuatro decisiones y alineé plan.md, research.md y
+  quickstart.md para que no se contradigan. Solo toqué archivos de
+  specs/040-administracion/ y no hice commits. Queda un caso para decidir antes
+  de borrar PUT /api/admin/usuarios/:id: no se puede migrar sin perder casos.
+
+  Lo que cambió en tasks.md (ahora son 79 tareas):
+  1. Pedir la contraseña (T015, CA-2): ahora espera BAD_USER_INPUT, data
+     indefinido y que listar no se llame. Lo confirmé en formatearError de
+     src/graphql/seguridad.ts y en el CA-7 de tests/resolvers/sesion.test.ts.
+     También lo corregí en la tabla de errores de plan.md.
+  2. Rutas REST:
+     - US5 (T048 y T054): se borra POST /api/admin/probar-conexion. Los dos
+       tests de inyección de tests/seguridad.test.ts pasan a la operación
+       GraphQL probarConexion, y lo mismo el caso de permisos de
+       tests/permisos-regresion.test.ts. Se agrega un caso que comprueba que la
+       ruta responde 404.
+     - Final de la fase 9 (T065–T069), en orden:
+       - un inventario de cada caso heredado y su reemplazo, en
+         evidencia/administracion/migracion-rest.md;
+       - la migración de los casos de tests/seguridad.test.ts,
+         tests/permisos-regresion.test.ts y tests/reportes.test.ts, más los
+         casos de 404;
+       - el commit en rojo;
+       - el borrado de GET y PUT /api/admin/usuarios, de reportes.routes.ts con
+         su montaje en app.ts, y de ventasPorVariedad;
+       - el commit en verde, con la justificación para el PR.
+     - Tests con base (T032 y T041): los casos de CA-10, CA-11, CA-15 y CA-18
+       llaman directo a reportes.ventasPorOrigen y reportes.masVendido.
+     - Panel entre US5 y US7: desde que se borra la ruta (T054) hasta que se
+       migra el panel (T061), la sección Herramientas no funciona. Lo dejé
+       anotado para no abrir el PR en el medio.
+  3. Commits: T001 es el commit spec: 040 administración, solo con
+     specs/040-administracion/, y va antes de tocar código. El esquema y los
+     esqueletos se commitean después, como chore: 040 esqueletos y esquema
+     (T009).
+  4. Encabezado: ahora recuerda que todo commit hecho con el agente lleva el
+     trailer Co-Authored-By.
+
+  Lo que tienen que decidir: el test heredado "el admin no recibe hashes, valida
+  los cambios y no cambia su propio rol" (tests/permisos-regresion.test.ts,
+  líneas 61–70) usa PUT /api/admin/usuarios/:id para cosas que no son el rol:
+  - cambiar la contraseña de otro usuario, incluida una contraseña corta que
+    tiene que dar 400;
+  - cambiar el nombre de usuario de otro, incluido uno inválido (400) y uno
+    repetido (409);
+  - intentar cambiar la contraseña propia por esa ruta (403);
+  - cambiar el rol y la contraseña juntos.
+
+  Esa capacidad no está en la spec 040 ni tiene operación GraphQL, así que esos
+  casos no se pueden pasar a GraphQL. En T065 los dejé como bloqueantes: T068,
+  que borra la ruta, espera que el equipo elija entre dos caminos. Uno es hacer
+  otra spec con una mutation para editar usuarios. El otro es aceptar quitar esa
+  capacidad y justificarlo en el PR. Lo mismo quedó como punto abierto en
+  research R8.
+
+✻ Sautéed for 2m 51s · done 11:40 AM
+
+❯ Decisión: opción B. Se quita la capacidad de editar la contraseña y el nombre 
+  de usuario de otro usuario, porque el panel nunca la usó (admin.js solo       
+  envía el rol) y el esquema de referencia de la consigna solo tiene            
+  cambiarRol. Actualizá research R8, T068 y tasks.md: T068 deja de estar        
+  bloqueada; los tests heredados de esa capacidad se eliminan y se justifican   
+  en el PR caso por caso, y se anota en informe/SEGURIDAD-GRAPHQL.md que la     
+  superficie de ataque se reduce. No toques nada fuera de                       
+  specs/040-administracion/.                                                    
+● Update(specs\040-administracion\research.md)
+  ⎿  Added 8 lines, removed 4 lines
+      117    `tests/permisos-regresion.test.ts`, `tests/reportes.test.ts`
+           ) pasan a GraphQL uno por uno,
+      118    con un inventario en `evidencia/administracion/migracion-res
+           t.md` que justifica el cambio
+      119    en el PR. Los casos con base de CA-10, CA-11, CA-15 y CA-18
+           llaman directo al servicio.
+      120 -- **Punto abierto**: `PUT /api/admin/usuarios/:id` también per
+          -mite cambiar la contraseña y el                               
+      121 -  nombre de usuario de otro usuario, y `tests/permisos-regresi
+          -on.test.ts` lo prueba. Esa                                    
+      122 -  capacidad no está en esta spec ni tiene operación GraphQL: e
+          -l equipo decide (otra spec o                                  
+      123 -  aceptar quitarla) antes de borrar la ruta (tasks T065).     
+      120 +- **Decisión (del equipo, opción B)**: `PUT /api/admin/usuario
+          +s/:id` también permitía que un                                
+      121 +  admin cambiara la contraseña y el nombre de usuario de otro 
+          +usuario. Esa capacidad se quita                               
+      122 +  sin reemplazo: el panel nunca la usó (`admin.js` solo envía 
+          +el rol) y el esquema de                                       
+      123 +  referencia de la consigna solo tiene `cambiarRol`. Los casos
+          + heredados que la prueban se                                  
+      124 +  eliminan y se justifican en el PR uno por uno (tasks T065, T
+          +068, T069). La superficie de                                  
+      125 +  ataque se reduce: ya no hay una ruta que acepte un objeto de
+          + cambios arbitrario (asignación                               
+      126 +  masiva) ni que permita a un admin fijar la contraseña de otr
+          +a cuenta; se anota en                                         
+      127 +  `informe/SEGURIDAD-GRAPHQL.md`.                             
+      128  - **Razón**: constitución III (solo quedan `POST /api/admin/im
+           agenes` y `GET /api/salud`) y
+      129    "un test del TP4 que se elimine se justifica en el PR".
+      130  - **Alternativas**: mantenerlas hasta una spec de cierre de RE
+           ST (descartada por el equipo).
+
+● Update(specs\040-administracion\research.md)
+  ⎿  Added 3 lines, removed 1 line
+      127    `informe/SEGURIDAD-GRAPHQL.md`.
+      128  - **Razón**: constitución III (solo quedan `POST /api/admin/im
+           agenes` y `GET /api/salud`) y
+      129    "un test del TP4 que se elimine se justifica en el PR".
+      130 -- **Alternativas**: mantenerlas hasta una spec de cierre de RE
+          -ST (descartada por el equipo).                                
+      130 +- **Alternativas**: mantenerlas hasta una spec de cierre de RE
+          +ST (descartada por el equipo);                                
+      131 +  otra spec con una mutation para editar usuarios (opción A, d
+          +escartada: nadie la usa y no está                             
+      132 +  en la consigna).                                            
+      133 
+      134  ## R9. Front del panel
+      135 
+
+● Update(specs\040-administracion\tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      234 
+      235  ### Quitar las rutas REST de administración (la consigna solo
+           deja imágenes y `/api/salud`)
+      236 
+      237 -- [ ] T065 [US7] Armar en `evidencia/administracion/migracion-
+          -rest.md` el inventario de cada caso heredado que usa `GET /api
+          -/admin/usuarios`, `PUT /api/admin/usuarios/:id` o `/api/report
+          -es/*` y su reemplazo en GraphQL: `tests/seguridad.test.ts` ('e
+          -l reporte por origen NO filtra otras tablas con UNION', 'un us
+          -uario sin rol admin NO puede entrar al panel', 'un usuario NO 
+          -puede cambiar su propio rol a admin'), `tests/permisos-regresi
+          -on.test.ts` ('sólo un admin usa el panel', 'el admin no recibe
+          - hashes, valida los cambios y no cambia su propio rol', y el b
+          -loque de `/api/reportes/facturacion`) y todos los de `tests/re
+          -portes.test.ts`. **Bloqueante**: en 'el admin no recibe hashes
+          -…' hay casos que cambian la contraseña o el nombre de usuario 
+          -de otro usuario por `PUT` (`{ password: 'corta' }`, `{ usernam
+          -e: 'a b' }`, nombre repetido → 409, contraseña propia → 403, `
+          -{ rol, password }` juntos); no tienen equivalente en GraphQL n
+          -i en esta spec. Se listan aparte y el equipo decide (otra spec
+          - con una mutation, o aceptar quitar esa capacidad) antes de T0
+          -68; no se borran sin esa decisión                             
+      237 +- [ ] T065 [US7] Armar en `evidencia/administracion/migracion-
+          +rest.md` el inventario de cada caso heredado que usa `GET /api
+          +/admin/usuarios`, `PUT /api/admin/usuarios/:id` o `/api/report
+          +es/*` y su reemplazo en GraphQL: `tests/seguridad.test.ts` ('e
+          +l reporte por origen NO filtra otras tablas con UNION', 'un us
+          +uario sin rol admin NO puede entrar al panel', 'un usuario NO 
+          +puede cambiar su propio rol a admin'), `tests/permisos-regresi
+          +on.test.ts` ('sólo un admin usa el panel', 'el admin no recibe
+          + hashes, valida los cambios y no cambia su propio rol', y el b
+          +loque de `/api/reportes/facturacion`) y todos los de `tests/re
+          +portes.test.ts`. En una segunda tabla, "Casos eliminados (capa
+          +cidad quitada, research R8 opción B)", listar uno por uno los 
+          +casos de 'el admin no recibe hashes…' que prueban editar la co
+          +ntraseña o el nombre de usuario de otro usuario o mandar un ob
+          +jeto de cambios arbitrario, con su justificación: `{}` → 400 y
+          + `{ id: 1 }` → 400 (asignación masiva: en GraphQL los argument
+          +os de `cambiarRol` son fijos); `{ password: 'corta' }` → 400 y
+          + `{ username: 'a b' }` → 400 (validación de campos que ya no s
+          +e pueden editar); `{ username: 'sec_p_admin' }` → 409 (nombre 
+          +repetido); contraseña propia por `PUT` → 403 (la propia se sig
+          +ue cambiando con `/api/admin/cambiar-contrasena`, que no se to
+          +ca); `{ rol: 'barista', password: NUEVA }` → 200 y el login po
+          +sterior con `NUEVA` (la parte de rol y cierre de sesión se mig
+          +ra; la de contraseña se elimina). Ninguno de estos se migra   
+      238  - [ ] T066 [US7] Pasar a GraphQL esos tests, uno por uno según
+            el inventario y sin perder casos: el UNION se manda como `des
+           de` de `reportePorOrigen` → `BAD_USER_INPUT` y ningún hash en
+           la respuesta; cliente → `usuarios` `FORBIDDEN`; cliente que se
+            pone `ADMIN` con `cambiarRol` → `FORBIDDEN` y su rol sigue `c
+           liente`; anónimo/mozo/admin sobre `usuarios`, `cambiarRol` y `
+           resumenVentas` → `UNAUTHENTICATED`/`FORBIDDEN`/datos; lista si
+           n `password` ni `$2a$`; rol inválido, propio rol, y sesión del
+            modificado que ya no sirve; facturación, cantidad por tipo y
+           más vendido → `resumenVentas`; ventas por variedad → `reporteP
+           orOrigen`. Agregar: con sesión admin, `GET /api/admin/usuarios
+           `, `PUT /api/admin/usuarios/:id` y `GET /api/reportes/facturac
+           ion` responden 404. Archivos: `tests/seguridad.test.ts`, `test
+           s/permisos-regresion.test.ts`, `tests/reportes.test.ts`
+      239  - [ ] T067 [US7] Confirmar que solo fallan los casos de 404 (l
+           os migrados ya pasan contra GraphQL). Commit `test: 040 quitar
+            REST de administración (rojo)`
+      240  - [ ] T068 [US7] Borrar `GET /usuarios` y `PUT /usuarios/:id`
+           de `src/routes/admin.routes.ts` (y los imports que queden sin
+           uso); borrar `src/routes/reportes.routes.ts` y su `app.use('/a
+           pi/reportes', …)` en `src/app.ts`; borrar `ventasPorVariedad`
+           y `VentaPorVariedad` de `src/services/reportes.service.ts`; si
+            `npm run check:security` revisa alguna de estas rutas, ajusta
+           rlo para que revise la operación GraphQL equivalente
+
+● Update(specs\040-administracion\tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      235  ### Quitar las rutas REST de administración (la consigna solo
+           deja imágenes y `/api/salud`)
+      236 
+      237  - [ ] T065 [US7] Armar en `evidencia/administracion/migracion-
+           rest.md` el inventario de cada caso heredado que usa `GET /api
+           /admin/usuarios`, `PUT /api/admin/usuarios/:id` o `/api/report
+           es/*` y su reemplazo en GraphQL: `tests/seguridad.test.ts` ('e
+           l reporte por origen NO filtra otras tablas con UNION', 'un us
+           uario sin rol admin NO puede entrar al panel', 'un usuario NO
+           puede cambiar su propio rol a admin'), `tests/permisos-regresi
+           on.test.ts` ('sólo un admin usa el panel', 'el admin no recibe
+            hashes, valida los cambios y no cambia su propio rol', y el b
+           loque de `/api/reportes/facturacion`) y todos los de `tests/re
+           portes.test.ts`. En una segunda tabla, "Casos eliminados (capa
+           cidad quitada, research R8 opción B)", listar uno por uno los
+           casos de 'el admin no recibe hashes…' que prueban editar la co
+           ntraseña o el nombre de usuario de otro usuario o mandar un ob
+           jeto de cambios arbitrario, con su justificación: `{}` → 400 y
+            `{ id: 1 }` → 400 (asignación masiva: en GraphQL los argument
+           os de `cambiarRol` son fijos); `{ password: 'corta' }` → 400 y
+            `{ username: 'a b' }` → 400 (validación de campos que ya no s
+           e pueden editar); `{ username: 'sec_p_admin' }` → 409 (nombre
+           repetido); contraseña propia por `PUT` → 403 (la propia se sig
+           ue cambiando con `/api/admin/cambiar-contrasena`, que no se to
+           ca); `{ rol: 'barista', password: NUEVA }` → 200 y el login po
+           sterior con `NUEVA` (la parte de rol y cierre de sesión se mig
+           ra; la de contraseña se elimina). Ninguno de estos se migra
+      238 -- [ ] T066 [US7] Pasar a GraphQL esos tests, uno por uno según
+          - el inventario y sin perder casos: el UNION se manda como `des
+          -de` de `reportePorOrigen` → `BAD_USER_INPUT` y ningún hash en 
+          -la respuesta; cliente → `usuarios` `FORBIDDEN`; cliente que se
+          - pone `ADMIN` con `cambiarRol` → `FORBIDDEN` y su rol sigue `c
+          -liente`; anónimo/mozo/admin sobre `usuarios`, `cambiarRol` y `
+          -resumenVentas` → `UNAUTHENTICATED`/`FORBIDDEN`/datos; lista si
+          -n `password` ni `$2a$`; rol inválido, propio rol, y sesión del
+          - modificado que ya no sirve; facturación, cantidad por tipo y 
+          -más vendido → `resumenVentas`; ventas por variedad → `reporteP
+          -orOrigen`. Agregar: con sesión admin, `GET /api/admin/usuarios
+          -`, `PUT /api/admin/usuarios/:id` y `GET /api/reportes/facturac
+          -ion` responden 404. Archivos: `tests/seguridad.test.ts`, `test
+          -s/permisos-regresion.test.ts`, `tests/reportes.test.ts`       
+      238 +- [ ] T066 [US7] Pasar a GraphQL los casos de la primera tabla
+          + de T065, uno por uno y sin perder ninguno (los de la segunda 
+          +tabla se borran del archivo, sin reemplazo): el UNION se manda
+          + como `desde` de `reportePorOrigen` → `BAD_USER_INPUT` y ningú
+          +n hash en la respuesta; cliente → `usuarios` `FORBIDDEN`; clie
+          +nte que se pone `ADMIN` con `cambiarRol` → `FORBIDDEN` y su ro
+          +l sigue `cliente`; anónimo/mozo/admin sobre `usuarios`, `cambi
+          +arRol` y `resumenVentas` → `UNAUTHENTICATED`/`FORBIDDEN`/datos
+          +; lista sin `password` ni `$2a$`; rol inválido, propio rol, y 
+          +sesión del modificado que ya no sirve; facturación, cantidad p
+          +or tipo y más vendido → `resumenVentas`; ventas por variedad →
+          + `reportePorOrigen`. Agregar: con sesión admin, `GET /api/admi
+          +n/usuarios`, `PUT /api/admin/usuarios/:id` y `GET /api/reporte
+          +s/facturacion` responden 404. Archivos: `tests/seguridad.test.
+          +ts`, `tests/permisos-regresion.test.ts`, `tests/reportes.test.
+          +ts`                                                           
+      239  - [ ] T067 [US7] Confirmar que solo fallan los casos de 404 (l
+           os migrados ya pasan contra GraphQL). Commit `test: 040 quitar
+            REST de administración (rojo)`
+      240  - [ ] T068 [US7] Borrar `GET /usuarios` y `PUT /usuarios/:id`
+           de `src/routes/admin.routes.ts` (y los imports que queden sin
+           uso); borrar `src/routes/reportes.routes.ts` y su `app.use('/a
+           pi/reportes', …)` en `src/app.ts`; borrar `ventasPorVariedad`
+           y `VentaPorVariedad` de `src/services/reportes.service.ts`; si
+            `npm run check:security` revisa alguna de estas rutas, ajusta
+           rlo para que revise la operación GraphQL equivalente
+      241  - [ ] T069 [US7] T066 en verde y `npm run test:legacy` / `npm
+           run test:seguridad` en verde. Commit `feat: 040 quitar REST de
+            administración (verde)`. En el PR, justificar cada test hered
+           ado migrado con la tabla de T065 (constitución: un test del TP
+           4 que cambia se justifica en el PR)
+
+● Update(specs\040-administracion\tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      237  - [ ] T065 [US7] Armar en `evidencia/administracion/migracion-
+           rest.md` el inventario de cada caso heredado que usa `GET /api
+           /admin/usuarios`, `PUT /api/admin/usuarios/:id` o `/api/report
+           es/*` y su reemplazo en GraphQL: `tests/seguridad.test.ts` ('e
+           l reporte por origen NO filtra otras tablas con UNION', 'un us
+           uario sin rol admin NO puede entrar al panel', 'un usuario NO
+           puede cambiar su propio rol a admin'), `tests/permisos-regresi
+           on.test.ts` ('sólo un admin usa el panel', 'el admin no recibe
+            hashes, valida los cambios y no cambia su propio rol', y el b
+           loque de `/api/reportes/facturacion`) y todos los de `tests/re
+           portes.test.ts`. En una segunda tabla, "Casos eliminados (capa
+           cidad quitada, research R8 opción B)", listar uno por uno los
+           casos de 'el admin no recibe hashes…' que prueban editar la co
+           ntraseña o el nombre de usuario de otro usuario o mandar un ob
+           jeto de cambios arbitrario, con su justificación: `{}` → 400 y
+            `{ id: 1 }` → 400 (asignación masiva: en GraphQL los argument
+           os de `cambiarRol` son fijos); `{ password: 'corta' }` → 400 y
+            `{ username: 'a b' }` → 400 (validación de campos que ya no s
+           e pueden editar); `{ username: 'sec_p_admin' }` → 409 (nombre
+           repetido); contraseña propia por `PUT` → 403 (la propia se sig
+           ue cambiando con `/api/admin/cambiar-contrasena`, que no se to
+           ca); `{ rol: 'barista', password: NUEVA }` → 200 y el login po
+           sterior con `NUEVA` (la parte de rol y cierre de sesión se mig
+           ra; la de contraseña se elimina). Ninguno de estos se migra
+      238  - [ ] T066 [US7] Pasar a GraphQL los casos de la primera tabla
+            de T065, uno por uno y sin perder ninguno (los de la segunda
+           tabla se borran del archivo, sin reemplazo): el UNION se manda
+            como `desde` de `reportePorOrigen` → `BAD_USER_INPUT` y ningú
+           n hash en la respuesta; cliente → `usuarios` `FORBIDDEN`; clie
+           nte que se pone `ADMIN` con `cambiarRol` → `FORBIDDEN` y su ro
+           l sigue `cliente`; anónimo/mozo/admin sobre `usuarios`, `cambi
+           arRol` y `resumenVentas` → `UNAUTHENTICATED`/`FORBIDDEN`/datos
+           ; lista sin `password` ni `$2a$`; rol inválido, propio rol, y
+           sesión del modificado que ya no sirve; facturación, cantidad p
+           or tipo y más vendido → `resumenVentas`; ventas por variedad →
+            `reportePorOrigen`. Agregar: con sesión admin, `GET /api/admi
+           n/usuarios`, `PUT /api/admin/usuarios/:id` y `GET /api/reporte
+           s/facturacion` responden 404. Archivos: `tests/seguridad.test.
+           ts`, `tests/permisos-regresion.test.ts`, `tests/reportes.test.
+           ts`
+      239  - [ ] T067 [US7] Confirmar que solo fallan los casos de 404 (l
+           os migrados ya pasan contra GraphQL). Commit `test: 040 quitar
+            REST de administración (rojo)`
+      240 -- [ ] T068 [US7] Borrar `GET /usuarios` y `PUT /usuarios/:id` 
+          -de `src/routes/admin.routes.ts` (y los imports que queden sin 
+          -uso); borrar `src/routes/reportes.routes.ts` y su `app.use('/a
+          -pi/reportes', …)` en `src/app.ts`; borrar `ventasPorVariedad` 
+          -y `VentaPorVariedad` de `src/services/reportes.service.ts`; si
+          - `npm run check:security` revisa alguna de estas rutas, ajusta
+          -rlo para que revise la operación GraphQL equivalente          
+      240 +- [ ] T068 [US7] Borrar `GET /usuarios` y `PUT /usuarios/:id` 
+          +de `src/routes/admin.routes.ts` (y los imports que queden sin 
+          +uso; si `leerCambiosUsuario` de `src/validacion-usuario.ts` qu
+          +eda sin uso fuera de los tests, se borra y sus tests heredados
+          + se suman a la segunda tabla de T065). Ya no está bloqueada: e
+          +l equipo eligió quitar la edición de contraseña y nombre de us
+          +uario ajenos (research R8, opción B); borrar `src/routes/repor
+          +tes.routes.ts` y su `app.use('/api/reportes', …)` en `src/app.
+          +ts`; borrar `ventasPorVariedad` y `VentaPorVariedad` de `src/s
+          +ervices/reportes.service.ts`; si `npm run check:security` revi
+          +sa alguna de estas rutas, ajustarlo para que revise la operaci
+          +ón GraphQL equivalente                                        
+      241  - [ ] T069 [US7] T066 en verde y `npm run test:legacy` / `npm
+           run test:seguridad` en verde. Commit `feat: 040 quitar REST de
+            administración (verde)`. En el PR, justificar cada test hered
+           ado migrado con la tabla de T065 (constitución: un test del TP
+           4 que cambia se justifica en el PR)
+      242 
+      243  **Checkpoint**: el panel muestra la misma información que ante
+           s, salvo la salida de `ping`, y
+
+● Update(specs\040-administracion\tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      238  - [ ] T066 [US7] Pasar a GraphQL los casos de la primera tabla
+            de T065, uno por uno y sin perder ninguno (los de la segunda
+           tabla se borran del archivo, sin reemplazo): el UNION se manda
+            como `desde` de `reportePorOrigen` → `BAD_USER_INPUT` y ningú
+           n hash en la respuesta; cliente → `usuarios` `FORBIDDEN`; clie
+           nte que se pone `ADMIN` con `cambiarRol` → `FORBIDDEN` y su ro
+           l sigue `cliente`; anónimo/mozo/admin sobre `usuarios`, `cambi
+           arRol` y `resumenVentas` → `UNAUTHENTICATED`/`FORBIDDEN`/datos
+           ; lista sin `password` ni `$2a$`; rol inválido, propio rol, y
+           sesión del modificado que ya no sirve; facturación, cantidad p
+           or tipo y más vendido → `resumenVentas`; ventas por variedad →
+            `reportePorOrigen`. Agregar: con sesión admin, `GET /api/admi
+           n/usuarios`, `PUT /api/admin/usuarios/:id` y `GET /api/reporte
+           s/facturacion` responden 404. Archivos: `tests/seguridad.test.
+           ts`, `tests/permisos-regresion.test.ts`, `tests/reportes.test.
+           ts`
+      239  - [ ] T067 [US7] Confirmar que solo fallan los casos de 404 (l
+           os migrados ya pasan contra GraphQL). Commit `test: 040 quitar
+            REST de administración (rojo)`
+      240  - [ ] T068 [US7] Borrar `GET /usuarios` y `PUT /usuarios/:id`
+           de `src/routes/admin.routes.ts` (y los imports que queden sin
+           uso; si `leerCambiosUsuario` de `src/validacion-usuario.ts` qu
+           eda sin uso fuera de los tests, se borra y sus tests heredados
+            se suman a la segunda tabla de T065). Ya no está bloqueada: e
+           l equipo eligió quitar la edición de contraseña y nombre de us
+           uario ajenos (research R8, opción B); borrar `src/routes/repor
+           tes.routes.ts` y su `app.use('/api/reportes', …)` en `src/app.
+           ts`; borrar `ventasPorVariedad` y `VentaPorVariedad` de `src/s
+           ervices/reportes.service.ts`; si `npm run check:security` revi
+           sa alguna de estas rutas, ajustarlo para que revise la operaci
+           ón GraphQL equivalente
+      241 -- [ ] T069 [US7] T066 en verde y `npm run test:legacy` / `npm 
+          -run test:seguridad` en verde. Commit `feat: 040 quitar REST de
+          - administración (verde)`. En el PR, justificar cada test hered
+          -ado migrado con la tabla de T065 (constitución: un test del TP
+          -4 que cambia se justifica en el PR)                           
+      241 +- [ ] T069 [US7] T066 en verde y `npm run test:legacy` / `npm 
+          +run test:seguridad` en verde. Commit `feat: 040 quitar REST de
+          + administración (verde)`. En el PR, justificar cada test hered
+          +ado migrado con la primera tabla de T065 y cada caso eliminado
+          +, uno por uno, con la segunda (constitución: un test funcional
+          + del TP4 que se elimine se justifica en el PR)                
+      242 
+      243  **Checkpoint**: el panel muestra la misma información que ante
+           s, salvo la salida de `ping`, y
+      244  ya no quedan rutas REST de administración salvo las de otras s
+           pecs (productos, imágenes,
+
+● Update(specs\040-administracion\tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      249  ## Phase 10: Polish, documentación y verificación
+      250 
+      251  - [ ] T070 [P] `README.md`: las cinco operaciones de administr
+           ación, los campos y tipos nuevos (`Usuario.nombre`, `ReporteOr
+           igen.productos`, `VentaProductoOrigen`, `ProductoMasVendido`,
+           `UnidadesPorTipo`, `ResumenVentas`, `Query.resumenVentas`) com
+           o agregados al esquema de referencia, el cambio intencional de
+            la prueba de conexión y las rutas REST quitadas (`/api/admin/
+           usuarios`, `/api/admin/probar-conexion`, `/api/reportes/*`)
+      252 -- [ ] T071 [P] `informe/SEGURIDAD-GRAPHQL.md`: controles de 04
+          -0 (autorización en cada resolver, propio rol, cierre de sesion
+          -es, lista blanca + `shell:false` + `stdio:'ignore'`, SQL param
+          -etrizado del reporte, `Usuario` sin contraseña) con el test qu
+          -e prueba cada uno, la salida de `ping` como cambio intencional
+          - y la migración de los tests heredados                        
+      252 +- [ ] T071 [P] `informe/SEGURIDAD-GRAPHQL.md`: controles de 04
+          +0 (autorización en cada resolver, propio rol, cierre de sesion
+          +es, lista blanca + `shell:false` + `stdio:'ignore'`, SQL param
+          +etrizado del reporte, `Usuario` sin contraseña) con el test qu
+          +e prueba cada uno, la salida de `ping` como cambio intencional
+          +, la migración de los tests heredados, y que la superficie de 
+          +ataque se reduce al quitar `PUT /api/admin/usuarios/:id`: ya n
+          +o hay una ruta que acepte un objeto de cambios arbitrario (asi
+          +gnación masiva) ni que permita a un admin fijar la contraseña 
+          +o el nombre de usuario de otra cuenta (research R8, opción B) 
+      253  - [ ] T072 [P] `informe/USO-DE-IA.md`: registrar el uso del ag
+           ente en 040 (specify, clarify, plan, tasks, implement), las de
+           cisiones del equipo en clarify y en tasks (códigos de error, q
+           uitar REST, orden de commits) y lo que se revisó o corrigió a
+           mano
+      254  - [ ] T073 Commit `docs: 040 administración`
+      255  - [ ] T074 Verificar que cada CA-1..CA-31 tiene al menos un te
+           st cuyo nombre empieza con su CA (`CA-26..CA-30` cubiertos por
+            T056 y T062)
+
+● Update(specs\040-administracion\tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      273  - **US5** (P3) después de US6; independiente de US1–US4 salvo
+           los archivos compartidos
+      274    (`validacion-admin.ts`, `Mutation.ts`, tests de resolvers).
+      275  - **US7** al final: necesita US1–US5. T065–T069 (quitar REST)
+           van después de T063, cuando el
+      276 -  panel ya no llama a esas rutas, y T068 espera la decisión de
+          -l equipo de T065.                                             
+      276 +  panel ya no llama a esas rutas.                             
+      277  - **Polish (T070–T079)** al final.
+      278 
+      279  Dentro de cada historia: tests → commit rojo → implementación
+           → commit verde → refactor.
+
+● Update(specs\040-administracion\tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      250 
+      251  - [ ] T070 [P] `README.md`: las cinco operaciones de administr
+           ación, los campos y tipos nuevos (`Usuario.nombre`, `ReporteOr
+           igen.productos`, `VentaProductoOrigen`, `ProductoMasVendido`,
+           `UnidadesPorTipo`, `ResumenVentas`, `Query.resumenVentas`) com
+           o agregados al esquema de referencia, el cambio intencional de
+            la prueba de conexión y las rutas REST quitadas (`/api/admin/
+           usuarios`, `/api/admin/probar-conexion`, `/api/reportes/*`)
+      252  - [ ] T071 [P] `informe/SEGURIDAD-GRAPHQL.md`: controles de 04
+           0 (autorización en cada resolver, propio rol, cierre de sesion
+           es, lista blanca + `shell:false` + `stdio:'ignore'`, SQL param
+           etrizado del reporte, `Usuario` sin contraseña) con el test qu
+           e prueba cada uno, la salida de `ping` como cambio intencional
+           , la migración de los tests heredados, y que la superficie de
+           ataque se reduce al quitar `PUT /api/admin/usuarios/:id`: ya n
+           o hay una ruta que acepte un objeto de cambios arbitrario (asi
+           gnación masiva) ni que permita a un admin fijar la contraseña
+           o el nombre de usuario de otra cuenta (research R8, opción B)
+      253 -- [ ] T072 [P] `informe/USO-DE-IA.md`: registrar el uso del ag
+          -ente en 040 (specify, clarify, plan, tasks, implement), las de
+          -cisiones del equipo en clarify y en tasks (códigos de error, q
+          -uitar REST, orden de commits) y lo que se revisó o corrigió a 
+          -mano                                                          
+      253 +- [ ] T072 [P] `informe/USO-DE-IA.md`: registrar el uso del ag
+          +ente en 040 (specify, clarify, plan, tasks, implement), las de
+          +cisiones del equipo en clarify y en tasks (códigos de error, q
+          +uitar REST, orden de commits, quitar la edición de contraseña 
+          +y nombre de usuario ajenos) y lo que se revisó o corrigió a ma
+          +no                                                            
+      254  - [ ] T073 Commit `docs: 040 administración`
+      255  - [ ] T074 Verificar que cada CA-1..CA-31 tiene al menos un te
+           st cuyo nombre empieza con su CA (`CA-26..CA-30` cubiertos por
+            T056 y T062)
+      256  - [ ] T075 `npm run typecheck`
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+● Registré la opción B en research.md y tasks.md, y T068 ya no está bloqueada.
+  Solo toqué esos dos archivos, dentro de specs/040-administracion/, y no hice
+  commits.
+
+  research.md, punto R8: el punto abierto pasó a ser la decisión del equipo, con
+  sus dos motivos: el panel nunca usó esa capacidad y la consigna solo tiene
+  cambiarRol. También quedó anotado que la superficie de ataque se reduce,
+  porque ya no hay una ruta que acepte cambios arbitrarios ni que deje a un
+  admin fijar la contraseña de otra cuenta. La opción A, otra spec con una
+  mutation para editar usuarios, figura como descartada.
+
+  tasks.md:
+  - T065: el inventario ahora tiene dos tablas. La primera lista los casos que
+    se pasan a GraphQL. La segunda, "Casos eliminados", lista uno por uno los
+    casos de tests/permisos-regresion.test.ts que se borran, cada uno con su
+    justificación:
+    - {} y { id: 1 } → 400: en GraphQL los argumentos de cambiarRol son fijos,
+      así que no se puede mandar un objeto de cambios arbitrario.
+    - { password: 'corta' } y { username: 'a b' } → 400: validan campos que ya
+      no se pueden editar.
+    - Nombre de usuario repetido → 409.
+    - Contraseña propia por PUT → 403. La propia se sigue cambiando con
+      /api/admin/cambiar-contrasena, que no se toca.
+    - { rol, password } juntos y el login posterior con la contraseña nueva: la
+      parte del rol y del cierre de sesión se migra; la de la contraseña se
+      borra.
+  - T066: migra solo los casos de la primera tabla; los de la segunda se borran
+    sin reemplazo.
+  - T068: dice explícitamente que ya no está bloqueada. Si leerCambiosUsuario de
+    src/validacion-usuario.ts queda sin uso fuera de los tests, se borra y sus
+    tests heredados pasan a la segunda tabla. Todavía no revisé si queda sin
+    uso.
+  - T069: el PR justifica cada test migrado con la primera tabla y cada caso
+    eliminado con la segunda.
+  - T071: informe/SEGURIDAD-GRAPHQL.md tiene que anotar que la superficie de
+    ataque se reduce al quitar PUT /api/admin/usuarios/:id.
+  - T072: informe/USO-DE-IA.md suma esta decisión a las del equipo.
+  - Saqué de "Dependencies" la línea que decía que T068 esperaba la decisión.
+
+✻ Cogitated for 27s · done 11:47 AM

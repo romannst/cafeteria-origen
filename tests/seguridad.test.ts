@@ -53,7 +53,7 @@ import {
   CONSULTA_REPORTE_ORIGEN,
   MUTACION_CAMBIAR_ROL,
 } from './helpers';
-import type { Pedido, ProductoConPrecio } from '../src/tipos';
+import type { Pedido } from '../src/tipos';
 
 /** Cuerpo JSON de una petición. */
 type Cuerpo = Record<string, unknown>;
@@ -177,34 +177,9 @@ describe('Seguridad · Inyección SQL', () => {
     await prepararBase();
   });
 
-  test('la búsqueda del catálogo NO se puede ampliar con SQL', async () => {
-    const payload = "' or '1'='1";
-    const res = await agente().get(`/api/productos?q=${encodeURIComponent(payload)}`);
-    const productos: ProductoConPrecio[] = res.body.productos || [];
-
-    const escaparon = productos.filter(
-      (p) => !`${p.nombre} ${p.descripcion}`.toLowerCase().includes(payload)
-    );
-    assert.equal(
-      escaparon.length,
-      0,
-      `La búsqueda devolvió ${productos.length} productos (${escaparon.length} que no contienen el texto buscado): el payload sigue inyectando SQL en el catálogo.`
-    );
-  });
-
-  test('el filtro por origen NO se puede ampliar con SQL', async () => {
-    const res = await agente().get(
-      `/api/productos?variedad=${encodeURIComponent("Colombia' OR '1'='1")}`
-    );
-    const productos: ProductoConPrecio[] = res.body.productos || [];
-
-    const fueraDeColombia = productos.filter((p) => p.variedad !== 'Colombia');
-    assert.equal(
-      fueraDeColombia.length,
-      0,
-      `El filtro por origen devolvió ${productos.length} productos (${fueraDeColombia.length} de otros orígenes): el payload sigue inyectando SQL.`
-    );
-  });
+  // 043: GET /api/productos se quitó. La búsqueda (`texto`) y el filtro por origen del
+  // catálogo se prueban contra GraphQL en tests/seguridad/catalogo.seguridad.test.ts
+  // (010 T022, CA-17 y CA-18), con los mismos payloads.
 
   test('el filtro por mesa NO se puede ampliar con SQL', async () => {
     const res = await agente().get(
@@ -268,7 +243,10 @@ describe('Seguridad · Cross-Site Scripting', () => {
 
   test('el servidor NO devuelve HTML sin escapar en los errores', async () => {
     const payload = '<script>alert(1)</script>';
-    const res = await agente().get(`/api/productos/${encodeURIComponent(payload)}`);
+    // 043: antes era GET /api/productos/<payload>, que se quitó; ahora el id va a `producto(id)`.
+    const res = await postGraphQL(agente(), 'query Producto($id: ID!) { producto(id: $id) { id nombre } }', {
+      id: payload,
+    });
     const texto = cuerpo(res);
 
     assert.ok(
@@ -390,15 +368,8 @@ describe('Seguridad · Validación de entrada', () => {
 
   });
 
-  test('no se aceptan reseñas sin límite de longitud', async () => {
-    const res = await postConToken(agente(), '/api/comentarios', {
-      autor: MARCA_PRUEBA,
-      texto: 'A'.repeat(5000),
-      calificacion: 5,
-    });
-    assert.equal(res.status, 400);
-
-  });
+  // 'no se aceptan reseñas sin límite de longitud' se migró a GraphQL
+  // (tests/seguridad/resena.seguridad.test.ts, spec 011 R7).
 
   test('no se aceptan archivos ejecutables ni se escribe fuera de uploads', async () => {
     await crearUsuarioDePrueba('sec_upload', 'Sec_Clave_2024!', 'admin');
@@ -410,7 +381,7 @@ describe('Seguridad · Validación de entrada', () => {
     const contenido = Buffer.from('<script>alert(1)</script>').toString('base64');
 
     const res = await http
-      .post('/api/admin/subir-archivo', { nombre: 'prueba.html', contenidoBase64: contenido })
+      .post('/api/admin/imagenes', { nombre: 'prueba.html', contenidoBase64: contenido })
       .set('X-CSRF-Token', token);
 
     if (res.status === 200) {
@@ -432,7 +403,7 @@ describe('Seguridad · Validación de entrada', () => {
     // Path traversal: el nombre del cliente no puede escribir fuera de uploads.
     const nombreMalicioso = '../../pwned-prueba.html';
     await http
-      .post('/api/admin/subir-archivo', {
+      .post('/api/admin/imagenes', {
         nombre: nombreMalicioso,
         contenidoBase64: contenido,
       })
@@ -556,7 +527,9 @@ describe('Seguridad · Autenticación y sesiones', () => {
     const http = conSesion(cookies);
 
     for (const [metodo, ruta] of [
-      ['get', '/api/admin/productos'],
+      // 043: era /api/admin/productos, que se quitó; el control de rol de router.use
+      // responde 403 antes de buscar la ruta, así que se prueba con una que sigue viva.
+      ['get', '/api/admin/imagenes'],
     ] as const) {
       const res = await http[metodo](ruta);
       assert.ok(

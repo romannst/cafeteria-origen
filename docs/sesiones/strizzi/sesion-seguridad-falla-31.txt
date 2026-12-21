@@ -1,0 +1,858 @@
+ ▐▛███▛█   Claude Code v2.1.352
+▝▜██████▀  Opus 5.5 with medium effort · Claude Pro
+ ▝▝   ▝▝   ./tp4 seguridad
+
+  ⎿  Referenced file ~\.claude\projects\tp4-seguridad\
+     memory\espera-pr11.md
+  ⎿  Referenced file tests\seguridad\falla-31-sugerencias.test.ts
+  ⎿  Referenced file src\graphql\sugerencias.ts
+  ⎿  Referenced file src\graphql\servidor.ts
+  ⎿  Referenced file tests\unit\sugerencias.test.ts
+
+  Called ccd_turn, ran 1 shell command (ctrl+o to expand)
+
+● Encontré que el paso nuevo, si corre antes de formatearError, pisaría el
+  mensaje en castellano de Julián y rompería su test, así que tiene que ir
+  después; primero corrijo el plan en un commit spec: propio. · summary
+
+● Bash(cd "./tp4 seguridad" && python -I - <<'EOF'
+      import pathlib…)
+  ⎿  ok
+     0c4a909 spec: 013 aplica mensajeSeguro después de formatearError
+  ⎿  Updated specs\013-falla-31-sugerencias\plan.md +27 -12
+       8 
+       9  Fuera de desarrollo, los errores de GraphQL dejan de traer "Did
+           you mean …?" y dejan de
+      10  repetir lo que mandó el cliente. Se usa la opción `hideSchemaDe
+          tailsFromClientErrors` de
+      11 -Apollo y, además, un paso antes de `formatearError` que reempla
+         -za por mensajes fijos en                                       
+      11 +Apollo y, además, un paso después de `formatearError` que reemp
+         +laza por mensajes fijos en                                     
+      12  castellano los que arma `graphql-js` al leer, validar o convert
+          ir variables (research R2). Los
+      13  mensajes propios (`errorGraphQL`, Zod, reglas de límite) se con
+          servan. El modo se decide con
+      14  una función pura, segura por defecto (R3). Se entrega con la ba
+          tería de tests de seguridad y la reflexión en
+     ...
+      53 
+      54  | Principio | Cumple | Cómo |
+      55  |---|---|---|
+      56 -| I. Tipado estricto | ✅ | `mensajeSeguro(formateado: GraphQLF
+         -ormattedError, error: unknown): GraphQLFormattedError` |       
+      56 +| I. Tipado estricto | ✅ | `mensajeSeguro(resultado, formatead
+         +o: GraphQLFormattedError, error: unknown): GraphQLFormattedErro
+         +r` |                                                           
+      57  | II. Spec → test rojo → verde | ✅ | 12 CA; todos con test `CA
+          -n:` salvo CA-8 (el informe), que se verifica en la revisión de
+          l PR: es la excepción documentada a "un test por CA" |
+      58  | III. Otra puerta al mismo dominio | ✅ | No toca el dominio |
+      59  | IV. Seguridad sin regresiones | ✅ | Corrige la falla 31 y su
+          ma su test a `test:seguridad` (CA-9) |
+     ...
+       75 
+       76  /**
+       77   * Reemplaza los mensajes que arma graphql-js (lectura, valida
+           ción y coerción de
+       78 - * variables) por uno fijo. Un error propio lleva un `extensio
+          -ns.code` de la                                                
+       79 - * consigna puesto por nosotros en el error original (errorGra
+          -phQL, Zod, reglas                                             
+       80 - * de límite de la PR #11) o un `path` (salió de un resolver):
+          - ese se conserva.                                             
+       78 + * variables) por uno fijo. Recibe lo que ya devolvió `formate
+          +arError`                                                      
+       79 + * (`resultado`) y el error tal como lo armó Apollo (`formatea
+          +do`). Se conserva:                                            
+       80 + *  - un error con `path` (salió de un resolver: errorGraphQL,
+          + Zod);                                                        
+       81 + *  - un error con un `extensions.code` de la consigna puesto 
+          +por nosotros en el                                            
+       82 + *    error original (reglas de límite de la PR #11);         
+       83 + *  - un mensaje que `formatearError` ya tradujo (el de la int
+          +rospección de la                                              
+       84 + *    falla 25, el genérico de INTERNAL_SERVER_ERROR).        
+       85   */
+       82 -export function mensajeSeguro(formateado: GraphQLFormattedErro
+          -r, error: unknown): GraphQLFormattedError {                   
+       83 -  if (esErrorPropio(formateado, error)) return formateado;    
+       86 +export function mensajeSeguro(                                
+       87 +  resultado: GraphQLFormattedError,                           
+       88 +  formateado: GraphQLFormattedError,                          
+       89 +  error: unknown,                                             
+       90 +): GraphQLFormattedError {                                    
+       91 +  if (esErrorPropio(resultado, formateado, error)) return resu
+          +ltado;                                                        
+       92    const enVariable = /^Variable "\$/.test(formateado.message);
+       85 -  return { ...formateado, message: enVariable ? MENSAJE_DATO_I
+          -NVALIDO : MENSAJE_CONSULTA_INVALIDA };                        
+     … +31 lines (ctrl+o to expand)
+  ⎿  Updated specs\013-falla-31-sugerencias\research.md +2 -2
+      16    1. La opción `hideSchemaDetailsFromClientErrors: true` de `ne
+          w ApolloServer(...)`, que quita
+      17       las sugerencias de los errores de validación. Está desde `
+          @apollo/server` 4.12; la PR #11
+      18       fijó `^4.13.0` (verificado en `node_modules/@apollo/server
+          `).
+      19 -  2. Un paso antes de `formatearError`, `mensajeSeguro(formatea
+         -do, error)`, que fuera de                                      
+      19 +  2. Un paso después de `formatearError`, `mensajeSeguro(result
+         +ado, formateado, error)`, que fuera de                         
+      20       desarrollo **reemplaza entero** el mensaje de todo error q
+          ue arme `graphql-js` (lectura,
+      21       validación y coerción de variables) por uno fijo en castel
+          lano:
+      22       "Algún dato enviado no tiene el formato esperado." si el e
+          rror es de una variable, y "La
+     ...
+      66 
+      67  `src/graphql/seguridad.ts` y `servidor.ts` ya existen. Esta spe
+          c aporta:
+      68 
+      69 -- `ocultarDetalles()` y `mensajeSeguro(formateado, error)` en `
+         -src/graphql/sugerencias.ts`                                    
+      69 +- `ocultarDetalles()` y `mensajeSeguro(resultado, formateado, e
+         +rror)` en `src/graphql/sugerencias.ts`                         
+      70    (archivo propio, sin conflictos).
+      71  - La opción `mostrarDetalles` en `servidor.ts` (la opción de Ap
+          ollo y la llamada antes de
+      72    `formatearError`), que va en el PR con su revisión.
+  ⎿  Updated specs\013-falla-31-sugerencias\tasks.md +3 -3
+      15 
+      16  ## Phase 1: Setup
+      17 
+      18 -- [ ] T001 Rama `fix/strizzi-falla-31` desde `tp-final`, con 01
+         -0 integrada (`productos`, `TipoProducto`, `FiltroProductos`)   
+      18 +- [X] T001 Rama `fix/strizzi-falla-31` desde `tp-final`, con 01
+         +0 integrada (`productos`, `TipoProducto`, `FiltroProductos`)   
+      19  - [X] T002 Ver la versión de `@apollo/server`: es 4.13, así que
+           existe `hideSchemaDetailsFromClientErrors` (research R2). `cre
+          arServidorApollo` acepta opciones; se suma `mostrarDetalles` (r
+          esearch R3)
+      20 
+      21  ---
+     ...
+      37  ### Implementación (verde)
+      38 
+      39  - [ ] T007 [US1] `src/graphql/sugerencias.ts`: `ocultarDetalles
+          `, `mensajeSeguro` y los dos mensajes fijos
+      40 -- [ ] T008 [US1] Integración en `src/graphql/servidor.ts`: opci
+         -ón `mostrarDetalles`, `hideSchemaDetailsFromClientErrors` y `me
+         -nsajeSeguro` antes de `formatearError`. Commit `feat: falla 31 
+         -sin sugerencias ni entrada repetida en producción (verde)`     
+      40 +- [ ] T008 [US1] Integración en `src/graphql/servidor.ts`: opci
+         +ón `mostrarDetalles`, `hideSchemaDetailsFromClientErrors` y `me
+         +nsajeSeguro` después de `formatearError` (plan: así se conserva
+         + el mensaje de la falla 25). Commit `feat: falla 31 sin sugeren
+         +cias ni entrada repetida en producción (verde)`                
+      41 
+      42  ---
+      43 
+     ...
+      50 
+      51  ## Phase 5: User Story 3 - Evidencia y reflexión (P1)
+      52 
+      53 -- [ ] T011 [US3] CA-9: confirmar que `npm run test:seguridad` i
+         -ncluye `tests/seguridad/falla-31-sugerencias.test.ts`; sacar el
+         - paso antes de `formatearError`, ver el test en rojo y volver a
+         - ponerlo                                                       
+      53 +- [ ] T011 [US3] CA-9: confirmar que `npm run test:seguridad` i
+         +ncluye `tests/seguridad/falla-31-sugerencias.test.ts`; sacar `m
+         +ensajeSeguro` del `formatError`, ver el test en rojo y volver a
+         + ponerlo                                                       
+      54  - [ ] T012 [US3] CA-8: sección "Falla 31" en `informe/SEGURIDAD
+          -GRAPHQL.md` con qué es, cómo se observó (salida de T003), cómo
+           se corrigió, qué test la cubre y la reflexión sobre un proyect
+          o real (research R5). CA-8 no tiene test automático: es la exce
+          pción documentada en el plan, y se verifica en la revisión del
+          PR. Commit `docs: falla 31`
+      55 
+      56  ---
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+● Write(src\graphql\sugerencias.ts)
+  ⎿  Wrote 27 lines to src\graphql\sugerencias.ts
+       1 /**
+       2  * Falla 31 · mensajes que filtran el esquema (spec 013).
+       3  *
+       4  * Esqueleto: las firmas existen para que los tests compilen y f
+         allen por la
+       5  * conducta pendiente, no por un import roto.
+       6  */
+       7 import type { GraphQLFormattedError } from 'graphql';
+       8 
+       9 export const MENSAJE_CONSULTA_INVALIDA = 'La consulta no es váli
+     … +19 lines (ctrl+o to expand)
+
+● Update(src\graphql\servidor.ts)
+  ⎿  Added 5 lines
+      24  export interface OpcionesServidor {
+      25    /** Por defecto: NODE_ENV === 'production'. Los tests lo fuer
+          zan. */
+      26    produccion?: boolean;
+      27 +  /**                                                          
+      28 +   * Sugerencias ("Did you mean") y mensajes completos de graph
+         +ql-js (falla 31).                                              
+      29 +   * Por defecto: solo con NODE_ENV === 'development'. Los test
+         +s lo fuerzan.                                                  
+      30 +   */                                                          
+      31 +  mostrarDetalles?: boolean;                                   
+      32    /** Reglas de validación extra (por defecto, las de seguridad
+          ). */
+      33    reglas?: ValidationRule[];
+      34  }
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Ya tengo el esqueleto de la 013 commiteado. Ahora escribo los tests, que
+  tienen que fallar en rojo antes de implementar nada.
+
+● Write(tests\unit\sugerencias.test.ts)
+  ⎿  Wrote 66 lines to tests\unit\sugerencias.test.ts
+       1 /** Spec 013 · falla 31: las dos funciones puras de `src/graphql
+         /sugerencias.ts`. */
+       2 import { GraphQLError, type GraphQLFormattedError } from 'graphq
+         l';
+       3 import { describe, expect, it } from 'vitest';
+       4 
+       5 import {
+       6   MENSAJE_CONSULTA_INVALIDA,
+       7   MENSAJE_DATO_INVALIDO,
+       8   mensajeSeguro,
+     … +58 lines (ctrl+o to expand)
+
+● Write(tests\seguridad\falla-31-sugerencias.test.ts)
+  ⎿  Wrote 175 lines to tests\seguridad\falla-31-sugerencias.test.ts
+       1 /**
+       2  * Falla 31 · mensajes que filtran el esquema (spec 013).
+       3  * "Did you mean cambiarRol?" revela operaciones ocultas aunque
+         la introspección
+       4  * esté apagada; y los mensajes de tipo de graphql-js repiten lo
+          que mandó el
+       5  * cliente. Fuera de desarrollo, los dos se reemplazan por mensa
+         jes fijos.
+       6  */
+       7 import request from 'supertest';
+     … +168 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Bash(cd "./tp4 seguridad" && python -I - <<'EOF'
+      import pathlib…)
+  ⎿  warning: in the working copy of 'tests/seguridad/falla-31-sugerencias.
+     test.ts', LF will be replaced by CRLF the next time Git touches it
+     warning: in the working copy of 'tests/unit/sugerencias.test.ts', LF w
+     … +3 lines (ctrl+o to expand)
+  ⎿  Updated specs\013-falla-31-sugerencias\tasks.md +3 -3
+      30 
+      31  ### Tests (rojo)
+      32 
+      33 -- [ ] T004 [P] [US1] `tests/unit/sugerencias.test.ts`: `ocultar
+         -Detalles(undefined | 'production' | 'test' | 'staging')` → `tru
+         -e`; `'development'` → `false`; `mensajeSeguro` reemplaza el men
+         -saje de un error de validación y de uno de variable por el fijo
+         - que corresponde, conserva `extensions` y `locations`, y deja i
+         -ntacto un error con `path` y uno con código propio en el origin
+         -al                                                             
+      34 -- [ ] T005 [P] [US1] `tests/seguridad/falla-31-sugerencias.test
+         -.ts` con `mostrarDetalles: false`: CA-1 (`productoss`), CA-2 (`
+         -cambiarRo`; si `cambiarRol` todavía no existe, se usa un esquem
+         -a mínimo de prueba con ese nombre), CA-3 (`precioo`), CA-4 (`EX
+         -PRESSO` literal y por variable), CA-5 (`precioMaximo`), CA-6 (m
+         -ensaje fijo, `BAD_USER_INPUT`; por Supertest, HTTP 400 en valid
+         -ación y 200 en coerción de variables); CA-10 (`precioMax` con `
+         -3.5` y con `<script>x</script>`), CA-11 (`tipo` `<b>X</b>` en v
+         -ariable y literal), CA-12 (mensaje de Zod de 101 caracteres, `N
+         -OT_FOUND` de un resolver y límite de profundidad conservados); 
+         -edge: dos errores en una consulta y sintaxis rota, todos con me
+         -nsaje fijo; un nombre correcto funciona igual                  
+      35 -- [ ] T006 [US1] Commit `test: falla 31 sin sugerencias ni entr
+         -ada repetida en producción (rojo)`                             
+      33 +- [X] T004 [P] [US1] `tests/unit/sugerencias.test.ts`: `ocultar
+         +Detalles(undefined | 'production' | 'test' | 'staging')` → `tru
+         +e`; `'development'` → `false`; `mensajeSeguro` reemplaza el men
+         +saje de un error de validación y de uno de variable por el fijo
+         + que corresponde, conserva `extensions` y `locations`, y deja i
+         +ntacto un error con `path` y uno con código propio en el origin
+         +al                                                             
+      34 +- [X] T005 [P] [US1] `tests/seguridad/falla-31-sugerencias.test
+         +.ts` con `mostrarDetalles: false`: CA-1 (`productoss`), CA-2 (`
+         +cambiarRo`; si `cambiarRol` todavía no existe, se usa un esquem
+         +a mínimo de prueba con ese nombre), CA-3 (`precioo`), CA-4 (`EX
+         +PRESSO` literal y por variable), CA-5 (`precioMaximo`), CA-6 (m
+         +ensaje fijo, `BAD_USER_INPUT`; por Supertest, HTTP 400 en valid
+         +ación y 200 en coerción de variables); CA-10 (`precioMax` con `
+         +3.5` y con `<script>x</script>`), CA-11 (`tipo` `<b>X</b>` en v
+         +ariable y literal), CA-12 (mensaje de Zod de 101 caracteres, `N
+         +OT_FOUND` de un resolver y límite de profundidad conservados); 
+         +edge: dos errores en una consulta y sintaxis rota, todos con me
+         +nsaje fijo; un nombre correcto funciona igual                  
+      35 +- [X] T006 [US1] Commit `test: falla 31 sin sugerencias ni entr
+         +ada repetida en producción (rojo)`                             
+      36 
+      37  ### Implementación (verde)
+      38 
+
+  Called ccd_turn, ran 2 shell commands (ctrl+o to expand)
+
+● Estoy implementando la 013. Antes de escribir el código necesito ver qué error
+  le pasa Apollo a formatError en cada caso; mi primer intento de
+  inspeccionarlo no mostró nada, así que lo repito.
+
+  Ran 5 shell commands · 1 failed (ctrl+o to expand)
+
+● Write(src\graphql\sugerencias.ts)
+  ⎿  Added 36 lines, removed 10 lines
+       1  /**
+       2   * Falla 31 · mensajes que filtran el esquema (spec 013).
+       3   *
+       4 - * Esqueleto: las firmas existen para que los tests compilen y 
+         -fallen por la                                                  
+       5 - * conducta pendiente, no por un import roto.                  
+       4 + * Fuera de desarrollo, los mensajes que arma graphql-js al lee
+         +r, validar o                                                   
+       5 + * convertir las variables de una consulta se reemplazan por un
+         +o fijo: traen                                                  
+       6 + * sugerencias ("Did you mean cambiarRol?") y repiten lo que ma
+         +ndó el cliente.                                                
+       7 + * Los mensajes propios (resolvers, Zod, reglas de límite) se c
+         +onservan.                                                      
+       8   */
+       7 -import type { GraphQLFormattedError } from 'graphql';          
+       9 +import { GraphQLError, type GraphQLFormattedError } from 'graph
+         +ql';                                                           
+      10 
+      11 +import { esCodigoEsperado } from './errores';                  
+      12 +                                                               
+      13  export const MENSAJE_CONSULTA_INVALIDA = 'La consulta no es vál
+          ida.';
+      14  export const MENSAJE_DATO_INVALIDO = 'Algún dato enviado no tie
+          ne el formato esperado.';
+      15 
+      12 -/** true si hay que ocultar sugerencias y mensajes de graphql-j
+         -s. */                                                          
+      16 +/** Ante la duda se oculta: solo `development` muestra los deta
+         +lles (FR-004). */                                              
+      17  export function ocultarDetalles(entorno: string | undefined): b
+          oolean {
+      14 -  void entorno;                                                
+      15 -  throw new Error('No implementado');                          
+      18 +  return entorno !== 'development';                            
+      19  }
+      20 
+      18 -/** Reemplaza los mensajes de graphql-js por uno fijo y conserv
+         -a los propios. */                                              
+      21 +/** El error que realmente se lanzó, debajo de los envoltorios 
+         +de Apollo. */                                                  
+      22 +function errorMasProfundo(error: unknown): unknown {           
+      23 +  let actual = error;                                          
+      24 +  while (actual instanceof GraphQLError && actual.originalError
+         +) actual = actual.originalError;                               
+      25 +  return actual;                                               
+      26 +}                                                              
+      27 +                                                               
+      28 +/**                                                            
+      29 + * Propio es lo que no armó graphql-js: un error con `path` (sa
+         +lió de un                                                      
+      30 + * resolver), uno cuyo original trae un código de la consigna (
+         +las reglas de                                                  
+      31 + * límite) o uno que `formatearError` ya tradujo (la introspecc
+         +ión de la falla 25).                                           
+      32 + */                                                            
+      33 +function esErrorPropio(resultado: GraphQLFormattedError, format
+         +eado: GraphQLFormattedError, error: unknown): boolean {        
+      34 +  if (resultado.path) return true;                             
+      35 +  if (resultado.message !== formateado.message) return true;   
+      36 +  const original = errorMasProfundo(error);                    
+      37 +  return original instanceof GraphQLError && esCodigoEsperado(o
+         +riginal.extensions.code);                                      
+      38 +}                                                              
+      39 +                                                               
+      40 +/**                                                            
+      41 + * Recibe lo que devolvió `formatearError` (`resultado`) y el e
+         +rror tal como lo                                               
+      42 + * armó Apollo (`formateado`). Va después de `formatearError` p
+         +ara no perder el                                               
+      43 + * mensaje de la falla 25 (spec 013, plan).                    
+      44 + */                                                            
+      45  export function mensajeSeguro(
+      46    resultado: GraphQLFormattedError,
+      47    formateado: GraphQLFormattedError,
+      48    error: unknown,
+      49  ): GraphQLFormattedError {
+      24 -  void formateado;                                             
+      25 -  void error;                                                  
+      26 -  return resultado;                                            
+      50 +  if (esErrorPropio(resultado, formateado, error)) return resul
+         +tado;                                                          
+      51 +  const enVariable = formateado.message.startsWith('Variable "$
+         +');                                                            
+      52 +  return { ...resultado, message: enVariable ? MENSAJE_DATO_INV
+         +ALIDO : MENSAJE_CONSULTA_INVALIDA };                           
+      53  }
+
+● Update(src\graphql\servidor.ts)
+  ⎿  Added 7 lines, removed 1 line
+      39 
+      40  export function crearServidorApollo(opciones: OpcionesServidor 
+          = {}): ApolloServer<Contexto> {
+      41    const produccion = opciones.produccion ?? process.env.NODE_EN
+          V === 'production';
+      42 +  // Falla 31: su valor seguro es el de por defecto, por eso no
+         + se deriva de `produccion`.                                    
+      43 +  const mostrarDetalles = opciones.mostrarDetalles ?? !ocultarD
+         +etalles(process.env.NODE_ENV);                                 
+      44 
+      45    return new ApolloServer<Contexto>({
+      46      typeDefs: cargarEsquema(),
+     ...
+      48      introspection: !produccion,
+      49      csrfPrevention: true,
+      50      includeStacktraceInErrorResponses: false,
+      51 +    hideSchemaDetailsFromClientErrors: !mostrarDetalles,       
+      52      validationRules: opciones.reglas ?? reglasDeSeguridad(),
+      50 -    formatError: formatearError,                               
+      53 +    formatError: (formateado, error) => {                      
+      54 +      const resultado = formatearError(formateado, error);     
+      55 +      return mostrarDetalles ? resultado : mensajeSeguro(result
+         +ado, formateado, error);                                       
+      56 +    },                                                         
+      57      plugins: produccion ? [ApolloServerPluginLandingPageDisable
+          d()] : [],
+      58    });
+      59  }
+
+● Bash(cd "./tp4 seguridad" && python -I - <<'EOF'
+      import pathlib…)
+  ⎿  ok
+           Tests  28 passed (28)
+  ⎿  Updated src\graphql\servidor.ts +3
+       6   *  - csrfPrevention: exige Content-Type application/json o un
+          header propio (falla 8).
+       7   *  - includeStacktraceInErrorResponses: false + formatearError
+           (fallas 21-22).
+       8   *  - validationRules: límites de profundidad y de alias (falla
+          s 26-27).
+       9 + *  - Fuera de desarrollo, sin sugerencias ni mensajes de graph
+         +ql-js que repitan                                              
+      10 + *    la entrada (falla 31, `sugerencias.ts`).                 
+      11   *  - Las mutaciones nunca se aceptan por GET (lo hace Apollo:
+          responde 405).
+      12   */
+      13  import fs from 'node:fs';
+     ...
+      22  import { crearContexto, type Contexto } from './contexto';
+      23  import { resolvers } from './resolvers';
+      24  import { formatearError, reglasDeSeguridad } from './seguridad'
+          ;
+      25 +import { mensajeSeguro, ocultarDetalles } from './sugerencias';
+      26 
+      27  export interface OpcionesServidor {
+      28    /** Por defecto: NODE_ENV === 'production'. Los tests lo fuer
+          zan. */
+
+● La 013 ya está implementada: pasan los 28 tests. Ahora corro las suites
+  completas, porque otros tests podrían esperar los mensajes viejos en inglés.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Un test de Julián falla porque mensajeSeguro reemplaza el aviso de CSRF de
+  Apollo, que debe conservarse; corrijo primero la spec en su propio commit y
+  luego el código, sin tocar su test. · summary
+
+● Bash(cd "./tp4 seguridad" && git stash -q && python -I - <<'EOF'
+      import pathlib…)
+  ⎿  warning: in the working copy of 'src/graphql/sugerencias.ts', LF will
+     be replaced by CRLF the next time Git touches it
+     ok
+     … +4 lines (ctrl+o to expand)
+  ⎿  Updated specs\013-falla-31-sugerencias\plan.md +4 -1
+  ⎿  Updated specs\013-falla-31-sugerencias\research.md +4 -1
+  ⎿  Updated src\graphql\sugerencias.ts +53 -53
+  ⎿  (a git step in this command can move the working tree, so these may be
+     its changes, not edits) (ctrl+o to expand)
+
+● Bash(cd "./tp4 seguridad" && python -I - <<'EOF'
+      import pathlib…)
+  ⎿  ok
+     > vitest run --passWithNoTests tests/unit tests/resolvers tests/integr
+     ation
+     … +2 lines (ctrl+o to expand)
+  ⎿  Updated src\graphql\sugerencias.ts +8 -1
+      13  export const MENSAJE_CONSULTA_INVALIDA = 'La consulta no es vál
+          ida.';
+      14  export const MENSAJE_DATO_INVALIDO = 'Algún dato enviado no tie
+          ne el formato esperado.';
+      15 
+      16 +/**                                                            
+      17 + * Códigos que Apollo pone a los errores de graphql-js. Los dem
+         +ás rechazos de                                                 
+      18 + * Apollo (BAD_REQUEST: CSRF, body inválido) tienen mensajes fi
+         +jos y se conservan.                                            
+      19 + */                                                            
+      20 +const CODIGOS_DE_GRAPHQL_JS = new Set(['GRAPHQL_PARSE_FAILED', 
+         +'GRAPHQL_VALIDATION_FAILED', 'BAD_USER_INPUT']);               
+      21 +                                                               
+      22  /** Ante la duda se oculta: solo `development` muestra los deta
+          lles (FR-004). */
+      23  export function ocultarDetalles(entorno: string | undefined): b
+          oolean {
+      24    return entorno !== 'development';
+     ...
+      33 
+      34  /**
+      35   * Propio es lo que no armó graphql-js: un error con `path` (sa
+          lió de un
+      30 - * resolver), uno cuyo original trae un código de la consigna (
+         -las reglas de                                                  
+      36 + * resolver), uno con otro código de Apollo, uno cuyo original 
+         +trae un código de la consigna (las reglas de                   
+      37   * límite) o uno que `formatearError` ya tradujo (la introspecc
+          ión de la falla 25).
+      38   */
+      39  function esErrorPropio(resultado: GraphQLFormattedError, format
+          eado: GraphQLFormattedError, error: unknown): boolean {
+      40    if (resultado.path) return true;
+      41 +  if (!CODIGOS_DE_GRAPHQL_JS.has(String(formateado.extensions?.
+         +code))) return true;                                           
+      42    if (resultado.message !== formateado.message) return true;
+      43    const original = errorMasProfundo(error);
+      44    return original instanceof GraphQLError && esCodigoEsperado(o
+          riginal.extensions.code);
+● Bash(cd "./tp4 seguridad" && python -I - <<'EOF'
+      import pathlib…)
+  ⎿  453e88a feat: falla 31 sin sugerencias ni entrada repetida en producci
+     ón (verde)
+  ⎿  Updated specs\013-falla-31-sugerencias\tasks.md +2 -2
+      36 
+      37  ### Implementación (verde)
+      38 
+      39 -- [ ] T007 [US1] `src/graphql/sugerencias.ts`: `ocultarDetalles
+         -`, `mensajeSeguro` y los dos mensajes fijos                    
+      40 -- [ ] T008 [US1] Integración en `src/graphql/servidor.ts`: opci
+         -ón `mostrarDetalles`, `hideSchemaDetailsFromClientErrors` y `me
+         -nsajeSeguro` después de `formatearError` (plan: así se conserva
+         - el mensaje de la falla 25). Commit `feat: falla 31 sin sugeren
+         -cias ni entrada repetida en producción (verde)`                
+      39 +- [X] T007 [US1] `src/graphql/sugerencias.ts`: `ocultarDetalles
+         +`, `mensajeSeguro` y los dos mensajes fijos                    
+      40 +- [X] T008 [US1] Integración en `src/graphql/servidor.ts`: opci
+         +ón `mostrarDetalles`, `hideSchemaDetailsFromClientErrors` y `me
+         +nsajeSeguro` después de `formatearError` (plan: así se conserva
+         + el mensaje de la falla 25). Commit `feat: falla 31 sin sugeren
+         +cias ni entrada repetida en producción (verde)`                
+      41 
+      42  ---
+      43 
+
+  Called ccd_turn (ctrl+o to expand)
+
+● Bash(cd "./tp4 seguridad" && cat >>
+      tests/seguridad/falla-31-sugerencias.test.ts <<'EOF'…)
+  ⎿        Tests  19 passed (19)
+  ⎿  Updated tests\seguridad\falla-31-sugerencias.test.ts +15
+      173      expect(mensajes(resultado)).not.toContain('Did you mean');
+      174    });
+      175  });
+      176 +                                                              
+      177 +describe('Falla 31 · desarrollo (control de los CA de producci
+          +ón)', () => {                                                 
+      178 +  it('CA-7: en desarrollo, productoss sugiere productos', asyn
+          +c () => {                                                     
+      179 +    const resultado = await ejecutar(crearServidorApollo({ mos
+          +trarDetalles: true }), '{ productoss { id } }');              
+      180 +                                                              
+      181 +    expect(mensajes(resultado)).toContain('Did you mean "produ
+          +ctos"');                                                      
+      182 +  });                                                         
+      183 +                                                              
+      184 +  it('CA-7: con NODE_ENV=development, sin pasar opciones, se m
+          +uestran', async () => {                                       
+      185 +    vi.stubEnv('NODE_ENV', 'development');                    
+      186 +    const resultado = await ejecutar(crearServidorApollo(), FI
+          +LTRADOS, { f: { precioMaximo: 1 } });                         
+      187 +                                                              
+      188 +    expect(mensajes(resultado)).toContain('Did you mean "preci
+          +oMax"');                                                      
+      189 +  });                                                         
+      190 +});                                                           
+
+● Ahora la prueba de mutación del CA-9: saco la protección, confirmo que los
+  tests fallan y la vuelvo a poner.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Bash(cd "./tp4 seguridad" && python -I - <<'EOF'
+      import pathlib,re…)
+  ⎿  ok
+     warning: in the working copy of 'tests/seguridad/falla-31-sugerencias.
+     test.ts', LF will be replaced by CRLF the next time Git touches it
+     … +2 lines (ctrl+o to expand)
+  ⎿  Updated specs\013-falla-31-sugerencias\tasks.md +3 -3
+      43 
+      44  ## Phase 4: User Story 2 - Sugerencias en desarrollo (P2)
+      45 
+      46 -- [ ] T009 [US2] `tests/seguridad/falla-31-sugerencias.test.ts`
+         -: CA-7 (con `mostrarDetalles: true`, `productoss` sugiere `prod
+         -uctos`). Debería pasar sin cambios. Si pasa de entrada, se comm
+         -itea como `test:` y se anota que es el control de los CA de pro
+         -ducción                                                        
+      47 -- [ ] T010 [US2] Si falló, corregir. Commit `feat: sugerencias 
+         -en desarrollo (verde)`                                         
+      46 +- [X] T009 [US2] `tests/seguridad/falla-31-sugerencias.test.ts`
+         +: CA-7 (con `mostrarDetalles: true`, `productoss` sugiere `prod
+         +uctos`). Debería pasar sin cambios. Si pasa de entrada, se comm
+         +itea como `test:` y se anota que es el control de los CA de pro
+         +ducción                                                        
+      47 +- [X] T010 [US2] Si falló, corregir. Commit `feat: sugerencias 
+         +en desarrollo (verde)` No hizo falta: CA-7 pasó de entrada.    
+      48 
+      49  ---
+      50 
+      51  ## Phase 5: User Story 3 - Evidencia y reflexión (P1)
+      52 
+      53 -- [ ] T011 [US3] CA-9: confirmar que `npm run test:seguridad` i
+         -ncluye `tests/seguridad/falla-31-sugerencias.test.ts`; sacar `m
+         -ensajeSeguro` del `formatError`, ver el test en rojo y volver a
+         - ponerlo                                                       
+      53 +- [X] T011 [US3] CA-9: confirmar que `npm run test:seguridad` i
+         +ncluye `tests/seguridad/falla-31-sugerencias.test.ts`; sacar `m
+         +ensajeSeguro` del `formatError`, ver el test en rojo y volver a
+         + ponerlo. Hecho: sin `mensajeSeguro` ni la opción de Apollo fal
+         +lan 14 de 19.                                                  
+      54  - [ ] T012 [US3] CA-8: sección "Falla 31" en `informe/SEGURIDAD
+          -GRAPHQL.md` con qué es, cómo se observó (salida de T003), cómo
+           se corrigió, qué test la cubre y la reflexión sobre un proyect
+          o real (research R5). CA-8 no tiene test automático: es la exce
+          pción documentada en el plan, y se verifica en la revisión del
+          PR. Commit `docs: falla 31`
+      55 
+      56  ---
+
+  Called ccd_turn, ran 2 shell commands (ctrl+o to expand)
+
+● Bash(cd "./tp4 seguridad" && python -I - <<'EOF'
+      import pathlib…)
+  ⎿  ok
+     ok
+     09aa889 docs: falla 31
+  ⎿  Updated informe\SEGURIDAD-GRAPHQL.md +40
+       69 
+       70  ## Semántica HTTP común a las tres
+       71  Los rechazos de validación y límites devuelven **HTTP 400** y
+           los errores de resolvers devuelven **HTTP 200**. Está document
+           ado para que el front y los tests no asuman un solo patrón.
+       72 +                                                              
+       73 +## Falla 31 · Mensajes de error que filtran el esquema        
+       74 +                                                              
+       75 +**Qué es.** Cuando una consulta nombra algo que no existe, `gr
+          +aphql-js` responde con sugerencias del tipo "Did you mean …?".
+          + Aunque la introspección esté apagada (falla 25), un atacante 
+          +puede reconstruir el esquema probando nombres parecidos: con `
+          +cambiarRo` el servidor le contesta que la operación se llama `
+          +cambiarRol`. Además, los mensajes de tipo repiten lo que mandó
+          + el cliente (`3.5`, `<script>…`), y eso contradecía los criter
+          +ios de las specs 010 y 011 que dicen que un error no repite la
+          + entrada. Esto último lo encontró la revisión de la PR #12.   
+       76 +                                                              
+       77 +**Cómo se observó.** En localhost, con `NODE_ENV=production`, 
+          +antes de la corrección:                                       
+       78 +```                                                           
+       79 +{ productoss { id } }                                         
+       80 +HTTP 400 "Cannot query field \"productoss\" on type \"Query\".
+          + Did you mean \"productos\" or \"producto\"?"                 
+       81 +                                                              
+       82 +mutation { cambiarRo(usuarioId: 1, rol: ADMIN) { id } }       
+       83 +HTTP 400 "Cannot query field \"cambiarRo\" on type \"Mutation\
+          +". Did you mean \"cambiarRol\"?"                              
+       84 +                                                              
+       85 +productos(filtro: $f) con { "precioMax": "<script>x</script>" 
+          +}                                                             
+       86 +HTTP 200 "Variable \"$f\" got invalid value \"<script>x</scrip
+          +t>\" at \"f.precioMax\"; Int cannot represent non-integer valu
+          +e: \"<script>x</script>\""                                    
+       87 +```                                                           
+       88 +La falla estaba en producción: el `produccion: true` de la fal
+          +la 25 no la cubría.                                           
+       89 +                                                              
+       90 +**Qué hicimos.** Dos capas, activas en todo modo salvo `develo
+          +pment` (ante la duda, no se revela nada):                     
+       91 +1. La opción `hideSchemaDetailsFromClientErrors` de Apollo, qu
+          +e quita las sugerencias de los errores de validación.         
+       92 +2. `mensajeSeguro` (`src/graphql/sugerencias.ts`), que corre d
+          +espués de `formatearError` y reemplaza todo mensaje que arma `
+          +graphql-js` al leer, validar o convertir variables por uno fij
+          +o en castellano: "La consulta no es válida." o "Algún dato env
+          +iado no tiene el formato esperado.". Conserva el código `BAD_U
+          +SER_INPUT` y la ubicación. Los mensajes propios no se tocan: l
+          +os de los resolvers y Zod, los de los límites de profundidad y
+          + alias, el de la introspección y el aviso de CSRF de Apollo.  
+       93 +                                                              
+       94 +La opción `mostrarDetalles` de `crearServidorApollo` no se der
+          +iva de `produccion`, porque su valor seguro tiene que ser el d
+          +e por defecto: `produccion` vale `false` salvo con `NODE_ENV=p
+          +roduction`, y acá hay que ocultar salvo con `NODE_ENV=developm
+          +ent`.                                                         
+       95 +                                                              
+       96 +**Evidencia (después de la corrección, mismas consultas).**   
+       97 +```                                                           
+       98 +productoss            HTTP 400 {"message":"La consulta no es v
+          +álida.","extensions":{"code":"BAD_USER_INPUT"}}               
+       99 +cambiarRo             HTTP 400 {"message":"La consulta no es v
+          +álida.","extensions":{"code":"BAD_USER_INPUT"}}               
+      100 +precioMax <script>    HTTP 200 {"message":"Algún dato enviado 
+          +no tiene el formato esperado.","extensions":{"code":"BAD_USER_
+          +INPUT"}}                                                      
+      101 +texto de 101 (propio) HTTP 200 {"message":"El texto de búsqued
+          +a puede tener hasta 100 caracteres.","extensions":{"code":"BAD
+          +_USER_INPUT"}}                                                
+      102 +```                                                           
+      103 +                                                              
+      104 +**Cómo lo probamos.** `tests/seguridad/falla-31-sugerencias.te
+          +st.ts` (corre en `npm run test:seguridad`): los cinco nombres 
+          +mal escritos no revelan el nombre real, ni literales ni en var
+          +iables; los valores de tipo equivocado no vuelven en el mensaj
+          +e; los mensajes propios se conservan; el modo por defecto ocul
+          +ta. El control es CA-7: en desarrollo, la misma consulta sí su
+          +giere `productos`, así los demás tests no pasan por casualidad
+          +. Sacando la corrección, fallan 14 de los 19 tests. `tests/uni
+          +t/sugerencias.test.ts` prueba las dos funciones puras.        
+      105 +                                                              
+      106 +**Costo y límites.**                                          
+      107 +- El cliente legítimo sabe que se equivocó, pero ya no sabe en
+          + qué campo. En desarrollo ve el mensaje completo, y el front m
+          +anda operaciones constantes que no deberían fallar así.       
+      108 +- Hoy `docker-compose.yml` arranca con `NODE_ENV=development`,
+          + así que la entrega levantada con Compose muestra las sugerenc
+          +ias, igual que la introspección de la falla 25. Pasar Compose 
+          +a `production` lo decide el grupo.                            
+     … +3 lines (ctrl+o to expand)
+  ⎿  Updated specs\013-falla-31-sugerencias\tasks.md +2 -2
+      22 
+      23  ## Phase 2: Observar la falla (evidencia para CA-8)
+      24 
+      25 -- [ ] T003 Con `NODE_ENV=production` (Docker Compose usa `devel
+         -opment`: ver quickstart), correr los `curl` del [quickstart.md]
+         -(quickstart.md) y guardar las respuestas con "Did you mean" (an
+         -tes de la corrección) para `informe/SEGURIDAD-GRAPHQL.md`      
+      25 +- [X] T003 Con `NODE_ENV=production` (Docker Compose usa `devel
+         +opment`: ver quickstart), correr los `curl` del [quickstart.md]
+         +(quickstart.md) y guardar las respuestas con "Did you mean" (an
+         +tes de la corrección) para `informe/SEGURIDAD-GRAPHQL.md`      
+      26 
+      27  ---
+      28 
+     ...
+      51  ## Phase 5: User Story 3 - Evidencia y reflexión (P1)
+      52 
+      53  - [X] T011 [US3] CA-9: confirmar que `npm run test:seguridad` i
+          ncluye `tests/seguridad/falla-31-sugerencias.test.ts`; sacar `m
+          ensajeSeguro` del `formatError`, ver el test en rojo y volver a
+           ponerlo. Hecho: sin `mensajeSeguro` ni la opción de Apollo fal
+          lan 14 de 19.
+      54 -- [ ] T012 [US3] CA-8: sección "Falla 31" en `informe/SEGURIDAD
+         --GRAPHQL.md` con qué es, cómo se observó (salida de T003), cómo
+         - se corrigió, qué test la cubre y la reflexión sobre un proyect
+         -o real (research R5). CA-8 no tiene test automático: es la exce
+         -pción documentada en el plan, y se verifica en la revisión del 
+         -PR. Commit `docs: falla 31`                                    
+      54 +- [X] T012 [US3] CA-8: sección "Falla 31" en `informe/SEGURIDAD
+         +-GRAPHQL.md` con qué es, cómo se observó (salida de T003), cómo
+         + se corrigió, qué test la cubre y la reflexión sobre un proyect
+         +o real (research R5). CA-8 no tiene test automático: es la exce
+         +pción documentada en el plan, y se verifica en la revisión del 
+         +PR. Commit `docs: falla 31`                                    
+      55 
+      56  ---
+      57 
+
+  Called ccd_turn, ran 1 shell command (ctrl+o to expand)
+
+● Bash(cd "./tp4 seguridad" && python -I - <<'EOF'
+      import pathlib…)
+  ⎿  06fb313 spec: 013 con T013 verificado
+     09aa889 docs: falla 31
+     2a96d6c test: sugerencias en desarrollo, control de la falla 31 (ya en
+     … +12 lines (ctrl+o to expand)
+  ⎿  Updated specs\013-falla-31-sugerencias\tasks.md +1 -1
+      57 
+      58  ## Phase 6: Polish
+      59 
+      60 -- [ ] T013 `npm test`, `npm run test:seguridad`, `npm run check
+         -:security` en verde                                            
+      60 +- [X] T013 `npm test`, `npm run test:seguridad`, `npm run check
+         +:security` en verde                                            
+      61  - [ ] T014 PR a `tp-final`; la revisa otro integrante (toca `se
+          rvidor.ts`)
+      62 
+      63  ## Dependencies
+
+  Called ccd_turn, wrote 1 memory (ctrl+o to expand)
+
+● Terminé la falla 31 (spec 013) con TDD en la rama fix/strizzi-falla-31. Sigue
+  solo en tu máquina, como pediste.
+
+  La rama: sale de feat/strizzi-catalogo, porque la spec necesita el catálogo
+  integrado, y suma 8 commits en este orden:
+
+  ┌─────────────────────────┬───────────────────────────────────────────────┐
+  │         Commit          │                    Qué es                     │
+  ├─────────────────────────┼───────────────────────────────────────────────┤
+  │ spec: aplica            │ Lo encontré al diseñar los tests: si corría   │
+  │ mensajeSeguro después   │ antes, rompía el mensaje de la falla 25 de    │
+  │ de formatearError       │ Julián                                        │
+  ├─────────────────────────┼───────────────────────────────────────────────┤
+  │ chore: esqueleto        │ Solo firmas, para que el rojo falle por la    │
+  │                         │ conducta que falta y no por un import roto    │
+  ├─────────────────────────┼───────────────────────────────────────────────┤
+  │                         │ Fallaban 22 de 28 por lo que faltaba. Los 6   │
+  │ test: … (rojo)          │ que pasaban controlan lo que no hay que       │
+  │                         │ romper                                        │
+  ├─────────────────────────┼───────────────────────────────────────────────┤
+  │ spec: reemplaza solo    │ Al implementar, falló el test de CSRF de      │
+  │ errores de lectura,     │ Julián: el aviso de CSRF no hay que tocarlo.  │
+  │ validación y variables  │ Corregí la spec, no su test                   │
+  ├─────────────────────────┼───────────────────────────────────────────────┤
+  │ feat: … (verde)         │ Pasan los 28, sin cambiar ningún test         │
+  ├─────────────────────────┼───────────────────────────────────────────────┤
+  │ test: control en        │ CA-7 más la prueba de mutación del CA-9: sin  │
+  │ desarrollo (ya en       │ la corrección fallan 14 de 19                 │
+  │ verde)                  │                                               │
+  ├─────────────────────────┼───────────────────────────────────────────────┤
+  │ docs: falla 31          │ Reflexión en informe/SEGURIDAD-GRAPHQL.md,    │
+  │                         │ con la evidencia real del antes y del después │
+  ├─────────────────────────┼───────────────────────────────────────────────┤
+  │ spec: T013 verificado   │ Todo en verde                                 │
+  └─────────────────────────┴───────────────────────────────────────────────┘
+
+  Cómo responde ahora el servidor en producción:
+  - productoss → "La consulta no es válida.", sin "Did you mean".
+  - cambiarRo → mismo mensaje, ya no revela cambiarRol.
+  - precioMax: "<script>x</script>" → "Algún dato enviado no tiene el formato
+    esperado.", sin repetir el valor.
+  - Un texto de 101 caracteres → sigue mostrando su mensaje propio en
+    castellano.
+
+  Verificación:
+  - typecheck sin errores;
+  - npm test: 166 de 166;
+  - test:seguridad: 49 de 49 en Vitest y 29 de 29 en la parte heredada con
+    PostgreSQL;
+  - check:security: 44 de 44;
+  - los 84 tests heredados con base, todos en verde.
+
+  Dos cosas para tener en cuenta:
+  - Toqué servidor.ts, que es de Julián: sumé la opción mostrarDetalles y cambié
+    formatError. Conviene que lo revise él, como dice la tarea T014.
+  - Compose sigue arrancando en development. Mientras el grupo no lo pase a
+    production, la entrega levantada con Compose va a seguir mostrando las
+    sugerencias. Está escrito en la sección "Costo y límites" del informe.
+
+  Ahora tenés tres ramas listas, solo en local y apiladas: cliente → catálogo →
+  falla 31. Lo que sigue es la 011 (reseñas): resenas, crearResena,
+  eliminarResena y el formulario del sitio.
+
+  ¿Sigo con la 011 o esperamos?
+

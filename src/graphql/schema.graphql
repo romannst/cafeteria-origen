@@ -17,10 +17,12 @@ type Producto {
   id: ID!
   tipo: TipoProducto!
   nombre: String!
-  tamanio: String
-  gramosCafe: Int
-  variedad: Variedad
+  descripcion: String!    # spec 010: el menú la muestra y la búsqueda la usa
+  tamanio: String         # null en pastelería
+  gramosCafe: Int         # null en pastelería
+  variedad: Variedad      # null en pastelería
   precio: Int!            # resultado de calcularPrecio(), en pesos
+  activo: Boolean!        # spec 010: producto(id) devuelve también los dados de baja
 }
 
 type ItemPedido { producto: Producto!  cantidad: Int!  subtotal: Int! }
@@ -40,6 +42,7 @@ type Pedido {
   creadoEn: String!       # ISO 8601
 }
 
+# autor: nombre visible de la sesión o "Cliente", nunca el login · texto: tal cual se guardó · puntaje: 1 a 5 · creadaEn: ISO 8601
 type Resena { id: ID!  autor: String!  texto: String!  puntaje: Int!  creadaEn: String! }
 type Usuario { id: ID!  usuario: String!  nombre: String!  rol: Rol! }
 
@@ -78,16 +81,32 @@ type ResumenVentas {
   unidadesPorTipo: [UnidadesPorTipo!]! # siempre EXPRESO, FILTRADO, PASTELERIA
 }
 
+# origen: hasta 40 caracteres · texto: hasta 100, sin acentos ni mayúsculas · precioMax: entero >= 0, inclusivo
 input FiltroProductos { tipo: TipoProducto  origen: String  texto: String  precioMax: Int }
 input ItemPedidoInput { productoId: ID!  cantidad: Int! }
 input NuevoPedidoInput { mesaId: Int  items: [ItemPedidoInput!]! }
 
+# ABM de productos (spec 012). No está en el esquema de referencia: se documenta en el README.
+# nombre: 1–80, único sin distinguir mayúsculas · descripcion: hasta 300 · tamanio: 1–40
+# gramosCafe: 1–100 · precios: 0–1.000.000. Un café lleva origen, tamanio, gramosCafe y
+# precioPorGramo; una pastelería no lleva ninguno (precioPorGramo ausente o 0).
+input ProductoNuevo {
+  nombre: String!  tipo: TipoProducto!  descripcion: String  origen: String  tamanio: String
+  gramosCafe: Int  precioBase: Int!  precioPorGramo: Int
+}
+# Todos opcionales: ausente = se conserva. null en origen/tamanio/gramosCafe = se borra;
+# null en descripcion = "". null en nombre, tipo, precios o activo = BAD_USER_INPUT.
+input CambiosProducto {
+  nombre: String  tipo: TipoProducto  descripcion: String  origen: String  tamanio: String
+  gramosCafe: Int  precioBase: Int  precioPorGramo: Int  activo: Boolean
+}
+
 type Query {
-  productos(filtro: FiltroProductos): [Producto!]!
-  producto(id: ID!): Producto
+  productos(filtro: FiltroProductos): [Producto!]!                 # pública; sólo activos
+  producto(id: ID!): Producto                                      # pública; null si no existe
   pedido(id: ID!): Pedido
   pedidos(mesaId: Int, estado: EstadoPedido, limite: Int, pagina: Int): [Pedido!]!  # BARISTA, MOZO, ADMIN
-  resenas: [Resena!]!
+  resenas: [Resena!]!                                              # pública; de la más nueva a la más vieja
   reportePorOrigen(desde: String, hasta: String): [ReporteOrigen!]! # ADMIN
   usuarios: [Usuario!]!                                            # ADMIN
   resumenVentas: ResumenVentas!                                    # ADMIN
@@ -99,7 +118,11 @@ type Mutation {
   logout: Boolean!
   crearPedido(input: NuevoPedidoInput!): Pedido!
   cambiarEstadoPedido(id: ID!, estado: EstadoPedido!): Pedido!     # BARISTA, ADMIN
-  crearResena(texto: String!, puntaje: Int!): Resena!              # usuario logueado
+  crearResena(texto: String!, puntaje: Int!): Resena!              # usuario logueado; texto 1..500, puntaje 1..5
+  eliminarResena(id: ID!): Resena!                                 # ADMIN; baja definitiva
   cambiarRol(usuarioId: ID!, rol: Rol!): Usuario!                  # ADMIN
   probarConexion(host: String!): Boolean!                          # ADMIN
+  crearProducto(datos: ProductoNuevo!): Producto!                  # ADMIN
+  actualizarProducto(id: ID!, cambios: CambiosProducto!): Producto! # ADMIN; modificación parcial
+  eliminarProducto(id: ID!): Producto!                             # ADMIN; baja lógica, idempotente
 }

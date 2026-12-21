@@ -29,8 +29,22 @@
     ' origen unidades facturado productos { nombre unidades total } } }';
   var OP_PROBAR_CONEXION = 'mutation ProbarConexion($host: String!) { probarConexion(host: $host) }';
 
+  // 043: sección de productos (contracts/panel-productos.md). Lista de la 010.
+  var OP_PRODUCTOS =
+    'query ProductosPanel {' +
+    ' productos { id nombre tipo descripcion tamanio gramosCafe variedad { nombre } precio } }';
+  // ABM de la 012 (specs/012-abm-productos/quickstart.md).
+  var OP_CREAR_PRODUCTO =
+    'mutation CrearProducto($datos: ProductoNuevo!) {' +
+    ' crearProducto(datos: $datos) { id nombre tipo precio activo } }';
+  var OP_ELIMINAR_PRODUCTO = 'mutation EliminarProducto($id: ID!) { eliminarProducto(id: $id) { id activo } }';
+  var OP_ACTUALIZAR_PRODUCTO =
+    'mutation ActualizarProducto($id: ID!, $cambios: CambiosProducto!) {' +
+    ' actualizarProducto(id: $id, cambios: $cambios) { id nombre precio activo } }';
+
   // El enum TipoProducto se muestra con el nombre de siempre del panel.
   var TIPO_A_TEXTO = { EXPRESO: 'espresso', FILTRADO: 'filtrado', PASTELERIA: 'pasteleria' };
+  var TEXTO_A_TIPO = { espresso: 'EXPRESO', filtrado: 'FILTRADO', pasteleria: 'PASTELERIA' };
   var productosCache = {};
 
   function $(sel) { return document.querySelector(sel); }
@@ -117,14 +131,6 @@
   function postJSON(url, cuerpo) {
     return api(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(cuerpo || {}),
-    });
-  }
-
-  function putJSON(url, cuerpo) {
-    return api(url, {
-      method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(cuerpo || {}),
     });
@@ -269,8 +275,8 @@
 
   /* ------------------------------------------------------------- productos */
   function cargarProductos() {
-    api('/productos').then(function (resp) {
-      var productos = resp.data.productos || [];
+    window.consultar(OP_PRODUCTOS).then(function (datos) {
+      var productos = datos.productos || [];
       productosCache = {};
 
       var columnas = [
@@ -280,41 +286,118 @@
 
       llenarTabla($('#tabla-productos'), columnas, productos.map(function (p) {
         productosCache[p.id] = p;
-        var boton = crearEl('button', 'link-danger', 'Borrar');
-        boton.dataset.borrar = p.id;
-        return [p.id, p.nombre, p.tipo, p.variedad || '—', money(p.precio), boton];
+        var editar = crearEl('button', 'link', 'Editar');
+        editar.dataset.editar = p.id;
+        var borrar = crearEl('button', 'link-danger', 'Borrar');
+        borrar.dataset.borrar = p.id;
+        var acciones = crearEl('span', 'acciones');
+        acciones.append(editar, ' ', borrar);
+        return [
+          p.id, p.nombre, TIPO_A_TEXTO[p.tipo] || p.tipo,
+          p.variedad ? p.variedad.nombre : '—', money(p.precio), acciones,
+        ];
       }));
+    }, function (error) {
+      feedback($('#producto-feedback'), 'No se pudo cargar el catálogo: ' + error.message, false);
     });
+  }
+
+  // Lo que hay escrito en el formulario de productos, sin convertir.
+  function leerFormularioProducto() {
+    return {
+      nombre: $('#p-nombre').value,
+      tipo: TEXTO_A_TIPO[$('#p-tipo').value] || $('#p-tipo').value,
+      descripcion: $('#p-descripcion').value,
+      origen: $('#p-variedad').value,
+      tamanio: $('#p-tamano').value,
+      gramos: $('#p-gramos').value,
+      precioBase: $('#p-precio-base').value,
+      precioPorGramo: $('#p-precio-gramo').value,
+    };
+  }
+
+  // Datos de un alta (contracts/panel-productos.md): una pastelería no manda los campos
+  // de café (research R3) y un dato vacío no se manda, salvo el precio base, que va en 0.
+  function aDatos(f) {
+    var datos = {
+      nombre: f.nombre,
+      tipo: f.tipo,
+      descripcion: f.descripcion,
+      precioBase: Number(f.precioBase || 0),
+    };
+    if (f.tipo !== 'PASTELERIA') {
+      if (f.origen) datos.origen = f.origen;
+      if (f.tamanio) datos.tamanio = f.tamanio;
+      if (f.gramos) datos.gramosCafe = Number(f.gramos);
+      if (f.precioPorGramo) datos.precioPorGramo = Number(f.precioPorGramo);
+    }
+    return datos;
+  }
+
+  // Cambios de una edición (contracts/panel-productos.md): un precio vacío no se manda y
+  // se conserva (research R2); pasar a pastelería borra los campos de café (R3). Nunca
+  // manda `activo`: editar no reactiva ni da de baja.
+  function aCambios(f) {
+    var cambios = { nombre: f.nombre, tipo: f.tipo, descripcion: f.descripcion };
+    if (f.precioBase !== '') cambios.precioBase = Number(f.precioBase);
+    if (f.tipo === 'PASTELERIA') {
+      cambios.origen = null;
+      cambios.tamanio = null;
+      cambios.gramosCafe = null;
+      cambios.precioPorGramo = 0;
+    } else {
+      if (f.origen) cambios.origen = f.origen;
+      if (f.tamanio) cambios.tamanio = f.tamanio;
+      if (f.gramos) cambios.gramosCafe = Number(f.gramos);
+      if (f.precioPorGramo !== '') cambios.precioPorGramo = Number(f.precioPorGramo);
+    }
+    return cambios;
   }
 
   function guardarProducto(evento) {
     evento.preventDefault();
     var caja = $('#producto-feedback');
     var id = $('#producto-id').value;
+    var formulario = leerFormularioProducto();
 
-    var cuerpo = {
-      nombre: $('#p-nombre').value,
-      tipo: $('#p-tipo').value,
-      variedad: $('#p-variedad').value || null,
-      tamano: $('#p-tamano').value || null,
-      gramos: $('#p-gramos').value ? Number($('#p-gramos').value) : null,
-      precio_base: Number($('#p-precio-base').value || 0),
-      precio_por_gramo: Number($('#p-precio-gramo').value || 0),
-      descripcion: $('#p-descripcion').value,
-    };
+    var peticion = id
+      ? window.consultar(OP_ACTUALIZAR_PRODUCTO, { id: id, cambios: aCambios(formulario) })
+      : window.consultar(OP_CREAR_PRODUCTO, { datos: aDatos(formulario) });
 
-    var peticion = id ? putJSON('/admin/productos/' + id, cuerpo) : postJSON('/admin/productos', cuerpo);
-
-    peticion.then(function (resp) {
-      if (!resp.ok) {
-        feedback(caja, 'No se pudo guardar: ' + (resp.data.error || 'error desconocido'), false);
-        return;
-      }
+    peticion.then(function () {
       feedback(caja, 'Producto guardado correctamente.', true);
       $('#form-producto').reset();
       $('#producto-id').value = '';
       cargarProductos();
+    }, function (error) {
+      feedback(caja, 'No se pudo guardar: ' + error.message, false);
     });
+  }
+
+  // "Editar": carga el producto de la lista en el formulario. Los precios quedan vacíos
+  // porque el catálogo no expone cómo se compone el precio (research R2).
+  function editarProducto(evento) {
+    var btn = evento.target.closest('[data-editar]');
+    if (!btn) return;
+    var p = productosCache[btn.getAttribute('data-editar')];
+    if (!p) return;
+
+    $('#producto-id').value = p.id;
+    $('#p-nombre').value = p.nombre;
+    $('#p-tipo').value = TIPO_A_TEXTO[p.tipo] || p.tipo;
+    $('#p-descripcion').value = p.descripcion || '';
+    $('#p-variedad').value = p.variedad ? p.variedad.nombre : '';
+    $('#p-tamano').value = p.tamanio || '';
+    $('#p-gramos').value = p.gramosCafe == null ? '' : String(p.gramosCafe);
+    $('#p-precio-base').value = '';
+    $('#p-precio-gramo').value = '';
+    feedback($('#producto-feedback'), 'Editando #' + p.id + ' · precio actual ' + money(p.precio), true);
+  }
+
+  // La tabla de productos escucha un solo click y lo reparte según el botón.
+  function clickEnProductos(evento) {
+    editarProducto(evento);
+    borrarProducto(evento);
   }
 
   function borrarProducto(evento) {
@@ -323,8 +406,10 @@
     var id = btn.getAttribute('data-borrar');
     if (!confirm('¿Borrar el producto #' + id + '?')) return;
 
-    api('/admin/productos/' + id, { method: 'DELETE' }).then(function (resp) {
-      if (!resp.ok) alert('No se pudo borrar: ' + (resp.data.error || 'error'));
+    window.consultar(OP_ELIMINAR_PRODUCTO, { id: id }).then(function () {
+      cargarProductos();
+    }, function (error) {
+      feedback($('#producto-feedback'), 'No se pudo borrar: ' + error.message, false);
       cargarProductos();
     });
   }
@@ -332,6 +417,8 @@
   function limpiarFormularioProducto() {
     $('#form-producto').reset();
     $('#producto-id').value = '';
+    // CA-12: sin producto en edición no queda el aviso "Editando #…".
+    feedback($('#producto-feedback'), '', true);
   }
 
   /* ---------------------------------------------------------------- upload */
@@ -349,16 +436,10 @@
 
     lector.onload = function () {
       var base64 = String(lector.result).split(',')[1] || '';
-      postJSON('/admin/subir-archivo', {
-        nombre: archivo.name,
-        contenidoBase64: base64,
-      }).then(function (resp) {
-        if (!resp.ok) {
-          feedback(caja, 'No se pudo subir: ' + (resp.data.error || 'error desconocido'), false);
-          return;
-        }
-        feedback(caja, 'Archivo subido a ' + resp.data.url, true);
-      });
+      // graphql.js pide el token CSRF y sube (specs/042-imagenes/contracts/cliente-subida.md).
+      window.subirImagen(archivo.name, base64)
+        .then(function (resultado) { feedback(caja, 'Archivo subido a ' + resultado.url, true); })
+        .catch(function (err) { feedback(caja, 'No se pudo subir: ' + err.message, false); });
     };
 
     lector.readAsDataURL(archivo);
@@ -517,7 +598,7 @@
     $('#btn-refrescar').addEventListener('click', cargarTodo);
     $('#tabs').addEventListener('click', activarTab);
     $('#tabla-pedidos').addEventListener('change', cambiarEstado);
-    $('#tabla-productos').addEventListener('click', borrarProducto);
+    $('#tabla-productos').addEventListener('click', clickEnProductos);
     $('#form-producto').addEventListener('submit', guardarProducto);
     $('#btn-limpiar-producto').addEventListener('click', limpiarFormularioProducto);
     $('#form-upload').addEventListener('submit', subirArchivo);
