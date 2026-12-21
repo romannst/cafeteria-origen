@@ -21,7 +21,7 @@ Node 22 · TypeScript estricto · Express 4 · **Apollo Server 4** (`@apollo/ser
 `src/services/` lógica de negocio y SQL · `tests/unit|resolvers|integration|seguridad/` Vitest · `specs/NNN-nombre/` spec, plan y tareas.
 
 ## Reglas
-1. **TDD, siempre en este orden:** `spec` → test que falla (commit `test:`, en rojo) → código mínimo (commit `feat:`, en verde) → refactor. Nunca código de comportamiento sin un test rojo antes. Mensajes: `docs(spec)`, `test(rojo)`, `feat(verde)`, `refactor`, `chore`.
+1. **TDD, siempre en este orden:** `spec` → test que falla (commit `test:`, en rojo) → código mínimo (commit `feat:`, en verde) → refactor. Nunca código de comportamiento sin un test rojo antes. Mensajes: `spec: <funcionalidad>`, `test: <funcionalidad> (rojo)`, `feat: <funcionalidad> (verde)`, `refactor: <funcionalidad>`, `docs:` y `chore:`. Son los prefijos que usa la consigna y los que tiene el historial.
 2. **El esquema manda.** Se cambia `schema.graphql`, se corre `npm run codegen` y recién ahí se escriben resolvers. Sin `any`: los resolvers se tipan con los tipos generados.
 3. **Resolvers delgados:** validan la entrada (Zod), controlan el rol (`exigirRol`/`exigirSesion`) y llaman a `services/`. Nada de SQL ni bcrypt en un resolver.
 4. **Contexto:** `ctx.usuario` (o `null`), `ctx.ip`, `ctx.loaders`, `ctx.sesion`. Los resolvers no tocan `req` ni `res`.
