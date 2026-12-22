@@ -1,0 +1,1379 @@
+ ▐▛███▛█   Claude Code v2.1.352
+▝▜██████▀  Opus 5.5 with medium effort · Claude Pro
+ ▝▝   ▝▝   ~\Desktop\TP_5\cafeteria-origen
+
+
+❯ Arrancá la fase 9 de specs/040-administracion/tasks.md (migrar el panel       
+  admin.js a GraphQL y borrar las rutas REST GET/PUT /api/admin/usuarios y      
+  /api/reportes/*) con TDD, siguiendo AGENTS.md. Primero leé la fase 9 y        
+  mostrame qué tests vas a escribir y qué tests heredados vas a migrar o        
+  eliminar, con la justificación de cada uno (opción B de la spec). No toques   
+  las secciones del panel de ABM de productos ni de carga de imágenes. Todavía  
+  no escribas nada.                                                             
+
+  Searched for 5 patterns, read 2 files, recalled 2 memories (ctrl+o to expand)
+
+● Ya leí la fase 9 y research R8; ahora reviso el cuerpo de los tests heredados
+  afectados para armar el inventario.
+
+  Searched for 8 patterns, read 7 files (ctrl+o to expand)
+
+● Casi listo: verifico un último detalle del checklist de seguridad y armo la
+  propuesta.
+
+  Searched for 2 patterns (ctrl+o to expand)
+
+● Fase 9 (US7): propuesta de tests
+
+  Leí la fase 9, research R8, los tests heredados afectados, admin.js y
+  check-security.ts. Todavía no escribí ni ejecuté nada.
+
+  1. Tests nuevos
+
+  T056: tests/unit/front/admin-panel.test.ts (Vitest, sin base). Lee
+  src/public/js/admin.js como texto y comprueba:
+
+  Test: CA-26..CA-29: las cinco operaciones existen y tienen nombre
+  Qué verifica: OP_RESUMEN, OP_USUARIOS, OP_CAMBIAR_ROL, OP_REPORTE_ORIGEN y
+    OP_PROBAR_CONEXION existen, y cada una es una operación con nombre
+  Justificación: El panel solo puede usar operaciones que existen. Como
+    admin.js es JS plano, este test estático reemplaza al tipado
+  ────────────────────────────────────────
+  Test: CA-26..CA-29: cada operación valida contra el esquema
+  Qué verifica: buildSchema(schema.graphql) + parse + validate sin errores
+  Justificación: Si el esquema cambia, este test lo detecta en CI. Sin él, el
+    problema aparecería recién en el navegador
+  ────────────────────────────────────────
+  Test: CA-27: OP_USUARIOS pide nombre
+  Qué verifica: La selección incluye nombre
+  Justificación: El panel no pierde la columna Nombre
+  ────────────────────────────────────────
+  Test: CA-28: OP_REPORTE_ORIGEN pide productos { nombre unidades total }
+  Qué verifica: Selección anidada
+  Justificación: Se mantiene el detalle por producto
+  ────────────────────────────────────────
+  Test: CA-26..CA-29: no quedan rutas REST de administración
+  Qué verifica: No aparece /reportes/, /admin/usuarios ni
+    /admin/probar-conexion, y no se leen comando ni salida
+  Justificación: Es la condición para borrar las rutas en T068
+  ────────────────────────────────────────
+  Test: CA-30: sin innerHTML ni insertAdjacentHTML
+  Qué verifica: Búsqueda de texto
+  Justificación: Control XSS del panel (AGENTS.md, regla 6)
+
+  Hoy fallan por conducta, porque las constantes no existen y admin.js todavía
+  llama a las rutas REST. El commit sería test: 040 panel de administración 
+  (rojo).
+
+  Este archivo no lo cambio, pero tiene que seguir en verde:
+  tests/csrf-regresion.test.ts (el login del panel) ejecuta admin.js en una vm y
+  exige que todas las llamadas vayan a /graphql. Lo corro después de T059–T061.
+
+  Casos de 404 nuevos (T066), con sesión admin: GET /api/admin/usuarios, PUT 
+  /api/admin/usuarios/:id y GET /api/reportes/facturacion deben responder 404.
+  Siguen el mismo patrón que el 404 de probar-conexion en la fase 8. Son los
+  únicos que deberían quedar en rojo en T067.
+
+  2. Tests heredados que se migran a GraphQL (primera tabla de T065)
+
+  Archivo · test: seguridad.test.ts · 'el reporte por origen NO filtra otras
+    tablas con UNION'
+  Hoy: GET /ventas-por-variedad?variedad=…UNION…
+  Pasa a: reportePorOrigen(desde: "Brasil' UNION …") → BAD_USER_INPUT, y la
+    respuesta no incluye ningún hash
+  Justificación: Se mantiene el control SQLI sobre el único reporte que queda
+    (CA-13)
+  ────────────────────────────────────────
+  Archivo · test: seguridad.test.ts · 'un usuario sin rol admin NO puede
+    entrar al panel'
+  Hoy: Recorre GET /api/admin/usuarios y GET /api/admin/productos
+  Pasa a: Solo la entrada de usuarios pasa a usuarios → FORBIDDEN. La de
+    /api/admin/productos queda como está
+  Justificación: Mismo control (CA-24). No toco productos
+  ────────────────────────────────────────
+  Archivo · test: seguridad.test.ts · 'un usuario NO puede cambiar su propio
+    rol a admin'
+  Hoy: PUT con { rol: 'admin' }
+  Pasa a: Un cliente ejecuta cambiarRol(usuarioId: suyo, rol: ADMIN) →
+    FORBIDDEN y en la base sigue como cliente
+  Justificación: Escalada de privilegios (CA-24)
+  ────────────────────────────────────────
+  Archivo · test: permisos-regresion.test.ts · 'sólo un admin usa el panel'
+  Hoy: GET y PUT → 403 por rol, anónimo → 401
+  Pasa a: Para cada rol no admin: usuarios, cambiarRol y resumenVentas →
+    FORBIDDEN, y el rol no cambia. Anónimo → UNAUTHENTICATED. La parte de
+    probarConexion ya está migrada
+  Justificación: CA-23/CA-24 con base real
+  ────────────────────────────────────────
+  Archivo · test: permisos-regresion.test.ts · 'el admin no recibe hashes…'
+    (lo que se migra)
+  Hoy: Lista sin hashes; { rol: 'root' } → 400; propio rol → 403; el cambio
+    cierra la sesión del modificado
+  Pasa a: La lista no trae password ni $2a$; rol: "ROOT" → BAD_USER_INPUT;
+    cambiarRol sobre el propio usuario → FORBIDDEN y sigue admin; después de
+    cambiarRol(BARISTA), yo del modificado → 401
+  Justificación: CA-2, CA-5, CA-7 y CA-4 con base real
+  ────────────────────────────────────────
+  Archivo · test: permisos-regresion.test.ts · bloque de
+    /api/reportes/facturacion dentro del test de IDOR
+  Hoy: 401/403/200
+  Pasa a: resumenVentas: anónimo UNAUTHENTICATED, mozo FORBIDDEN, admin con
+    datos. El resto del test de IDOR no se toca
+  Justificación: CA-23/CA-24
+  ────────────────────────────────────────
+  Archivo · test: reportes.test.ts · 'GET /api/reportes/facturacion…'
+  Hoy: Anónimo, 200
+  Pasa a: resumenVentas { facturacion pedidos } con sesión admin, y los dos
+    campos son números
+  Justificación: CA-16. Aclaración: hoy, sin ACCESO_ESTRICTO, este reporte es
+    público. En GraphQL pide admin, así que el test inicia sesión
+  ────────────────────────────────────────
+  Archivo · test: reportes.test.ts · 'la facturación crece al crear un pedido'
+  Hoy: Facturación antes y después
+  Pasa a: Lo mismo, con resumenVentas.facturacion
+  Justificación: Se conserva el caso funcional del TP4
+  ────────────────────────────────────────
+  Archivo · test: reportes.test.ts · 'cantidad-vendida agrupa por tipo'
+  Hoy: Objeto
+  Pasa a: unidadesPorTipo con EXPRESO, FILTRADO y PASTELERIA
+  Justificación: CA-16/CA-17
+  ────────────────────────────────────────
+  Archivo · test: reportes.test.ts · 'mas-vendido devuelve…'
+  Hoy: producto.nombre
+  Pasa a: masVendido { nombre unidades } (o null)
+  Justificación: CA-16/CA-17
+  ────────────────────────────────────────
+  Archivo · test: reportes.test.ts · 'ventas-por-variedad filtra por origen'
+  Hoy: Arreglo
+  Pasa a: reportePorOrigen → tres filas, y la de Brasil existe
+  Justificación: CA-9. Desaparece el filtro por variedad: el panel ahora
+    filtra por fechas
+
+  Los bloques de 040 (CA-10/11/15/18) y 'Sitio web' de reportes.test.ts quedan
+  igual.
+
+  3. Casos que se eliminan sin reemplazo (segunda tabla de T065, opción B)
+
+  Todos salen de 'el admin no recibe hashes…':
+
+  ┌────────────────────────┬────────────────────────────────────────────────┐
+  │          Caso          │                 Justificación                  │
+  ├────────────────────────┼────────────────────────────────────────────────┤
+  │                        │ Era asignación masiva. Los argumentos de       │
+  │ {} → 400               │ cambiarRol son fijos, así que ya no existe un  │
+  │                        │ objeto de cambios vacío                        │
+  ├────────────────────────┼────────────────────────────────────────────────┤
+  │ { id: 1 } → 400        │ Mismo motivo                                   │
+  ├────────────────────────┼────────────────────────────────────────────────┤
+  │ { password: 'corta' }  │ Validaba un campo que ya no se puede editar    │
+  │ → 400                  │                                                │
+  ├────────────────────────┼────────────────────────────────────────────────┤
+  │ { username: 'a b' } →  │ Mismo motivo                                   │
+  │ 400                    │                                                │
+  ├────────────────────────┼────────────────────────────────────────────────┤
+  │ { username:            │ Nombre repetido. Ya no se puede renombrar a    │
+  │ 'sec_p_admin' } → 409  │ otro usuario                                   │
+  ├────────────────────────┼────────────────────────────────────────────────┤
+  │ Contraseña propia por  │ La contraseña propia se sigue cambiando con    │
+  │ PUT → 403              │ /api/admin/cambiar-contrasena. Ese endpoint no │
+  │                        │  se toca y su test queda                       │
+  ├────────────────────────┼────────────────────────────────────────────────┤
+  │ { rol: 'barista',      │ La parte del rol y del cierre de sesión se     │
+  │ password: NUEVA } →    │ migra (tabla 2). Se borra solo el cambio de    │
+  │ 200, y después login   │ contraseña ajena y el login con NUEVA          │
+  │ con NUEVA              │                                                │
+  └────────────────────────┴────────────────────────────────────────────────┘
+
+  4. Tres puntos a decidir antes de empezar
+
+  1. Falta un caso en el inventario de T065. tests/subidas-regresion.test.ts:92
+     ('separa el token anónimo… y valida IDs del panel') hace PUT 
+     /api/admin/usuarios/${id} con abc, 0, -1, 1.5 y 2147483648, y espera 400.
+     Cuando T068 borre la ruta, ese caso va a responder 404 y el test se rompe.
+     Propongo migrarlo a cambiarRol(usuarioId: id, rol: CLIENTE) →
+     BAD_USER_INPUT (CA-7) y sumarlo a la primera tabla. Las líneas de
+     /api/admin/productos del mismo bucle quedan como están.
+  2. leerCambiosUsuario (src/validacion-usuario.ts) solo lo usa el PUT, y no
+     tiene tests propios. En T068 se borra y no hay tests heredados que agregar
+     a la segunda tabla.
+  3. check:security: AUTH-14 y AUTH-15 miran admin.routes.ts, que va a seguir
+     teniendo requiereRol y ROLES_ADMIN (lo usan las imágenes). No deberían
+     marcar ✘, pero igual lo verifico en T068.
+
+  Otro dato: desde la fase 8, la sección Herramientas de admin.js sigue llamando
+  a /admin/probar-conexion, que ya no existe, así que hoy está rota. T061 lo
+  corrige.
+
+  Orden y forma de correrlos
+
+  T056 → commit rojo → T058–T061 → T062 (recorrido a mano) → T063 verde → T064
+  si hace falta → T065 (inventario en
+  evidencia/administracion/migracion-rest.md) → T066 → T067 rojo (solo los 404)
+  → T068 → T069 verde. Los commits siguen la convención de tasks.md (test: 040 …
+  (rojo) / feat: 040 … (verde)).
+
+  Según tu memoria sobre los tests heredados, los que usan PostgreSQL los corro
+  dentro del contenedor (docker compose exec app …), no desde Windows.
+  permisos-regresion, subidas-regresion y csrf-regresion no están en test:legacy
+  ni en test:seguridad, solo en test:todo, así que también los corro
+  explícitamente ahí adentro.
+
+  ¿Sumo el caso de subidas-regresion a la primera tabla, como propongo en el
+  punto 1, y arranco con T056?
+
+✻ Churned for 1m 28s · done 8:05 PM
+
+※ recap: Estamos migrando el panel de administración a GraphQL y borrando las rutas REST (fase 9 de la spec 040), y por ahora solo hay plan, sin código. Falta que confirmes si sumo el caso olvidado de subidas-regresion al inventario; con eso arranco por el test de T056. (turn off recaps in /config)
+
+❯ Sí, sumá el caso de subidas-regresion a la primera tabla y arrancá con T056.  
+  Mostrame el rojo antes de commitear.                                          
+
+  Searched for 5 patterns, read 4 files (ctrl+o to expand)
+
+● Escribo el test de T056 y sumo el caso de subidas-regresion a T065/T066 en
+  tasks.md.
+
+● Write(tests\unit\front\admin-panel.test.ts)
+  ⎿  Wrote 143 lines to tests\unit\front\admin-panel.test.ts
+       1 /**
+       2  * 040 · US7: el panel de administración usa las operaciones Gra
+         phQL (CA-26..CA-30).
+       3  *
+       4  * `src/public/js/admin.js` es JavaScript plano que corre en el
+         navegador, así que no lo
+       5  * revisa `tsc`: este test lee el archivo como texto, saca cada
+         operación `OP_*` y la valida
+       6  * contra `src/graphql/schema.graphql`. Si el esquema cambia y e
+         l panel no, falla acá y no en
+     … +137 lines (ctrl+o to expand)
+
+● Update(specs\040-administracion\tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      234 
+      235  ### Quitar las rutas REST de administración (la consigna solo
+           deja imágenes y `/api/salud`)
+      236 
+      237 -- [ ] T065 [US7] Armar en `evidencia/administracion/migracion-
+          -rest.md` el inventario de cada caso heredado que usa `GET /api
+          -/admin/usuarios`, `PUT /api/admin/usuarios/:id` o `/api/report
+          -es/*` y su reemplazo en GraphQL: `tests/seguridad.test.ts` ('e
+          -l reporte por origen NO filtra otras tablas con UNION', 'un us
+          -uario sin rol admin NO puede entrar al panel', 'un usuario NO 
+          -puede cambiar su propio rol a admin'), `tests/permisos-regresi
+          -on.test.ts` ('sólo un admin usa el panel', 'el admin no recibe
+          - hashes, valida los cambios y no cambia su propio rol', y el b
+          -loque de `/api/reportes/facturacion`) y todos los de `tests/re
+          -portes.test.ts`. En una segunda tabla, "Casos eliminados (capa
+          -cidad quitada, research R8 opción B)", listar uno por uno los 
+          -casos de 'el admin no recibe hashes…' que prueban editar la co
+          -ntraseña o el nombre de usuario de otro usuario o mandar un ob
+          -jeto de cambios arbitrario, con su justificación: `{}` → 400 y
+          - `{ id: 1 }` → 400 (asignación masiva: en GraphQL los argument
+          -os de `cambiarRol` son fijos); `{ password: 'corta' }` → 400 y
+          - `{ username: 'a b' }` → 400 (validación de campos que ya no s
+          -e pueden editar); `{ username: 'sec_p_admin' }` → 409 (nombre 
+          -repetido); contraseña propia por `PUT` → 403 (la propia se sig
+          -ue cambiando con `/api/admin/cambiar-contrasena`, que no se to
+          -ca); `{ rol: 'barista', password: NUEVA }` → 200 y el login po
+          -sterior con `NUEVA` (la parte de rol y cierre de sesión se mig
+          -ra; la de contraseña se elimina). Ninguno de estos se migra   
+      237 +- [ ] T065 [US7] Armar en `evidencia/administracion/migracion-
+          +rest.md` el inventario de cada caso heredado que usa `GET /api
+          +/admin/usuarios`, `PUT /api/admin/usuarios/:id` o `/api/report
+          +es/*` y su reemplazo en GraphQL: `tests/seguridad.test.ts` ('e
+          +l reporte por origen NO filtra otras tablas con UNION', 'un us
+          +uario sin rol admin NO puede entrar al panel', 'un usuario NO 
+          +puede cambiar su propio rol a admin'), `tests/permisos-regresi
+          +on.test.ts` ('sólo un admin usa el panel', 'el admin no recibe
+          + hashes, valida los cambios y no cambia su propio rol', y el b
+          +loque de `/api/reportes/facturacion`), `tests/subidas-regresio
+          +n.test.ts` ('separa el token anónimo del autenticado y valida 
+          +IDs del panel': solo el `PUT /api/admin/usuarios/:id` con IDs 
+          +inválidos; las líneas de `/api/admin/productos` no se tocan) y
+          + todos los de `tests/reportes.test.ts`. En una segunda tabla, 
+          +"Casos eliminados (capacidad quitada, research R8 opción B)", 
+          +listar uno por uno los casos de 'el admin no recibe hashes…' q
+          +ue prueban editar la contraseña o el nombre de usuario de otro
+          + usuario o mandar un objeto de cambios arbitrario, con su just
+          +ificación: `{}` → 400 y `{ id: 1 }` → 400 (asignación masiva: 
+          +en GraphQL los argumentos de `cambiarRol` son fijos); `{ passw
+          +ord: 'corta' }` → 400 y `{ username: 'a b' }` → 400 (validació
+          +n de campos que ya no se pueden editar); `{ username: 'sec_p_a
+          +dmin' }` → 409 (nombre repetido); contraseña propia por `PUT` 
+          +→ 403 (la propia se sigue cambiando con `/api/admin/cambiar-co
+          +ntrasena`, que no se toca); `{ rol: 'barista', password: NUEVA
+          + }` → 200 y el login posterior con `NUEVA` (la parte de rol y 
+          +cierre de sesión se migra; la de contraseña se elimina). Ningu
+          +no de estos se migra                                          
+      238  - [ ] T066 [US7] Pasar a GraphQL los casos de la primera tabla
+            de T065, uno por uno y sin perder ninguno (los de la segunda
+           tabla se borran del archivo, sin reemplazo): el UNION se manda
+            como `desde` de `reportePorOrigen` → `BAD_USER_INPUT` y ningú
+           n hash en la respuesta; cliente → `usuarios` `FORBIDDEN`; clie
+           nte que se pone `ADMIN` con `cambiarRol` → `FORBIDDEN` y su ro
+           l sigue `cliente`; anónimo/mozo/admin sobre `usuarios`, `cambi
+           arRol` y `resumenVentas` → `UNAUTHENTICATED`/`FORBIDDEN`/datos
+           ; lista sin `password` ni `$2a$`; rol inválido, propio rol, y
+           sesión del modificado que ya no sirve; facturación, cantidad p
+           or tipo y más vendido → `resumenVentas`; ventas por variedad →
+            `reportePorOrigen`. Agregar: con sesión admin, `GET /api/admi
+           n/usuarios`, `PUT /api/admin/usuarios/:id` y `GET /api/reporte
+           s/facturacion` responden 404. Archivos: `tests/seguridad.test.
+           ts`, `tests/permisos-regresion.test.ts`, `tests/reportes.test.
+           ts`
+      239  - [ ] T067 [US7] Confirmar que solo fallan los casos de 404 (l
+           os migrados ya pasan contra GraphQL). Commit `test: 040 quitar
+            REST de administración (rojo)`
+      240  - [ ] T068 [US7] Borrar `GET /usuarios` y `PUT /usuarios/:id`
+           de `src/routes/admin.routes.ts` (y los imports que queden sin
+           uso; si `leerCambiosUsuario` de `src/validacion-usuario.ts` qu
+           eda sin uso fuera de los tests, se borra y sus tests heredados
+            se suman a la segunda tabla de T065). Ya no está bloqueada: e
+           l equipo eligió quitar la edición de contraseña y nombre de us
+           uario ajenos (research R8, opción B); borrar `src/routes/repor
+           tes.routes.ts` y su `app.use('/api/reportes', …)` en `src/app.
+           ts`; borrar `ventasPorVariedad` y `VentaPorVariedad` de `src/s
+           ervices/reportes.service.ts`; si `npm run check:security` revi
+           sa alguna de estas rutas, ajustarlo para que revise la operaci
+           ón GraphQL equivalente
+
+● Update(specs\040-administracion\tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      235  ### Quitar las rutas REST de administración (la consigna solo
+           deja imágenes y `/api/salud`)
+      236 
+      237  - [ ] T065 [US7] Armar en `evidencia/administracion/migracion-
+           rest.md` el inventario de cada caso heredado que usa `GET /api
+           /admin/usuarios`, `PUT /api/admin/usuarios/:id` o `/api/report
+           es/*` y su reemplazo en GraphQL: `tests/seguridad.test.ts` ('e
+           l reporte por origen NO filtra otras tablas con UNION', 'un us
+           uario sin rol admin NO puede entrar al panel', 'un usuario NO
+           puede cambiar su propio rol a admin'), `tests/permisos-regresi
+           on.test.ts` ('sólo un admin usa el panel', 'el admin no recibe
+            hashes, valida los cambios y no cambia su propio rol', y el b
+           loque de `/api/reportes/facturacion`), `tests/subidas-regresio
+           n.test.ts` ('separa el token anónimo del autenticado y valida
+           IDs del panel': solo el `PUT /api/admin/usuarios/:id` con IDs
+           inválidos; las líneas de `/api/admin/productos` no se tocan) y
+            todos los de `tests/reportes.test.ts`. En una segunda tabla,
+           "Casos eliminados (capacidad quitada, research R8 opción B)",
+           listar uno por uno los casos de 'el admin no recibe hashes…' q
+           ue prueban editar la contraseña o el nombre de usuario de otro
+            usuario o mandar un objeto de cambios arbitrario, con su just
+           ificación: `{}` → 400 y `{ id: 1 }` → 400 (asignación masiva:
+           en GraphQL los argumentos de `cambiarRol` son fijos); `{ passw
+           ord: 'corta' }` → 400 y `{ username: 'a b' }` → 400 (validació
+           n de campos que ya no se pueden editar); `{ username: 'sec_p_a
+           dmin' }` → 409 (nombre repetido); contraseña propia por `PUT`
+           → 403 (la propia se sigue cambiando con `/api/admin/cambiar-co
+           ntrasena`, que no se toca); `{ rol: 'barista', password: NUEVA
+            }` → 200 y el login posterior con `NUEVA` (la parte de rol y
+           cierre de sesión se migra; la de contraseña se elimina). Ningu
+           no de estos se migra
+      238 -- [ ] T066 [US7] Pasar a GraphQL los casos de la primera tabla
+          - de T065, uno por uno y sin perder ninguno (los de la segunda 
+          -tabla se borran del archivo, sin reemplazo): el UNION se manda
+          - como `desde` de `reportePorOrigen` → `BAD_USER_INPUT` y ningú
+          -n hash en la respuesta; cliente → `usuarios` `FORBIDDEN`; clie
+          -nte que se pone `ADMIN` con `cambiarRol` → `FORBIDDEN` y su ro
+          -l sigue `cliente`; anónimo/mozo/admin sobre `usuarios`, `cambi
+          -arRol` y `resumenVentas` → `UNAUTHENTICATED`/`FORBIDDEN`/datos
+          -; lista sin `password` ni `$2a$`; rol inválido, propio rol, y 
+          -sesión del modificado que ya no sirve; facturación, cantidad p
+          -or tipo y más vendido → `resumenVentas`; ventas por variedad →
+          - `reportePorOrigen`. Agregar: con sesión admin, `GET /api/admi
+          -n/usuarios`, `PUT /api/admin/usuarios/:id` y `GET /api/reporte
+          -s/facturacion` responden 404. Archivos: `tests/seguridad.test.
+          -ts`, `tests/permisos-regresion.test.ts`, `tests/reportes.test.
+          -ts`                                                           
+      238 +- [ ] T066 [US7] Pasar a GraphQL los casos de la primera tabla
+          + de T065, uno por uno y sin perder ninguno (los de la segunda 
+          +tabla se borran del archivo, sin reemplazo): el UNION se manda
+          + como `desde` de `reportePorOrigen` → `BAD_USER_INPUT` y ningú
+          +n hash en la respuesta; cliente → `usuarios` `FORBIDDEN`; clie
+          +nte que se pone `ADMIN` con `cambiarRol` → `FORBIDDEN` y su ro
+          +l sigue `cliente`; anónimo/mozo/admin sobre `usuarios`, `cambi
+          +arRol` y `resumenVentas` → `UNAUTHENTICATED`/`FORBIDDEN`/datos
+          +; lista sin `password` ni `$2a$`; rol inválido, propio rol, y 
+          +sesión del modificado que ya no sirve; IDs `abc`, `0`, `-1`, `
+          +1.5` y `2147483648` en `cambiarRol` → `BAD_USER_INPUT` (**CA-7
+          +**, antes `PUT` → 400 en `tests/subidas-regresion.test.ts`); f
+          +acturación, cantidad por tipo y más vendido → `resumenVentas`;
+          + ventas por variedad → `reportePorOrigen`. Agregar: con sesión
+          + admin, `GET /api/admin/usuarios`, `PUT /api/admin/usuarios/:i
+          +d` y `GET /api/reportes/facturacion` responden 404. Archivos: 
+          +`tests/seguridad.test.ts`, `tests/permisos-regresion.test.ts`,
+          + `tests/reportes.test.ts`                                     
+      239  - [ ] T067 [US7] Confirmar que solo fallan los casos de 404 (l
+           os migrados ya pasan contra GraphQL). Commit `test: 040 quitar
+            REST de administración (rojo)`
+      240  - [ ] T068 [US7] Borrar `GET /usuarios` y `PUT /usuarios/:id`
+           de `src/routes/admin.routes.ts` (y los imports que queden sin
+           uso; si `leerCambiosUsuario` de `src/validacion-usuario.ts` qu
+           eda sin uso fuera de los tests, se borra y sus tests heredados
+            se suman a la segunda tabla de T065). Ya no está bloqueada: e
+           l equipo eligió quitar la edición de contraseña y nombre de us
+           uario ajenos (research R8, opción B); borrar `src/routes/repor
+           tes.routes.ts` y su `app.use('/api/reportes', …)` en `src/app.
+           ts`; borrar `ventasPorVariedad` y `VentaPorVariedad` de `src/s
+           ervices/reportes.service.ts`; si `npm run check:security` revi
+           sa alguna de estas rutas, ajustarlo para que revise la operaci
+           ón GraphQL equivalente
+      241  - [ ] T069 [US7] T066 en verde y `npm run test:legacy` / `npm
+           run test:seguridad` en verde. Commit `feat: 040 quitar REST de
+            administración (verde)`. En el PR, justificar cada test hered
+           ado migrado con la primera tabla de T065 y cada caso eliminado
+           , uno por uno, con la segunda (constitución: un test funcional
+            del TP4 que se elimine se justifica en el PR)
+
+● Update(specs\040-administracion\tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      235  ### Quitar las rutas REST de administración (la consigna solo
+           deja imágenes y `/api/salud`)
+      236 
+      237  - [ ] T065 [US7] Armar en `evidencia/administracion/migracion-
+           rest.md` el inventario de cada caso heredado que usa `GET /api
+           /admin/usuarios`, `PUT /api/admin/usuarios/:id` o `/api/report
+           es/*` y su reemplazo en GraphQL: `tests/seguridad.test.ts` ('e
+           l reporte por origen NO filtra otras tablas con UNION', 'un us
+           uario sin rol admin NO puede entrar al panel', 'un usuario NO
+           puede cambiar su propio rol a admin'), `tests/permisos-regresi
+           on.test.ts` ('sólo un admin usa el panel', 'el admin no recibe
+            hashes, valida los cambios y no cambia su propio rol', y el b
+           loque de `/api/reportes/facturacion`), `tests/subidas-regresio
+           n.test.ts` ('separa el token anónimo del autenticado y valida
+           IDs del panel': solo el `PUT /api/admin/usuarios/:id` con IDs
+           inválidos; las líneas de `/api/admin/productos` no se tocan) y
+            todos los de `tests/reportes.test.ts`. En una segunda tabla,
+           "Casos eliminados (capacidad quitada, research R8 opción B)",
+           listar uno por uno los casos de 'el admin no recibe hashes…' q
+           ue prueban editar la contraseña o el nombre de usuario de otro
+            usuario o mandar un objeto de cambios arbitrario, con su just
+           ificación: `{}` → 400 y `{ id: 1 }` → 400 (asignación masiva:
+           en GraphQL los argumentos de `cambiarRol` son fijos); `{ passw
+           ord: 'corta' }` → 400 y `{ username: 'a b' }` → 400 (validació
+           n de campos que ya no se pueden editar); `{ username: 'sec_p_a
+           dmin' }` → 409 (nombre repetido); contraseña propia por `PUT`
+           → 403 (la propia se sigue cambiando con `/api/admin/cambiar-co
+           ntrasena`, que no se toca); `{ rol: 'barista', password: NUEVA
+            }` → 200 y el login posterior con `NUEVA` (la parte de rol y
+           cierre de sesión se migra; la de contraseña se elimina). Ningu
+           no de estos se migra
+      238 -- [ ] T066 [US7] Pasar a GraphQL los casos de la primera tabla
+          - de T065, uno por uno y sin perder ninguno (los de la segunda 
+          -tabla se borran del archivo, sin reemplazo): el UNION se manda
+          - como `desde` de `reportePorOrigen` → `BAD_USER_INPUT` y ningú
+          -n hash en la respuesta; cliente → `usuarios` `FORBIDDEN`; clie
+          -nte que se pone `ADMIN` con `cambiarRol` → `FORBIDDEN` y su ro
+          -l sigue `cliente`; anónimo/mozo/admin sobre `usuarios`, `cambi
+          -arRol` y `resumenVentas` → `UNAUTHENTICATED`/`FORBIDDEN`/datos
+          -; lista sin `password` ni `$2a$`; rol inválido, propio rol, y 
+          -sesión del modificado que ya no sirve; IDs `abc`, `0`, `-1`, `
+          -1.5` y `2147483648` en `cambiarRol` → `BAD_USER_INPUT` (**CA-7
+          -**, antes `PUT` → 400 en `tests/subidas-regresion.test.ts`); f
+          -acturación, cantidad por tipo y más vendido → `resumenVentas`;
+          - ventas por variedad → `reportePorOrigen`. Agregar: con sesión
+          - admin, `GET /api/admin/usuarios`, `PUT /api/admin/usuarios/:i
+          -d` y `GET /api/reportes/facturacion` responden 404. Archivos: 
+          -`tests/seguridad.test.ts`, `tests/permisos-regresion.test.ts`,
+          - `tests/reportes.test.ts`                                     
+      238 +- [ ] T066 [US7] Pasar a GraphQL los casos de la primera tabla
+          + de T065, uno por uno y sin perder ninguno (los de la segunda 
+          +tabla se borran del archivo, sin reemplazo): el UNION se manda
+          + como `desde` de `reportePorOrigen` → `BAD_USER_INPUT` y ningú
+          +n hash en la respuesta; cliente → `usuarios` `FORBIDDEN`; clie
+          +nte que se pone `ADMIN` con `cambiarRol` → `FORBIDDEN` y su ro
+          +l sigue `cliente`; anónimo/mozo/admin sobre `usuarios`, `cambi
+          +arRol` y `resumenVentas` → `UNAUTHENTICATED`/`FORBIDDEN`/datos
+          +; lista sin `password` ni `$2a$`; rol inválido, propio rol, y 
+          +sesión del modificado que ya no sirve; IDs `abc`, `0`, `-1`, `
+          +1.5` y `2147483648` en `cambiarRol` → `BAD_USER_INPUT` (**CA-7
+          +**, antes `PUT` → 400 en `tests/subidas-regresion.test.ts`); f
+          +acturación, cantidad por tipo y más vendido → `resumenVentas`;
+          + ventas por variedad → `reportePorOrigen`. Agregar: con sesión
+          + admin, `GET /api/admin/usuarios`, `PUT /api/admin/usuarios/:i
+          +d` y `GET /api/reportes/facturacion` responden 404. Archivos: 
+          +`tests/seguridad.test.ts`, `tests/permisos-regresion.test.ts`,
+          + `tests/subidas-regresion.test.ts`, `tests/reportes.test.ts`  
+      239  - [ ] T067 [US7] Confirmar que solo fallan los casos de 404 (l
+           os migrados ya pasan contra GraphQL). Commit `test: 040 quitar
+            REST de administración (rojo)`
+      240  - [ ] T068 [US7] Borrar `GET /usuarios` y `PUT /usuarios/:id`
+           de `src/routes/admin.routes.ts` (y los imports que queden sin
+           uso; si `leerCambiosUsuario` de `src/validacion-usuario.ts` qu
+           eda sin uso fuera de los tests, se borra y sus tests heredados
+            se suman a la segunda tabla de T065). Ya no está bloqueada: e
+           l equipo eligió quitar la edición de contraseña y nombre de us
+           uario ajenos (research R8, opción B); borrar `src/routes/repor
+           tes.routes.ts` y su `app.use('/api/reportes', …)` en `src/app.
+           ts`; borrar `ventasPorVariedad` y `VentaPorVariedad` de `src/s
+           ervices/reportes.service.ts`; si `npm run check:security` revi
+           sa alguna de estas rutas, ajustarlo para que revise la operaci
+           ón GraphQL equivalente
+      241  - [ ] T069 [US7] T066 en verde y `npm run test:legacy` / `npm
+           run test:seguridad` en verde. Commit `feat: 040 quitar REST de
+            administración (verde)`. En el PR, justificar cada test hered
+           ado migrado con la primera tabla de T065 y cada caso eliminado
+           , uno por uno, con la segunda (constitución: un test funcional
+            del TP4 que se elimine se justifica en el PR)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Para confirmar que el rojo no viene de un extractor roto, lo pruebo con
+  OP_LOGIN, que ya existe y usa concatenación:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● T056 está escrito y en rojo. Todavía no commiteé nada.
+
+  Resultado del rojo
+
+  npx vitest run tests/unit/front/admin-panel.test.ts: 17 tests fallan y 2 
+  pasan, de 19. Todos los fallos son por conducta, no por un import o un tipo
+  que falte. npm run typecheck pasa en verde.
+
+  Grupo: Las cinco OP_* existen, tienen nombre y la raíz correcta (CA-26..29)
+  Resultado: 5 ×
+  Por qué falla: OP_… no está declarada como texto literal: todavía no están
+    en admin.js
+  ────────────────────────────────────────
+  Grupo: Las cinco validan contra schema.graphql
+  Resultado: 5 ×
+  Por qué falla: Mismo motivo
+  ────────────────────────────────────────
+  Grupo: OP_RESUMEN pide los cinco indicadores (CA-26), OP_USUARIOS pide
+    nombre (CA-27), OP_REPORTE_ORIGEN pide productos { nombre unidades total }
+    (CA-28)
+  Resultado: 3 ×
+  Por qué falla: Mismo motivo
+  ────────────────────────────────────────
+  Grupo: No llama a /reportes/, /admin/usuarios ni /admin/probar-conexion
+  Resultado: 3 ×
+  Por qué falla: admin.js todavía tiene esas llamadas (líneas 180–374, 394/416
+    y 445)
+  ────────────────────────────────────────
+  Grupo: No lee .comando ni .salida (CA-29)
+  Resultado: 1 ×
+  Por qué falla: resp.data.comando y resp.data.salida, en la línea 451
+  ────────────────────────────────────────
+  Grupo: Sin innerHTML ni insertAdjacentHTML (CA-30)
+  Resultado: 2 ✓
+  Por qué falla: admin.js ya no los usa. Quedan como control para que no
+    vuelvan
+
+  Para descartar que el rojo viniera de un extractor roto, lo probé con las
+  operaciones que ya existen. OP_LOGIN (armada con '…' + '…'), OP_LOGOUT y OP_YO
+  se extraen bien y validan contra el esquema sin errores.
+
+  Sobre cómo funciona el test:
+  - Lee admin.js como texto. Cada operación tiene que ser una var OP_X = formada
+    solo por literales entre comillas simples unidos con +. Si alguna se arma
+    con una variable, el test falla, y eso refuerza la regla 6 de AGENTS.md
+    (valores del usuario solo en variables).
+  - Además de lo que pide T056, controla que OP_RESUMEN traiga ticketPromedio y
+    los demás indicadores. CA-26 pide ver el ticket en reportes, y si no lo
+    controlo el panel podría perderlo sin que ningún test lo note.
+
+  Cambios en tasks.md (editados a mano)
+
+  - T065: el caso de tests/subidas-regresion.test.ts ('separa el token anónimo
+    del autenticado y valida IDs del panel') pasa a la primera tabla. Solo
+    cambia el PUT /api/admin/usuarios/:id; las líneas de productos quedan igual.
+  - T066: se agregan los IDs abc, 0, -1, 1.5 y 2147483648 en cambiarRol, que
+    deben dar BAD_USER_INPUT (CA-7), y subidas-regresion.test.ts en la lista de
+    archivos.
+
+  Commits que propongo
+
+  1. docs(spec): 040 sumar subidas-regresion al inventario de T065, solo con
+     specs/040-administracion/tasks.md.
+  2. test: 040 panel de administración (rojo), solo con
+     tests/unit/front/admin-panel.test.ts.
+
+  Los dos con el trailer Co-Authored-By. ¿Los hago así y sigo con T058?
+
+✻ Baked for 1m 20s · done 8:31 PM
+
+❯ Sí, hacé los dos commits, pero el primero con el mensaje "docs: 040 suma      
+  subidas-regresion al inventario de T065". Después seguí con T058.             
+
+  Committed d6a8cff (ctrl+o to expand)
+
+● Now T058: the reports section of admin.html.
+
+  Searched for 3 patterns, read 2 files (ctrl+o to expand)
+
+● En T058 dice <select id="reporte-variedad">, pero en el HTML es un <input 
+  type="text">. Reemplazo ese campo, que es el que corresponde:
+
+● Update(src\public\admin.html)
+  ⎿  Added 6 lines, removed 2 lines
+      148            <h3>Ventas por origen</h3>
+      149            <div class="inline-form">
+      150              <label class="field">
+      151 -              <span>Origen</span>                             
+      152 -              <input type="text" id="reporte-variedad" placeho
+          -lder="Brasil">                                                
+      151 +              <span>Desde</span>                              
+      152 +              <input type="date" id="reporte-desde">          
+      153              </label>
+      154 +            <label class="field">                             
+      155 +              <span>Hasta</span>                              
+      156 +              <input type="date" id="reporte-hasta">          
+      157 +            </label>                                          
+      158              <button class="btn btn-primary" id="btn-reporte-va
+           riedad">Consultar</button>
+      159            </div>
+      160            <div class="table-wrap"><table id="tabla-ventas"></t
+           able></div>
+
+● Hice los dos commits y T058.
+
+  Commits (los dos con el trailer Co-Authored-By):
+  - d6a8cff: docs: 040 suma subidas-regresion al inventario de T065, solo con
+    tasks.md.
+  - f1b585d: test: 040 panel de administración (rojo), solo con
+    tests/unit/front/admin-panel.test.ts.
+
+  T058 (src/public/admin.html, sección Reportes):
+  - El campo de texto #reporte-variedad se reemplazó por dos campos de fecha:
+    #reporte-desde y #reporte-hasta. T058 hablaba de un <select>, pero en el
+    HTML era un <input type="text">; reemplacé ese.
+  - La tabla #tabla-ventas, donde va el detalle por producto, y
+    #reporte-feedback quedaron igual.
+  - El botón mantiene el id #btn-reporte-variedad. Así admin.js no cambia en
+    este paso. Si querés que lo renombre a #btn-reporte-origen, lo hago en T061.
+  - No toqué las secciones de productos ni de imágenes.
+
+  Hasta T061, la consulta de ventas del panel no funciona: consultarVentas
+  todavía lee #reporte-variedad, que ya no existe. Por eso no commiteo T058 por
+  separado: va en el commit verde de T063, como indica tasks.md. No corrí tests
+  después de este cambio.
+
+  Sigo con T059 (las cinco operaciones en admin.js y la migración de
+  cargarResumen y cargarReportes) cuando me digas.
+
+✻ Churned for 28s · done 8:33 PM
+
+❯ Sí, renombrá el botón en T061. Seguí con T059, T060 y T061, y cuando termines 
+  corré el test del panel y el typecheck y mostrame el resultado antes de       
+  cualquier commit.                                                             
+
+  Searched for 4 patterns, read 1 file (ctrl+o to expand)
+
+● Ya tengo todo lo necesario. Agrego las operaciones y migro las cinco
+  funciones:
+
+● Update(src\public\js\admin.js)  ⎿  Added 17 lines
+      14      ' login(usuario: $usuario, contrasena: $contrasena) { id us
+          uario rol } }';
+      15    var OP_LOGOUT = 'mutation Logout { logout }';
+      16    var OP_YO = 'query Yo { yo { id usuario rol } }';
+      17 +                                                               
+      18 +  // Operaciones de administración (040). Todas exigen rol admi
+         +n en el servidor.                                              
+      19 +  var OP_RESUMEN =                                             
+      20 +    'query ResumenVentas { resumenVentas { facturacion pedidos 
+         +ticketPromedio' +                                              
+      21 +    ' masVendido { nombre unidades } unidadesPorTipo { tipo uni
+         +dades } } }';                                                  
+      22 +  var OP_USUARIOS = 'query Usuarios { usuarios { id usuario nom
+         +bre rol } }';                                                  
+      23 +  var OP_CAMBIAR_ROL =                                         
+      24 +    'mutation CambiarRol($usuarioId: ID!, $rol: Rol!) {' +     
+      25 +    ' cambiarRol(usuarioId: $usuarioId, rol: $rol) { id rol } }
+         +';                                                             
+      26 +  var OP_REPORTE_ORIGEN =                                      
+      27 +    'query ReportePorOrigen($desde: String, $hasta: String) {' 
+         ++                                                              
+      28 +    ' reportePorOrigen(desde: $desde, hasta: $hasta) {' +      
+      29 +    ' origen unidades facturado productos { nombre unidades tot
+         +al } } }';                                                     
+      30 +  var OP_PROBAR_CONEXION = 'mutation ProbarConexion($host: Stri
+         +ng!) { probarConexion(host: $host) }';                         
+      31 +                                                               
+      32 +  // El enum TipoProducto se muestra con el nombre de siempre d
+         +el panel.                                                      
+      33 +  var TIPO_A_TEXTO = { EXPRESO: 'espresso', FILTRADO: 'filtrado
+         +', PASTELERIA: 'pasteleria' };                                 
+      34    var productosCache = {};
+      35 
+      36    function $(sel) { return document.querySelector(sel); }
+
+● Update(src\public\js\admin.js)
+  ⎿  Added 20 lines, removed 22 lines
+      193    }
+      194 
+      195    /* ---------------------------------------------------------
+           ------- resumen */
+      196 -  function cargarResumen() {                                  
+      197 -    api('/reportes/facturacion').then(function (f) {          
+      198 -      api('/reportes/mas-vendido').then(function (m) {        
+      199 -        api('/reportes/cantidad-vendida').then(function (c) { 
+      200 -          var mas = m.data.producto;                          
+      201 -          var kpis = [                                        
+      202 -            { label: 'Facturación total', value: money(f.data.
+          -facturado) },                                                 
+      203 -            { label: 'Pedidos registrados', value: f.data.pedi
+          -dos },                                                        
+      204 -            {                                                 
+      205 -              label: 'Producto más vendido',                  
+      206 -              value: mas ? mas.nombre : '—',                  
+      207 -            },                                                
+      208 -            {                                                 
+      209 -              label: 'Unidades por tipo',                     
+      210 -              value: Object.keys(c.data.cantidadVendida || {})
+      211 -                .map(function (k) { return k + ': ' + c.data.c
+          -antidadVendida[k]; })                                         
+      212 -                .join(' · ') || '—',                          
+      213 -            },                                                
+      214 -          ];                                                  
+      196 +  function kpisConError(contenedor, error) {                  
+      197 +    renderKpis(contenedor, [{ label: 'No se pudo cargar', valu
+          +e: error.message }]);                                         
+      198 +  }                                                           
+      199 
+      216 -          renderKpis($('#kpis'), kpis);                       
+      217 -        });                                                   
+      218 -      });                                                     
+      200 +  function cargarResumen() {                                  
+      201 +    window.consultar(OP_RESUMEN).then(function (datos) {      
+      202 +      var r = datos.resumenVentas;                            
+      203 +      var kpis = [                                            
+      204 +        { label: 'Facturación total', value: money(r.facturaci
+          +on) },                                                        
+      205 +        { label: 'Pedidos registrados', value: r.pedidos },   
+      206 +        { label: 'Producto más vendido', value: r.masVendido ?
+          + r.masVendido.nombre : '—' },                                 
+      207 +        {                                                     
+      208 +          label: 'Unidades por tipo',                         
+      209 +          value: r.unidadesPorTipo                            
+      210 +            .map(function (u) { return (TIPO_A_TEXTO[u.tipo] |
+          +| u.tipo) + ': ' + u.unidades; })                             
+      211 +            .join(' · ') || '—',                              
+      212 +        },                                                    
+      213 +      ];                                                      
+      214 +      renderKpis($('#kpis'), kpis);                           
+      215 +    }, function (error) {                                     
+      216 +      kpisConError($('#kpis'), error);                        
+      217      });
+      218    }
+      219 
+
+● Update(src\public\js\admin.js)
+  ⎿  Added 30 lines, removed 24 lines
+      366 
+      367    /* ---------------------------------------------------------
+           ----- reportes */
+      368    function cargarReportes() {
+      369 -    api('/reportes/facturacion').then(function (f) {          
+      370 -      api('/reportes/ticket-promedio').then(function (t) {    
+      371 -        api('/reportes/mas-vendido').then(function (m) {      
+      372 -          var mas = m.data.producto;                          
+      373 -          var kpis = [                                        
+      374 -            { label: 'Facturación', value: money(f.data.factur
+          -ado) },                                                       
+      375 -            { label: 'Pedidos', value: f.data.pedidos },      
+      376 -            { label: 'Ticket promedio', value: money(t.data.pr
+          -omedio) },                                                    
+      377 -            { label: 'Más vendido', value: mas ? mas.nombre + 
+          -' (' + mas.unidades + ')' : '—' },                            
+      378 -          ];                                                  
+      379 -          renderKpis($('#kpis-reportes'), kpis);              
+      380 -        });                                                   
+      381 -      });                                                     
+      369 +    window.consultar(OP_RESUMEN).then(function (datos) {      
+      370 +      var r = datos.resumenVentas;                            
+      371 +      var mas = r.masVendido;                                 
+      372 +      var kpis = [                                            
+      373 +        { label: 'Facturación', value: money(r.facturacion) },
+      374 +        { label: 'Pedidos', value: r.pedidos },               
+      375 +        { label: 'Ticket promedio', value: money(r.ticketProme
+          +dio) },                                                       
+      376 +        { label: 'Más vendido', value: mas ? mas.nombre + ' ('
+          + + mas.unidades + ')' : '—' },                                
+      377 +      ];                                                      
+      378 +      renderKpis($('#kpis-reportes'), kpis);                  
+      379 +    }, function (error) {                                     
+      380 +      kpisConError($('#kpis-reportes'), error);               
+      381      });
+      382    }
+      383 
+      384 +  // Una fila por origen (total) y debajo su detalle por produ
+          +cto. Las fechas                                               
+      385 +  // viajan sólo en `variables`; un campo vacío se manda como 
+          +null.                                                         
+      386    function consultarVentas() {
+      387      var caja = $('#reporte-feedback');
+      387 -    var variedad = $('#reporte-variedad').value;              
+      388 +    var variables = {                                         
+      389 +      desde: $('#reporte-desde').value || null,               
+      390 +      hasta: $('#reporte-hasta').value || null,               
+      391 +    };                                                        
+      392 
+      389 -    api('/reportes/ventas-por-variedad?variedad=' + encodeURIC
+          -omponent(variedad)).then(function (resp) {                    
+      390 -      if (!resp.ok) {                                         
+      391 -        feedback(caja, 'Error: ' + (resp.data.error || 'descon
+          -ocido'), false);                                              
+      392 -        $('#tabla-ventas').replaceChildren();                 
+      393 -        return;                                               
+      394 -      }                                                       
+      395 -      var ventas = resp.data.ventas || [];                    
+      393 +    window.consultar(OP_REPORTE_ORIGEN, variables).then(functi
+          +on (datos) {                                                  
+      394        var columnas = [
+      395          { titulo: 'Origen' }, { titulo: 'Producto' },
+      396          { titulo: 'Unidades', clase: 'num' }, { titulo: 'Total
+           ', clase: 'num' },
+      397        ];
+      400 -      llenarTabla($('#tabla-ventas'), columnas, ventas.map(fun
+          -ction (v) {                                                   
+      401 -        return [v.variedad, v.nombre, v.unidades, money(v.tota
+          -l)];                                                          
+      402 -      }));                                                    
+      398 +      var filas = [];                                         
+      399 +      datos.reportePorOrigen.forEach(function (o) {           
+      400 +        filas.push([crearEl('strong', null, o.origen), 'Total 
+          +del origen', o.unidades, money(o.facturado)]);                
+      401 +        o.productos.forEach(function (p) {                    
+      402 +          filas.push(['', p.nombre, p.unidades, money(p.total)
+          +]);                                                           
+      403 +        });                                                   
+      404 +      });                                                     
+      405 +      llenarTabla($('#tabla-ventas'), columnas, filas);       
+      406        feedback(caja, 'Consulta realizada.', true);
+      407 +    }, function (error) {                                     
+      408 +      feedback(caja, error.message, false);                   
+      409 +      $('#tabla-ventas').replaceChildren();                   
+      410      });
+      411    }
+      412 
+
+● Update(src\public\js\admin.js)
+  ⎿  Added 22 lines, removed 12 lines
+      411    }
+      412 
+      413    /* ---------------------------------------------------------
+           ----- usuarios */
+      414 +  // El rol llega como enum (ADMIN, MOZO…) y se muestra en min
+          +úscula, como antes.                                           
+      415 +  // Todo se inserta con textContent (crearEl/llenarTabla): un
+          + nombre con                                                   
+      416 +  // etiquetas HTML se ve como texto.                         
+      417    function cargarUsuarios() {
+      415 -    api('/admin/usuarios').then(function (resp) {             
+      416 -      var usuarios = resp.data.usuarios || [];                
+      417 -      var columnas = [                                        
+      418 -        { titulo: '#' }, { titulo: 'Usuario' }, { titulo: 'Nom
+          -bre' }, { titulo: 'Rol' }, { titulo: 'Acciones' },            
+      419 -      ];                                                      
+      420 -      llenarTabla($('#tabla-usuarios'), columnas, usuarios.map
+          -(function (u) {                                               
+      418 +    var columnas = [                                          
+      419 +      { titulo: '#' }, { titulo: 'Usuario' }, { titulo: 'Nombr
+          +e' }, { titulo: 'Rol' }, { titulo: 'Acciones' },              
+      420 +    ];                                                        
+      421 +    window.consultar(OP_USUARIOS).then(function (datos) {     
+      422 +      llenarTabla($('#tabla-usuarios'), columnas, datos.usuari
+          +os.map(function (u) {                                         
+      423 +        var rol = u.rol.toLowerCase();                        
+      424          return [
+      425            u.id,
+      423 -          u.username,                                         
+      426 +          u.usuario,                                          
+      427            u.nombre,
+      425 -          crearEl('span', 'badge' + (u.rol === 'admin' ? ' bad
+          -ge-admin' : ''), u.rol),                                      
+      426 -          crearSelect('sel-rol', 'data-usuario', u.id, ['clien
+          -te', 'mozo', 'barista', 'admin'], u.rol),                     
+      428 +          crearEl('span', 'badge' + (rol === 'admin' ? ' badge
+          +-admin' : ''), rol),                                          
+      429 +          crearSelect('sel-rol', 'data-usuario', u.id, ['clien
+          +te', 'mozo', 'barista', 'admin'], rol),                       
+      430          ];
+      431        }));
+      432 +    }, function (error) {                                     
+      433 +      $('#tabla-usuarios').replaceChildren(crearEl('caption', 
+          +'empty', error.message));                                     
+      434      });
+      435    }
+      436 
+      437    function cambiarRol(evento) {
+      438      var select = evento.target.closest('.sel-rol');
+      439      if (!select) return;
+      435 -    var id = select.getAttribute('data-usuario');             
+      440 +    var variables = {                                         
+      441 +      usuarioId: select.getAttribute('data-usuario'),         
+      442 +      rol: select.value.toUpperCase(),                        
+      443 +    };                                                        
+      444 
+      437 -    putJSON('/admin/usuarios/' + id, { rol: select.value }).th
+          -en(function (resp) {                                          
+      438 -      if (!resp.ok) alert('No se pudo actualizar: ' + (resp.da
+          -ta.error || 'error'));                                        
+      445 +    window.consultar(OP_CAMBIAR_ROL, variables).then(function 
+          +() {                                                          
+      446        cargarUsuarios();
+      447 +    }, function (error) {                                     
+      448 +      alert('No se pudo actualizar: ' + error.message);       
+      449 +      cargarUsuarios();                                       
+      450      });
+      451    }
+      452 
+
+● Update(src\public\js\admin.js)
+  ⎿  Added 5 lines, removed 9 lines
+      473      var salida = $('#salida-conexion');
+      474      salida.textContent = 'Probando…';
+      475 
+      476 -    postJSON('/admin/probar-conexion', { host: $('#conexion-ho
+          -st').value }).then(function (resp) {                          
+      477 -      if (!resp.ok) {                                         
+      478 -        salida.textContent = 'Error: ' + (resp.data.error || '
+          -desconocido');                                                
+      479 -        return;                                               
+      480 -      }                                                       
+      481 -      salida.textContent =                                    
+      482 -        '$ ' + resp.data.comando + '\n\n' +                   
+      483 -        (resp.data.salida || '') +                            
+      484 -        (resp.data.error ? '\n[stderr]\n' + resp.data.error : 
+          -'');                                                          
+      476 +    // Sólo sí o no: el servidor ya no devuelve la salida del 
+          +comando (CA-29).                                              
+      477 +    window.consultar(OP_PROBAR_CONEXION, { host: $('#conexion-
+          +host').value }).then(function (datos) {                       
+      478 +      salida.textContent = datos.probarConexion ? 'Hay conexió
+          +n' : 'Sin conexión';                                          
+      479 +    }, function (error) {                                     
+      480 +      salida.textContent = 'Error: ' + error.message;         
+      481      });
+      482    }
+      483 
+
+● Update(src\public\js\admin.js)
+  ⎿  Added 1 line, removed 1 line
+      522      $('#btn-limpiar-producto').addEventListener('click', limpi
+           arFormularioProducto);
+      523      $('#form-upload').addEventListener('submit', subirArchivo)
+           ;
+      524      $('#form-password').addEventListener('submit', cambiarPass
+           word);
+      525 -    $('#btn-reporte-variedad').addEventListener('click', consu
+          -ltarVentas);                                                  
+      525 +    $('#btn-reporte-origen').addEventListener('click', consult
+          +arVentas);                                                    
+      526      $('#tabla-usuarios').addEventListener('change', cambiarRol
+           );
+      527      $('#form-conexion').addEventListener('submit', probarConex
+           ion);
+      528      $('#btn-diagnostico').addEventListener('click', verDiagnos
+           tico);
+
+● Update(src\public\admin.html)
+  ⎿  Added 1 line, removed 1 line
+      155                <span>Hasta</span>
+      156                <input type="date" id="reporte-hasta">
+      157              </label>
+      158 -            <button class="btn btn-primary" id="btn-reporte-va
+          -riedad">Consultar</button>                                    
+      158 +            <button class="btn btn-primary" id="btn-reporte-or
+          +igen">Consultar</button>                                      
+      159            </div>
+      160            <div class="table-wrap"><table id="tabla-ventas"></t
+           able></div>
+      161            <p class="form-feedback" id="reporte-feedback"></p>
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● T059, T060 y T061 están hechos. El test del panel y el typecheck pasan en 
+  verde. No commiteé nada.
+
+  Resultado
+
+  npx vitest run tests/unit/front/admin-panel.test.ts
+   Test Files  1 passed (1)
+        Tests  19 passed (19)
+
+  npm run typecheck   → tsc --noEmit, sin errores
+
+  También corrí node --check src/public/js/admin.js, porque tsc no revisa ese
+  archivo, y la sintaxis está bien.
+
+  Cambios en src/public/js/admin.js
+
+  - T059: agregué las cinco OP_* como literales, igual que en quickstart.md.
+    cargarResumen y cargarReportes ahora hacen una sola consulta con OP_RESUMEN
+    cada una; antes eran tres llamadas REST anidadas. Los tipos se siguen
+    mostrando con los nombres de antes: espresso, filtrado, pasteleria. Si la
+    consulta falla, la tarjeta muestra el mensaje del error; antes no se
+    manejaba.
+  - T060: cargarUsuarios usa OP_USUARIOS, con las columnas #, Usuario, Nombre,
+    Rol y Acciones, y el rol en minúscula. cambiarRol manda usuarioId y el rol
+    en mayúscula en variables. Si falla, muestra error.message y recarga la
+    lista. Todo se sigue insertando con textContent (CA-30).
+  - T061:
+    - consultarVentas manda desde y hasta (o null) en variables y muestra una
+      fila de total por origen con su detalle por producto debajo. Si las fechas
+      son inválidas, muestra el mensaje del error.
+    - probarConexion muestra solo "Hay conexión" o "Sin conexión".
+    - Renombré el botón a #btn-reporte-origen en admin.html y en admin.js.
+
+  No toqué productos, imágenes, pedidos, contraseña ni diagnóstico. postJSON y
+  putJSON siguen en el archivo porque los usan productos, imágenes y contraseña.
+
+  Pendiente antes del commit verde
+
+  - tests/csrf-regresion.test.ts: todavía no lo corrí. Ejecuta admin.js en una
+    vm y exige que todo vaya a /graphql. Es de node:test e importa la app, así
+    que según tu memoria lo corro dentro de Docker.
+  - T062: falta el recorrido a mano de quickstart.md (con docker compose up -d 
+    --build), que queda registrado en evidencia/administracion/panel.md.
+  - Placeholder del host: el campo de host en Herramientas todavía dice
+    proveedor.origen.com, y ese valor ahora se rechaza. No lo cambié porque no
+    está en tasks.md. Si querés, pongo 127.0.0.1, localhost o db.
+
+  ¿Sigo con T062 y la corrida de csrf-regresion en Docker?
+
+✻ Crunched for 46s · done 8:36 PM
+
+❯ Sí, cambiá el placeholder a 127.0.0.1 y corré csrf-regresion dentro de        
+  Docker. Después decime los pasos de T062 para que yo haga el recorrido a mano 
+  en el navegador.                                                              
+
+● Update(src\public\admin.html)
+  ⎿  Added 1 line, removed 1 line
+      188                cuando el proveedor cambia de servidor.</p>
+      189              <form id="form-conexion" novalidate>
+      190                <label class="field"><span>Servidor del proveedo
+           r</span>
+      191 -                <input type="text" id="conexion-host" placehol
+          -der="proveedor.origen.com">                                   
+      191 +                <input type="text" id="conexion-host" placehol
+          +der="127.0.0.1">                                              
+      192                </label>
+      193                <button type="submit" class="btn btn-primary">Pr
+           obar conexión</button>
+      194              </form>
+
+  Searched for 2 patterns (ctrl+o to expand)
+
+● src/ y tests/ están montados en el contenedor, así que no hace falta
+  reconstruir. Verifico que esté levantado y corro el test:
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Ahora leo los escenarios de quickstart.md para armar los pasos de T062:
+
+  Read 1 file (ctrl+o to expand)
+
+● Cambié el placeholder y csrf-regresion pasa dentro de Docker. Todavía no
+  commiteé nada.
+
+  Resultado
+
+  - Placeholder: el campo de host en Herramientas (src/public/admin.html) ahora
+    dice 127.0.0.1.
+  - csrf-regresion: lo corrí con docker compose exec -T app node --import tsx 
+    --test tests/csrf-regresion.test.ts. No hizo falta reconstruir porque src/ y
+    tests/ están montados. Pasan los 3 tests, sin fallos:
+    - escrituras sin token o con token ajeno: ok
+    - cambio de contraseña sin token: ok
+    - el login del panel ejecuta admin.js en la vm y todas sus llamadas van a
+      /graphql: ok
+
+  T062: recorrido a mano (escenarios 1–6 de quickstart.md)
+
+  Preparación
+  1. Corré docker compose up -d --build, como indica quickstart.md.
+  2. Abrí http://localhost:<puerto>/admin.html y recargá con Ctrl+F5 para que el
+     navegador no use el admin.js viejo de la caché.
+  3. Para el escenario 2 necesitás una ventana de incógnito, que tiene sus
+     propias cookies, así tenés dos sesiones a la vez.
+
+  Escenario 1: resumen y reportes (CA-26)
+  1. Entrá con admin.
+  2. En la pestaña Resumen deberías ver cuatro tarjetas: Facturación total,
+     Pedidos registrados, Producto más vendido y Unidades por tipo (espresso: N 
+     · filtrado: N · pasteleria: N).
+  3. En la pestaña Reportes deberías ver Facturación, Pedidos, Ticket promedio y
+     Más vendido, este último con sus unidades entre paréntesis.
+  4. Comprobá que los números coincidan entre las dos pestañas.
+
+  Escenario 2: usuarios y cambio de rol (CA-27, CA-4)
+  1. En la ventana de incógnito, entrá con mozo y dejala abierta.
+  2. En la ventana del admin, abrí Usuarios. Deberías ver las columnas #,
+     Usuario, Nombre, Rol y Acciones, con el rol en minúscula.
+  3. Cambiá mozo a barista en el selector. La lista se recarga y muestra
+     barista.
+  4. En la ventana de incógnito, recargá la página. Tiene que volver a la
+     pantalla de login, porque la sesión se cerró.
+  5. Al terminar, volvé a poner mozo como mozo para no dejar cambiada la
+     semilla.
+
+  Escenario 3: rol propio (CA-5)
+  1. En la fila del admin con el que entraste, cambiá el rol.
+  2. Debería aparecer un alerta: "No se pudo actualizar: No podés cambiar tu
+     propio rol."
+  3. La lista se recarga y sigue en admin.
+
+  Escenario 4: ventas por origen (CA-28, CA-14)
+  1. En Reportes, con las dos fechas vacías, tocá Consultar.
+  2. Deberías ver tres filas en negrita (Brasil, Colombia y Etiopía), cada una
+     con "Total del origen" y debajo su detalle por producto. El mensaje es
+     "Consulta realizada."
+  3. Poné Desde = 10/12/2026 y Hasta = 01/12/2026, y consultá. Debería aparecer
+     el error "desde" no puede ser posterior a "hasta". y la tabla tiene que
+     quedar vacía.
+  4. Opcional: probá solo con Desde, y después solo con Hasta.
+
+  Con fechas mal formadas (CA-13) no se puede probar desde la interfaz: <input 
+  type="date"> siempre manda AAAA-MM-DD. Ese caso ya lo cubren los tests.
+
+  Escenario 5: probar conexión (CA-29)
+  1. En Herramientas, probá con db y después con 127.0.0.1. Tiene que aparecer
+     solo "Hay conexión" o "Sin conexión", sin la salida de ping.
+  2. Probá con 8.8.8.8 y después con db; ls. En los dos casos debería aparecer
+     "Error:" seguido del mensaje de validación, sin repetir lo que escribiste.
+
+  Escenario 6: un usuario no admin (CA-24)
+  1. Cerrá sesión y entrá con mozo.
+  2. Las tarjetas de Resumen y Reportes deberían mostrar "No se pudo cargar" con
+     el mensaje de permiso, y la tabla de Usuarios ese mismo mensaje.
+  3. Herramientas y Ventas por origen tienen que mostrar el error de permiso.
+  4. Ninguna sección debería mostrar datos.
+
+  Qué guardar: una captura o una nota corta de cada escenario. Si me pasás las
+  notas, o me decís dónde dejaste las capturas, armo
+  evidencia/administracion/panel.md.
+
+  Después de eso quedan T064 (el refactor, si hace falta) y el commit feat: 040 
+  panel de administración (verde) (T063), con admin.js y admin.html. Ese commit
+  lo hago cuando me lo confirmes.
+
+✻ Churned for 35s · done 8:38 PM
+
+※ recap: Estamos migrando el panel de administración a GraphQL (fase 9 de la spec 040): el panel ya está migrado y sus tests pasan. Lo próximo es que recorras a mano los seis escenarios del navegador (T062) antes del commit verde. (turn off recaps in /config)
+
+❯ "¿Qué usuario y contraseña tienen admin y mozo en la semilla?"                
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+● La tabla del README viene del TP4 y ahí admin/admin figura como falla de
+  configuración, que pudo haberse corregido después. Reviso la semilla real:
+
+  Searched for 3 patterns (ctrl+o to expand)
+
+● La semilla no tiene contraseñas fijas, así que no hay una que te pueda pasar.
+  Los usuarios son admin y mozo, y la contraseña de cada uno se definió cuando
+  se creó tu base.
+
+  Los usuarios salen de src/inicializar.ts:27-32:
+
+  ┌───────────┬─────────┬────────────────┐
+  │  Usuario  │   Rol   │     Nombre     │
+  ├───────────┼─────────┼────────────────┤
+  │ admin     │ admin   │ Administración │
+  ├───────────┼─────────┼────────────────┤
+  │ valentina │ admin   │ Valentina      │
+  ├───────────┼─────────┼────────────────┤
+  │ barista   │ barista │ Barista        │
+  ├───────────┼─────────┼────────────────┤
+  │ mozo      │ mozo    │ Mozo de sala   │
+  ├───────────┼─────────┼────────────────┤
+  │ cliente   │ cliente │ Cliente        │
+  └───────────┴─────────┴────────────────┘
+
+  La contraseña de cada uno se define así (src/inicializar.ts:36-45):
+  1. Si existe la variable CLAVE_INICIAL_<USUARIO> (CLAVE_INICIAL_ADMIN,
+     CLAVE_INICIAL_MOZO), se usa esa, siempre que pase la política de
+     contraseñas.
+  2. Si no existe, se genera una al azar y se escribe una sola vez en el log del
+     contenedor, cuando se crea la cuenta: [origen] cuenta "admin" creada con 
+     la clave generada: ….
+
+  docker-compose.yml no define ninguna CLAVE_INICIAL_*, así que lo más probable
+  es que las tuyas se hayan generado al azar. La tabla del README (admin/admin,
+  mozo/mozo123) es del TP4, de antes de la corrección, y ya no vale. Conviene
+  actualizarla en T070.
+
+  Cómo recuperarlas:
+
+  - Desde el log. Corré esto en el prompt; no lo ejecuto yo para que las claves
+    no queden en la conversación:
+  ! docker compose logs app | Select-String 'cuenta "(admin|mozo)"'
+    Solo funciona si el contenedor no se recreó desde que se creó la base. Un up
+    -d --build lo recrea y se pierde el log.
+  - Si no aparecen, hay que crear la base de nuevo con las claves fijadas.
+    Definí CLAVE_INICIAL_ADMIN y CLAVE_INICIAL_MOZO (por ejemplo, en .env o en
+    environment: de app) y corré docker compose down -v && docker compose up -d 
+    --build. Ojo: down -v borra el volumen de la base, con pedidos, productos
+    cargados y todo lo demás. Por eso no lo hago sin que me lo pidas.
+
+  Con la opción B ya no hay forma de que un admin le cambie la contraseña a otro
+  usuario. Y el cambio de la contraseña propia pide la actual. Por eso, si se
+  perdieron, no hay otra manera de recuperarlas desde el panel.
+
+✻ Brewed for 23s · done 8:41 PM
+
+※ recap: Estamos migrando el panel de administración a GraphQL (fase 9 de la spec 040); el panel ya pasa sus tests y falta el recorrido a mano de T062. Lo siguiente es buscar las contraseñas de admin y mozo en el log del contenedor para hacer ese recorrido. (turn off recaps in /config)
+
+❯ Hice el recorrido de T062 a mano en el navegador (puerto 8090). Las 11        
+  capturas están en evidencia/administracion/capturas/ (escenario-1 a           
+  escenario-6, más escenario-2-extra-forbidden). Los escenarios 1 a 6 salieron  
+  como lo esperado. Observaciones: 1) el contenedor app seguía con el código de 
+  antes de la fase 8 y probarConexion daba "Error interno del servidor" hasta   
+  que hice docker compose restart app; después dio "Hay conexión" con 127.0.0.1 
+  y db, y rechazó "db; ls" con "El servidor no está en la lista permitida."     
+  sin repetir el valor. 2) Para probar dos roles a la vez hay que usar dos      
+  navegadores distintos, porque las ventanas normales del mismo navegador       
+  comparten la cookie; al cruzarse, el servidor devolvió FORBIDDEN aunque la    
+  pantalla decía admin (escenario-2-extra-forbidden). 3) Con la sesión vencida  
+  por inactividad, probarConexion devolvió "Necesitás iniciar sesión". Armá     
+  evidencia/administracion/panel.md con esto, corré el test del panel,          
+  typecheck y npx vitest run completo, y si todo está verde hacé el commit      
+  "feat: 040 panel de administración (verde)" con admin.js, admin.html,         
+  panel.md y las capturas, con el trailer Co-Authored-By. Mostrame el git add   
+  antes de commitear. No hagas push.                                            
+
+  Searched for 2 patterns (ctrl+o to expand)
+
+● Antes de armar el md, miro las capturas para describirlas bien y confirmar que
+  ninguna muestre cookies ni contraseñas (AGENTS.md, regla 6):
+
+  Read 11 files (ctrl+o to expand)
+
+● Revisé las 11 capturas: ninguna muestra cookies, contraseñas ni hashes. En la
+  del login, la contraseña aparece con puntos. Armo panel.md:
+
+● Write(evidencia\administracion\panel.md)  ⎿  Wrote 48 lines to evidencia\administracion\panel.md
+       1 # 040 · Recorrido a mano del panel de administración (T062)
+       2 
+       3 Escenarios 1–6 de [quickstart.md](../../specs/040-administracion
+         /quickstart.md), recorridos a
+       4 mano en el navegador el 2026-12-17 contra `docker compose up -d
+         --build`
+       5 (panel en `http://localhost:8090/admin.html`). Capturas en [`cap
+         turas/`](capturas/).
+       6 
+       7 **Resultado: los seis escenarios salieron como se esperaba.**
+     … +41 lines (ctrl+o to expand)
+
+● Una corrección: los $ 5.000 de pastelería no aparecen en ninguna captura, los
+  saqué por diferencia. Lo dejo escrito así:
+
+● Update(evidencia\administracion\panel.md)
+  ⎿  Added 2 lines, removed 1 line
+      22 
+      23  Control cruzado del escenario 4 contra el 1: las unidades por o
+          rigen suman 10 + 6 + 2 = 18, más
+      24  las 2 de pastelería (sin origen) dan las 20 de "unidades por ti
+          po" (12 + 6 + 2). Lo facturado
+      25 -por origen ($ 117.000) más la pastelería ($ 5.000) da la factur
+         -ación total ($ 122.000).                                       
+      25 +por origen suma $ 117.000; los $ 5.000 que faltan para la factu
+         +ración total ($ 122.000) son,                                  
+      26 +por diferencia, lo de pastelería, que no tiene origen (no se ve
+         + en las capturas).                                             
+      27 
+      28  Las fechas mal formadas (CA-13) no se pueden probar desde el pa
+          nel, porque
+      29  `<input type="date">` siempre manda `AAAA-MM-DD`. Ese caso lo c
+          ubren
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Todo en verde. Hago el git add solo con lo pedido y te muestro lo que quedó en
+  staging:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Todo está en verde y los archivos quedaron en staging, pero todavía no hice el
+  commit: pediste ver el git add antes de commitear. Avisame y lo hago.
+
+  Tests
+
+  ┌─────────────────────────────────────────────────┬───────────────────────┐
+  │                     Comando                     │       Resultado       │
+  ├─────────────────────────────────────────────────┼───────────────────────┤
+  │ npx vitest run                                  │ 19/19 pasan           │
+  │ tests/unit/front/admin-panel.test.ts            │                       │
+  ├─────────────────────────────────────────────────┼───────────────────────┤
+  │ npm run typecheck                               │ sin errores           │
+  ├─────────────────────────────────────────────────┼───────────────────────┤
+  │ npx vitest run (completo)                       │ 19 archivos, 244/244  │
+  │                                                 │ pasan                 │
+  └─────────────────────────────────────────────────┴───────────────────────┘
+
+  Archivos en staging (14)
+
+  - src/public/js/admin.js (+163/−72 en total, junto con admin.html)
+  - src/public/admin.html (los campos de fecha, el botón #btn-reporte-origen y
+    el placeholder 127.0.0.1)
+  - evidencia/administracion/panel.md
+  - las 11 capturas de evidencia/administracion/capturas/
+
+  No hay otros cambios en el árbol de trabajo.
+
+  panel.md
+
+  - Tiene una tabla con cada escenario (1 a 6, más el extra), su CA, el
+    resultado y el enlace a la captura.
+  - Incluye tus tres observaciones:
+    a. El contenedor tenía código viejo hasta el docker compose restart app:
+       aunque src/ está montado, el servidor no recarga solo.
+    b. Para tener dos roles a la vez hacen falta dos navegadores. Con las
+       sesiones cruzadas, el servidor resolvió el rol por la cookie y devolvió
+       FORBIDDEN, que es lo correcto; la pantalla quedó desfasada, pero solo
+       visualmente.
+    c. Con la sesión vencida aparece "Necesitás iniciar sesión", pero el panel
+       no vuelve solo al login. Lo anoté como posible mejora, fuera de 040.
+  - Agregué una cuarta observación: la base de desarrollo tiene usuarios func_*
+    que dejaron los tests heredados.
+  - Revisé las 11 capturas: ninguna muestra cookies, contraseñas ni hashes.
+  - También sumé un control cruzado entre los escenarios 4 y 1. Las unidades
+    cierran: 18 por origen más 2 de pastelería dan 20. Lo facturado por origen
+    suma $ 117.000 contra $ 122.000 de total. Que los $ 5.000 de diferencia sean
+    de pastelería lo deduje por la resta, no se ve en las capturas, y así quedó
+    escrito.
+
+  Commit
+
+  feat: 040 panel de administración (verde)
+
+  Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+
+  Sin push. ¿Lo hago?
+
+✻ Worked for 1m 34s · done 10:16 PM
+
+❯ Sí, hacé el commit. No sigas con T064: cortamos por hoy.                      
+
+  Committed 71512da (ctrl+o to expand)
+
+● Hice el commit 71512da en feat/castellini-040-administracion, sin push, y el
+  árbol de trabajo quedó limpio. Lleva el trailer Co-Authored-By.
+
+  Commits de hoy
+
+  71512da feat: 040 panel de administración (verde)
+  f1b585d test: 040 panel de administración (rojo)
+  d6a8cff docs: 040 suma subidas-regresion al inventario de T065
+
+  Estado de la fase 9
+
+  - Hecho: T056 a T063. El panel usa las cinco operaciones GraphQL, el recorrido
+    a mano está documentado y todo vitest pasa en verde (244/244).
+  - Pendiente:
+    - T064: el refactor, si hace falta.
+    - T065 a T069: el inventario migracion-rest.md, la migración de los tests
+      heredados a GraphQL (incluido el caso de subidas-regresion), los 404,
+      borrar las rutas REST y leerCambiosUsuario, y el commit verde.
+    - Marcar T056 a T069 en tasks.md. Como en la fase 8, lo dejé para un commit
+      docs al cierre de la fase.
+
+  Para la próxima sesión: los tests heredados de T066 corren dentro de Docker, y
+  si se toca código del servidor hay que hacer docker compose restart app antes
+  de probar, como encontraste hoy.
+
+✻ Cogitated for 9s · done 10:17 PM

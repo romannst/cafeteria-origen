@@ -21,6 +21,7 @@ import {
   agente,
   prepararBase,
   login,
+  yo,
   crearUsuarioDePrueba,
   limpiarDatosDePrueba,
 } from './helpers';
@@ -61,8 +62,8 @@ describe('Seguridad · Login', () => {
       'El login devolvió 200 con el payload "\' OR 1=1 --": la inyección SQL del login sigue abierta (servicios/usuarios.service.ts).'
     );
 
-    const yo = await http.get('/api/auth/yo');
-    assert.notEqual(yo.status, 200, 'Quedó una sesión abierta tras un login inyectado.');
+    const sesion = await yo(http);
+    assert.notEqual(sesion.status, 200, 'Quedó una sesión abierta tras un login inyectado.');
   });
 
   test('el login NO acepta el payload que comenta la contraseña', async () => {

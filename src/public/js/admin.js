@@ -6,6 +6,45 @@
 
   var API = '/api';
   var usuario = null;
+
+  // Operaciones GraphQL de la sesión: constantes con nombre; los valores del
+  // usuario viajan sólo en `variables` (nunca concatenados en el texto).
+  var OP_LOGIN =
+    'mutation Login($usuario: String!, $contrasena: String!) {' +
+    ' login(usuario: $usuario, contrasena: $contrasena) { id usuario rol } }';
+  var OP_LOGOUT = 'mutation Logout { logout }';
+  var OP_YO = 'query Yo { yo { id usuario rol } }';
+
+  // Operaciones de administración (040). Todas exigen rol admin en el servidor.
+  var OP_RESUMEN =
+    'query ResumenVentas { resumenVentas { facturacion pedidos ticketPromedio' +
+    ' masVendido { nombre unidades } unidadesPorTipo { tipo unidades } } }';
+  var OP_USUARIOS = 'query Usuarios { usuarios { id usuario nombre rol } }';
+  var OP_CAMBIAR_ROL =
+    'mutation CambiarRol($usuarioId: ID!, $rol: Rol!) {' +
+    ' cambiarRol(usuarioId: $usuarioId, rol: $rol) { id rol } }';
+  var OP_REPORTE_ORIGEN =
+    'query ReportePorOrigen($desde: String, $hasta: String) {' +
+    ' reportePorOrigen(desde: $desde, hasta: $hasta) {' +
+    ' origen unidades facturado productos { nombre unidades total } } }';
+  var OP_PROBAR_CONEXION = 'mutation ProbarConexion($host: String!) { probarConexion(host: $host) }';
+
+  // 043: sección de productos (contracts/panel-productos.md). Lista de la 010.
+  var OP_PRODUCTOS =
+    'query ProductosPanel {' +
+    ' productos { id nombre tipo descripcion tamanio gramosCafe variedad { nombre } precio } }';
+  // ABM de la 012 (specs/012-abm-productos/quickstart.md).
+  var OP_CREAR_PRODUCTO =
+    'mutation CrearProducto($datos: ProductoNuevo!) {' +
+    ' crearProducto(datos: $datos) { id nombre tipo precio activo } }';
+  var OP_ELIMINAR_PRODUCTO = 'mutation EliminarProducto($id: ID!) { eliminarProducto(id: $id) { id activo } }';
+  var OP_ACTUALIZAR_PRODUCTO =
+    'mutation ActualizarProducto($id: ID!, $cambios: CambiosProducto!) {' +
+    ' actualizarProducto(id: $id, cambios: $cambios) { id nombre precio activo } }';
+
+  // El enum TipoProducto se muestra con el nombre de siempre del panel.
+  var TIPO_A_TEXTO = { EXPRESO: 'espresso', FILTRADO: 'filtrado', PASTELERIA: 'pasteleria' };
+  var TEXTO_A_TIPO = { espresso: 'EXPRESO', filtrado: 'FILTRADO', pasteleria: 'PASTELERIA' };
   var productosCache = {};
 
   function $(sel) { return document.querySelector(sel); }
@@ -97,14 +136,6 @@
     });
   }
 
-  function putJSON(url, cuerpo) {
-    return api(url, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(cuerpo || {}),
-    });
-  }
-
   function patchJSON(url, cuerpo) {
     return api(url, {
       method: 'PATCH',
@@ -124,25 +155,25 @@
     var caja = $('#login-feedback');
     caja.className = 'form-feedback';
 
-    postJSON('/auth/login', {
-      username: $('#login-usuario').value,
-      password: $('#login-password').value,
-    }).then(function (resp) {
-      if (!resp.ok) {
-        feedback(caja, 'No pudimos iniciar sesión: ' + (resp.data.error || 'error desconocido'), false);
-        return;
-      }
-      usuario = resp.data.usuario;
+    window.consultar(OP_LOGIN, {
+      usuario: $('#login-usuario').value,
+      contrasena: $('#login-password').value,
+    }).then(function (datos) {
+      usuario = datos.login;
       mostrarPanel();
+    }, function (error) {
+      feedback(caja, 'No pudimos iniciar sesión: ' + error.message, false);
     });
   }
 
   function cerrarSesion() {
-    postJSON('/auth/logout', {}).then(function () {
+    window.consultar(OP_LOGOUT).then(function () {
       usuario = null;
       $('#vista-login').hidden = false;
       $('#vista-panel').hidden = true;
       $('#admin-user').replaceChildren();
+    }, function (error) {
+      alert('No se pudo cerrar la sesión: ' + error.message);
     });
   }
 
@@ -151,11 +182,11 @@
     $('#vista-panel').hidden = false;
     $('#admin-user').replaceChildren(
       'Sesión de ',
-      crearEl('strong', null, usuario.nombre),
+      crearEl('strong', null, usuario.usuario),
       ' · rol: ',
-      crearEl('strong', null, usuario.rol)
+      crearEl('strong', null, usuario.rol.toLowerCase())
     );
-    $('#panel-bienvenida').textContent = 'Hola, ' + usuario.nombre;
+    $('#panel-bienvenida').textContent = 'Hola, ' + usuario.usuario;
     cargarTodo();
   }
 
@@ -168,29 +199,27 @@
   }
 
   /* ---------------------------------------------------------------- resumen */
-  function cargarResumen() {
-    api('/reportes/facturacion').then(function (f) {
-      api('/reportes/mas-vendido').then(function (m) {
-        api('/reportes/cantidad-vendida').then(function (c) {
-          var mas = m.data.producto;
-          var kpis = [
-            { label: 'Facturación total', value: money(f.data.facturado) },
-            { label: 'Pedidos registrados', value: f.data.pedidos },
-            {
-              label: 'Producto más vendido',
-              value: mas ? mas.nombre : '—',
-            },
-            {
-              label: 'Unidades por tipo',
-              value: Object.keys(c.data.cantidadVendida || {})
-                .map(function (k) { return k + ': ' + c.data.cantidadVendida[k]; })
-                .join(' · ') || '—',
-            },
-          ];
+  function kpisConError(contenedor, error) {
+    renderKpis(contenedor, [{ label: 'No se pudo cargar', value: error.message }]);
+  }
 
-          renderKpis($('#kpis'), kpis);
-        });
-      });
+  function cargarResumen() {
+    window.consultar(OP_RESUMEN).then(function (datos) {
+      var r = datos.resumenVentas;
+      var kpis = [
+        { label: 'Facturación total', value: money(r.facturacion) },
+        { label: 'Pedidos registrados', value: r.pedidos },
+        { label: 'Producto más vendido', value: r.masVendido ? r.masVendido.nombre : '—' },
+        {
+          label: 'Unidades por tipo',
+          value: r.unidadesPorTipo
+            .map(function (u) { return (TIPO_A_TEXTO[u.tipo] || u.tipo) + ': ' + u.unidades; })
+            .join(' · ') || '—',
+        },
+      ];
+      renderKpis($('#kpis'), kpis);
+    }, function (error) {
+      kpisConError($('#kpis'), error);
     });
   }
 
@@ -246,8 +275,8 @@
 
   /* ------------------------------------------------------------- productos */
   function cargarProductos() {
-    api('/productos').then(function (resp) {
-      var productos = resp.data.productos || [];
+    window.consultar(OP_PRODUCTOS).then(function (datos) {
+      var productos = datos.productos || [];
       productosCache = {};
 
       var columnas = [
@@ -257,41 +286,118 @@
 
       llenarTabla($('#tabla-productos'), columnas, productos.map(function (p) {
         productosCache[p.id] = p;
-        var boton = crearEl('button', 'link-danger', 'Borrar');
-        boton.dataset.borrar = p.id;
-        return [p.id, p.nombre, p.tipo, p.variedad || '—', money(p.precio), boton];
+        var editar = crearEl('button', 'link', 'Editar');
+        editar.dataset.editar = p.id;
+        var borrar = crearEl('button', 'link-danger', 'Borrar');
+        borrar.dataset.borrar = p.id;
+        var acciones = crearEl('span', 'acciones');
+        acciones.append(editar, ' ', borrar);
+        return [
+          p.id, p.nombre, TIPO_A_TEXTO[p.tipo] || p.tipo,
+          p.variedad ? p.variedad.nombre : '—', money(p.precio), acciones,
+        ];
       }));
+    }, function (error) {
+      feedback($('#producto-feedback'), 'No se pudo cargar el catálogo: ' + error.message, false);
     });
+  }
+
+  // Lo que hay escrito en el formulario de productos, sin convertir.
+  function leerFormularioProducto() {
+    return {
+      nombre: $('#p-nombre').value,
+      tipo: TEXTO_A_TIPO[$('#p-tipo').value] || $('#p-tipo').value,
+      descripcion: $('#p-descripcion').value,
+      origen: $('#p-variedad').value,
+      tamanio: $('#p-tamano').value,
+      gramos: $('#p-gramos').value,
+      precioBase: $('#p-precio-base').value,
+      precioPorGramo: $('#p-precio-gramo').value,
+    };
+  }
+
+  // Datos de un alta (contracts/panel-productos.md): una pastelería no manda los campos
+  // de café (research R3) y un dato vacío no se manda, salvo el precio base, que va en 0.
+  function aDatos(f) {
+    var datos = {
+      nombre: f.nombre,
+      tipo: f.tipo,
+      descripcion: f.descripcion,
+      precioBase: Number(f.precioBase || 0),
+    };
+    if (f.tipo !== 'PASTELERIA') {
+      if (f.origen) datos.origen = f.origen;
+      if (f.tamanio) datos.tamanio = f.tamanio;
+      if (f.gramos) datos.gramosCafe = Number(f.gramos);
+      if (f.precioPorGramo) datos.precioPorGramo = Number(f.precioPorGramo);
+    }
+    return datos;
+  }
+
+  // Cambios de una edición (contracts/panel-productos.md): un precio vacío no se manda y
+  // se conserva (research R2); pasar a pastelería borra los campos de café (R3). Nunca
+  // manda `activo`: editar no reactiva ni da de baja.
+  function aCambios(f) {
+    var cambios = { nombre: f.nombre, tipo: f.tipo, descripcion: f.descripcion };
+    if (f.precioBase !== '') cambios.precioBase = Number(f.precioBase);
+    if (f.tipo === 'PASTELERIA') {
+      cambios.origen = null;
+      cambios.tamanio = null;
+      cambios.gramosCafe = null;
+      cambios.precioPorGramo = 0;
+    } else {
+      if (f.origen) cambios.origen = f.origen;
+      if (f.tamanio) cambios.tamanio = f.tamanio;
+      if (f.gramos) cambios.gramosCafe = Number(f.gramos);
+      if (f.precioPorGramo !== '') cambios.precioPorGramo = Number(f.precioPorGramo);
+    }
+    return cambios;
   }
 
   function guardarProducto(evento) {
     evento.preventDefault();
     var caja = $('#producto-feedback');
     var id = $('#producto-id').value;
+    var formulario = leerFormularioProducto();
 
-    var cuerpo = {
-      nombre: $('#p-nombre').value,
-      tipo: $('#p-tipo').value,
-      variedad: $('#p-variedad').value || null,
-      tamano: $('#p-tamano').value || null,
-      gramos: $('#p-gramos').value ? Number($('#p-gramos').value) : null,
-      precio_base: Number($('#p-precio-base').value || 0),
-      precio_por_gramo: Number($('#p-precio-gramo').value || 0),
-      descripcion: $('#p-descripcion').value,
-    };
+    var peticion = id
+      ? window.consultar(OP_ACTUALIZAR_PRODUCTO, { id: id, cambios: aCambios(formulario) })
+      : window.consultar(OP_CREAR_PRODUCTO, { datos: aDatos(formulario) });
 
-    var peticion = id ? putJSON('/admin/productos/' + id, cuerpo) : postJSON('/admin/productos', cuerpo);
-
-    peticion.then(function (resp) {
-      if (!resp.ok) {
-        feedback(caja, 'No se pudo guardar: ' + (resp.data.error || 'error desconocido'), false);
-        return;
-      }
+    peticion.then(function () {
       feedback(caja, 'Producto guardado correctamente.', true);
       $('#form-producto').reset();
       $('#producto-id').value = '';
       cargarProductos();
+    }, function (error) {
+      feedback(caja, 'No se pudo guardar: ' + error.message, false);
     });
+  }
+
+  // "Editar": carga el producto de la lista en el formulario. Los precios quedan vacíos
+  // porque el catálogo no expone cómo se compone el precio (research R2).
+  function editarProducto(evento) {
+    var btn = evento.target.closest('[data-editar]');
+    if (!btn) return;
+    var p = productosCache[btn.getAttribute('data-editar')];
+    if (!p) return;
+
+    $('#producto-id').value = p.id;
+    $('#p-nombre').value = p.nombre;
+    $('#p-tipo').value = TIPO_A_TEXTO[p.tipo] || p.tipo;
+    $('#p-descripcion').value = p.descripcion || '';
+    $('#p-variedad').value = p.variedad ? p.variedad.nombre : '';
+    $('#p-tamano').value = p.tamanio || '';
+    $('#p-gramos').value = p.gramosCafe == null ? '' : String(p.gramosCafe);
+    $('#p-precio-base').value = '';
+    $('#p-precio-gramo').value = '';
+    feedback($('#producto-feedback'), 'Editando #' + p.id + ' · precio actual ' + money(p.precio), true);
+  }
+
+  // La tabla de productos escucha un solo click y lo reparte según el botón.
+  function clickEnProductos(evento) {
+    editarProducto(evento);
+    borrarProducto(evento);
   }
 
   function borrarProducto(evento) {
@@ -300,8 +406,10 @@
     var id = btn.getAttribute('data-borrar');
     if (!confirm('¿Borrar el producto #' + id + '?')) return;
 
-    api('/admin/productos/' + id, { method: 'DELETE' }).then(function (resp) {
-      if (!resp.ok) alert('No se pudo borrar: ' + (resp.data.error || 'error'));
+    window.consultar(OP_ELIMINAR_PRODUCTO, { id: id }).then(function () {
+      cargarProductos();
+    }, function (error) {
+      feedback($('#producto-feedback'), 'No se pudo borrar: ' + error.message, false);
       cargarProductos();
     });
   }
@@ -309,6 +417,8 @@
   function limpiarFormularioProducto() {
     $('#form-producto').reset();
     $('#producto-id').value = '';
+    // CA-12: sin producto en edición no queda el aviso "Editando #…".
+    feedback($('#producto-feedback'), '', true);
   }
 
   /* ---------------------------------------------------------------- upload */
@@ -326,16 +436,10 @@
 
     lector.onload = function () {
       var base64 = String(lector.result).split(',')[1] || '';
-      postJSON('/admin/subir-archivo', {
-        nombre: archivo.name,
-        contenidoBase64: base64,
-      }).then(function (resp) {
-        if (!resp.ok) {
-          feedback(caja, 'No se pudo subir: ' + (resp.data.error || 'error desconocido'), false);
-          return;
-        }
-        feedback(caja, 'Archivo subido a ' + resp.data.url, true);
-      });
+      // graphql.js pide el token CSRF y sube (specs/042-imagenes/contracts/cliente-subida.md).
+      window.subirImagen(archivo.name, base64)
+        .then(function (resultado) { feedback(caja, 'Archivo subido a ' + resultado.url, true); })
+        .catch(function (err) { feedback(caja, 'No se pudo subir: ' + err.message, false); });
     };
 
     lector.readAsDataURL(archivo);
@@ -343,70 +447,86 @@
 
   /* -------------------------------------------------------------- reportes */
   function cargarReportes() {
-    api('/reportes/facturacion').then(function (f) {
-      api('/reportes/ticket-promedio').then(function (t) {
-        api('/reportes/mas-vendido').then(function (m) {
-          var mas = m.data.producto;
-          var kpis = [
-            { label: 'Facturación', value: money(f.data.facturado) },
-            { label: 'Pedidos', value: f.data.pedidos },
-            { label: 'Ticket promedio', value: money(t.data.promedio) },
-            { label: 'Más vendido', value: mas ? mas.nombre + ' (' + mas.unidades + ')' : '—' },
-          ];
-          renderKpis($('#kpis-reportes'), kpis);
-        });
-      });
+    window.consultar(OP_RESUMEN).then(function (datos) {
+      var r = datos.resumenVentas;
+      var mas = r.masVendido;
+      var kpis = [
+        { label: 'Facturación', value: money(r.facturacion) },
+        { label: 'Pedidos', value: r.pedidos },
+        { label: 'Ticket promedio', value: money(r.ticketPromedio) },
+        { label: 'Más vendido', value: mas ? mas.nombre + ' (' + mas.unidades + ')' : '—' },
+      ];
+      renderKpis($('#kpis-reportes'), kpis);
+    }, function (error) {
+      kpisConError($('#kpis-reportes'), error);
     });
   }
 
+  // Una fila por origen (total) y debajo su detalle por producto. Las fechas
+  // viajan sólo en `variables`; un campo vacío se manda como null.
   function consultarVentas() {
     var caja = $('#reporte-feedback');
-    var variedad = $('#reporte-variedad').value;
+    var variables = {
+      desde: $('#reporte-desde').value || null,
+      hasta: $('#reporte-hasta').value || null,
+    };
 
-    api('/reportes/ventas-por-variedad?variedad=' + encodeURIComponent(variedad)).then(function (resp) {
-      if (!resp.ok) {
-        feedback(caja, 'Error: ' + (resp.data.error || 'desconocido'), false);
-        $('#tabla-ventas').replaceChildren();
-        return;
-      }
-      var ventas = resp.data.ventas || [];
+    window.consultar(OP_REPORTE_ORIGEN, variables).then(function (datos) {
       var columnas = [
         { titulo: 'Origen' }, { titulo: 'Producto' },
         { titulo: 'Unidades', clase: 'num' }, { titulo: 'Total', clase: 'num' },
       ];
-      llenarTabla($('#tabla-ventas'), columnas, ventas.map(function (v) {
-        return [v.variedad, v.nombre, v.unidades, money(v.total)];
-      }));
+      var filas = [];
+      datos.reportePorOrigen.forEach(function (o) {
+        filas.push([crearEl('strong', null, o.origen), 'Total del origen', o.unidades, money(o.facturado)]);
+        o.productos.forEach(function (p) {
+          filas.push(['', p.nombre, p.unidades, money(p.total)]);
+        });
+      });
+      llenarTabla($('#tabla-ventas'), columnas, filas);
       feedback(caja, 'Consulta realizada.', true);
+    }, function (error) {
+      feedback(caja, error.message, false);
+      $('#tabla-ventas').replaceChildren();
     });
   }
 
   /* -------------------------------------------------------------- usuarios */
+  // El rol llega como enum (ADMIN, MOZO…) y se muestra en minúscula, como antes.
+  // Todo se inserta con textContent (crearEl/llenarTabla): un nombre con
+  // etiquetas HTML se ve como texto.
   function cargarUsuarios() {
-    api('/admin/usuarios').then(function (resp) {
-      var usuarios = resp.data.usuarios || [];
-      var columnas = [
-        { titulo: '#' }, { titulo: 'Usuario' }, { titulo: 'Nombre' }, { titulo: 'Rol' }, { titulo: 'Acciones' },
-      ];
-      llenarTabla($('#tabla-usuarios'), columnas, usuarios.map(function (u) {
+    var columnas = [
+      { titulo: '#' }, { titulo: 'Usuario' }, { titulo: 'Nombre' }, { titulo: 'Rol' }, { titulo: 'Acciones' },
+    ];
+    window.consultar(OP_USUARIOS).then(function (datos) {
+      llenarTabla($('#tabla-usuarios'), columnas, datos.usuarios.map(function (u) {
+        var rol = u.rol.toLowerCase();
         return [
           u.id,
-          u.username,
+          u.usuario,
           u.nombre,
-          crearEl('span', 'badge' + (u.rol === 'admin' ? ' badge-admin' : ''), u.rol),
-          crearSelect('sel-rol', 'data-usuario', u.id, ['cliente', 'mozo', 'barista', 'admin'], u.rol),
+          crearEl('span', 'badge' + (rol === 'admin' ? ' badge-admin' : ''), rol),
+          crearSelect('sel-rol', 'data-usuario', u.id, ['cliente', 'mozo', 'barista', 'admin'], rol),
         ];
       }));
+    }, function (error) {
+      $('#tabla-usuarios').replaceChildren(crearEl('caption', 'empty', error.message));
     });
   }
 
   function cambiarRol(evento) {
     var select = evento.target.closest('.sel-rol');
     if (!select) return;
-    var id = select.getAttribute('data-usuario');
+    var variables = {
+      usuarioId: select.getAttribute('data-usuario'),
+      rol: select.value.toUpperCase(),
+    };
 
-    putJSON('/admin/usuarios/' + id, { rol: select.value }).then(function (resp) {
-      if (!resp.ok) alert('No se pudo actualizar: ' + (resp.data.error || 'error'));
+    window.consultar(OP_CAMBIAR_ROL, variables).then(function () {
+      cargarUsuarios();
+    }, function (error) {
+      alert('No se pudo actualizar: ' + error.message);
       cargarUsuarios();
     });
   }
@@ -434,15 +554,11 @@
     var salida = $('#salida-conexion');
     salida.textContent = 'Probando…';
 
-    postJSON('/admin/probar-conexion', { host: $('#conexion-host').value }).then(function (resp) {
-      if (!resp.ok) {
-        salida.textContent = 'Error: ' + (resp.data.error || 'desconocido');
-        return;
-      }
-      salida.textContent =
-        '$ ' + resp.data.comando + '\n\n' +
-        (resp.data.salida || '') +
-        (resp.data.error ? '\n[stderr]\n' + resp.data.error : '');
+    // Sólo sí o no: el servidor ya no devuelve la salida del comando (CA-29).
+    window.consultar(OP_PROBAR_CONEXION, { host: $('#conexion-host').value }).then(function (datos) {
+      salida.textContent = datos.probarConexion ? 'Hay conexión' : 'Sin conexión';
+    }, function (error) {
+      salida.textContent = 'Error: ' + error.message;
     });
   }
 
@@ -482,23 +598,23 @@
     $('#btn-refrescar').addEventListener('click', cargarTodo);
     $('#tabs').addEventListener('click', activarTab);
     $('#tabla-pedidos').addEventListener('change', cambiarEstado);
-    $('#tabla-productos').addEventListener('click', borrarProducto);
+    $('#tabla-productos').addEventListener('click', clickEnProductos);
     $('#form-producto').addEventListener('submit', guardarProducto);
     $('#btn-limpiar-producto').addEventListener('click', limpiarFormularioProducto);
     $('#form-upload').addEventListener('submit', subirArchivo);
     $('#form-password').addEventListener('submit', cambiarPassword);
-    $('#btn-reporte-variedad').addEventListener('click', consultarVentas);
+    $('#btn-reporte-origen').addEventListener('click', consultarVentas);
     $('#tabla-usuarios').addEventListener('change', cambiarRol);
     $('#form-conexion').addEventListener('submit', probarConexion);
     $('#btn-diagnostico').addEventListener('click', verDiagnostico);
 
     // ¿Ya hay sesión?
-    api('/auth/yo').then(function (resp) {
-      if (resp.ok) {
-        usuario = resp.data.usuario;
+    window.consultar(OP_YO).then(function (datos) {
+      if (datos.yo) {
+        usuario = datos.yo;
         mostrarPanel();
       }
-    });
+    }, function () { /* sin servidor: se queda en el login */ });
   }
 
   if (document.readyState === 'loading') {

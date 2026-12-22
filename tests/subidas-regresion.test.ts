@@ -5,7 +5,7 @@ import path from 'path';
 import { deflateSync } from 'zlib';
 import { randomUUID } from 'crypto';
 import config from '../src/config';
-import { agente, borrarUsuarioDePrueba, crearUsuarioDePrueba, postConToken, prepararBase, tokenCsrf, putConToken, deleteConToken } from './helpers';
+import { agente, borrarUsuarioDePrueba, crearUsuarioDePrueba, postConToken, prepararBase, tokenCsrf, login as iniciarSesion, logout as cerrarSesion, postGraphQL, MUTACION_CAMBIAR_ROL } from './helpers';
 
 const USUARIO = 'sec_upload_roman';
 const creados: string[] = [];
@@ -54,21 +54,19 @@ describe('Subidas con sesión y token válidos', () => {
 
   it('rechaza HTML y rutas manipuladas antes de escribir', async () => {
     const http = agente();
-    const login = await postConToken(http, '/api/auth/login', {
-      username: USUARIO, password: 'Clave_temporal_regresion!',
-    });
+    const login = await iniciarSesion(http, USUARIO, 'Clave_temporal_regresion!');
     assert.equal(login.status, 200);
     for (const nombre of ['prueba.html', '../../fuera.png']) {
-      const res = await postConToken(http, '/api/admin/subir-archivo', {
+      const res = await postConToken(http, '/api/admin/imagenes', {
         nombre, contenidoBase64: Buffer.from('<script>prueba</script>').toString('base64'),
       });
       assert.equal(res.status, 400);
     }
-    const traversal = await postConToken(http, '/api/admin/subir-archivo', {
+    const traversal = await postConToken(http, '/api/admin/imagenes', {
       nombre: '../../foto.png', contenidoBase64: pngMinimo(),
     });
     assert.equal(traversal.status, 400);
-    const excedido = await postConToken(http, '/api/admin/subir-archivo', {
+    const excedido = await postConToken(http, '/api/admin/imagenes', {
       nombre: 'grande.png',
       contenidoBase64: Buffer.alloc(2 * 1024 * 1024 + 1).toString('base64'),
     });
@@ -78,35 +76,33 @@ describe('Subidas con sesión y token válidos', () => {
   it('separa el token anónimo del autenticado y valida IDs del panel', async () => {
     const http = agente();
     const anonimo = await tokenCsrf(http);
-    const login = await postConToken(http, '/api/auth/login', {
-      username: USUARIO, password: 'Clave_temporal_regresion!',
-    });
+    const login = await iniciarSesion(http, USUARIO, 'Clave_temporal_regresion!');
     assert.equal(login.status, 200);
     assert.match(String(login.headers['set-cookie']), /SameSite=Lax/);
     const autenticado = await tokenCsrf(http);
     assert.notEqual(autenticado, anonimo);
     const invalido = { nombre: 'prueba.html', contenidoBase64: 'YQ==' };
-    assert.equal((await http.post('/api/admin/subir-archivo')
+    assert.equal((await http.post('/api/admin/imagenes')
       .set('X-CSRF-Token', anonimo!).send(invalido)).status, 403);
-    assert.equal((await http.post('/api/admin/subir-archivo')
+    assert.equal((await http.post('/api/admin/imagenes')
       .set('X-CSRF-Token', autenticado!).send(invalido)).status, 400);
     for (const id of ['abc', '0', '-1', '1.5', '2147483648']) {
-      assert.equal((await putConToken(http, `/api/admin/productos/${id}`, {})).status, 400);
-      assert.equal((await deleteConToken(http, `/api/admin/productos/${id}`)).status, 400);
-      assert.equal((await putConToken(http, `/api/admin/usuarios/${id}`, {})).status, 400);
+      // 043: PUT/DELETE /api/admin/productos/:id se quitaron; los ids inválidos de
+      // actualizarProducto y eliminarProducto los prueba la 012 (tests/resolvers/producto.abm.test.ts).
+      // 040 (CA-7): el ID de usuario se valida en la mutación `cambiarRol`.
+      const cambio = await postGraphQL(http, MUTACION_CAMBIAR_ROL, { usuarioId: id, rol: 'MOZO' });
+      assert.equal(cambio.body.errors?.[0]?.extensions?.code, 'BAD_USER_INPUT', `usuarioId ${id}`);
     }
-    assert.equal((await postConToken(http, '/api/auth/logout')).status, 200);
+    assert.equal((await cerrarSesion(http)).status, 200);
     assert.equal((await http.post('/api/pedidos')
       .set('X-CSRF-Token', autenticado!).send({})).status, 403);
   });
 
   it('acepta PNG válido con nombre aleatorio y sirve la imagen', async () => {
     const http = agente();
-    const login = await postConToken(http, '/api/auth/login', {
-      username: USUARIO, password: 'Clave_temporal_regresion!',
-    });
+    const login = await iniciarSesion(http, USUARIO, 'Clave_temporal_regresion!');
     assert.equal(login.status, 200);
-    const res = await postConToken(http, '/api/admin/subir-archivo', {
+    const res = await postConToken(http, '/api/admin/imagenes', {
       nombre: 'foto.png', contenidoBase64: pngMinimo(),
     });
     assert.equal(res.status, 200);
@@ -118,11 +114,24 @@ describe('Subidas con sesión y token válidos', () => {
     assert.equal(imagen.headers['x-content-type-options'], 'nosniff');
   });
 
+  it('CA-19: con sesión admin, POST /api/admin/subir-archivo responde 404', async () => {
+    const http = agente();
+    assert.equal((await iniciarSesion(http, USUARIO, 'Clave_temporal_regresion!')).status, 200);
+    fs.mkdirSync(config.uploadsDir, { recursive: true });
+    const antes = fs.readdirSync(config.uploadsDir).sort();
+    const res = await postConToken(http, '/api/admin/subir-archivo', {
+      nombre: 'foto.png', contenidoBase64: pngMinimo(),
+    });
+    const nuevos = fs.readdirSync(config.uploadsDir).filter((nombre) => !antes.includes(nombre));
+    creados.push(...nuevos);
+    assert.equal(res.status, 404);
+    assert.deepEqual(res.body, { error: 'Ruta no encontrada.' });
+    assert.deepEqual(nuevos, []);
+  });
+
   it('rechaza contenido disfrazado, base64 inválido y PNG corrupto', async () => {
     const http = agente();
-    assert.equal((await postConToken(http, '/api/auth/login', {
-      username: USUARIO, password: 'Clave_temporal_regresion!',
-    })).status, 200);
+    assert.equal((await iniciarSesion(http, USUARIO, 'Clave_temporal_regresion!')).status, 200);
     const corrupto = Buffer.from(pngMinimo(), 'base64');
     corrupto[corrupto.length - 1] ^= 1;
     for (const contenidoBase64 of [
@@ -130,12 +139,12 @@ describe('Subidas con sesión y token válidos', () => {
       '%%%=', corrupto.toString('base64'),
       Buffer.from('89504e470d0a1a0a', 'hex').toString('base64'),
     ]) {
-      assert.equal((await postConToken(http, '/api/admin/subir-archivo', {
+      assert.equal((await postConToken(http, '/api/admin/imagenes', {
         nombre: 'foto.png', contenidoBase64,
       })).status, 400);
     }
     for (const nombre of ['..\\fuera.png', '/tmp/foto.png', 'x'.repeat(121) + '.png']) {
-      assert.equal((await postConToken(http, '/api/admin/subir-archivo', {
+      assert.equal((await postConToken(http, '/api/admin/imagenes', {
         nombre, contenidoBase64: pngMinimo(),
       })).status, 400);
     }

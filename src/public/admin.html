@@ -148,10 +148,14 @@
           <h3>Ventas por origen</h3>
           <div class="inline-form">
             <label class="field">
-              <span>Origen</span>
-              <input type="text" id="reporte-variedad" placeholder="Brasil">
+              <span>Desde</span>
+              <input type="date" id="reporte-desde">
             </label>
-            <button class="btn btn-primary" id="btn-reporte-variedad">Consultar</button>
+            <label class="field">
+              <span>Hasta</span>
+              <input type="date" id="reporte-hasta">
+            </label>
+            <button class="btn btn-primary" id="btn-reporte-origen">Consultar</button>
           </div>
           <div class="table-wrap"><table id="tabla-ventas"></table></div>
           <p class="form-feedback" id="reporte-feedback"></p>
@@ -184,7 +188,7 @@
               cuando el proveedor cambia de servidor.</p>
             <form id="form-conexion" novalidate>
               <label class="field"><span>Servidor del proveedor</span>
-                <input type="text" id="conexion-host" placeholder="proveedor.origen.com">
+                <input type="text" id="conexion-host" placeholder="127.0.0.1">
               </label>
               <button type="submit" class="btn btn-primary">Probar conexión</button>
             </form>
@@ -204,6 +208,7 @@
   </div>
 </main>
 
+<script src="/js/graphql.js"></script>
 <script src="/js/admin.js"></script>
 </body>
 </html>

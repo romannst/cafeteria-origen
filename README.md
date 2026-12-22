@@ -83,6 +83,30 @@ docker compose down            # bajar los contenedores
 docker compose down -v         # bajar TODO y borrar la base (volumen)
 ```
 
+### Modo `development` (el de Compose) y modo `production`
+
+`docker-compose.yml` levanta la app con `NODE_ENV: development`. Es a propósito: así el proyecto arranca sin configurar nada y genera las claves de prueba (ver "2. Usuarios de prueba"). En ese modo quedan habilitados el explorador y la introspección (falla 25) y las sugerencias del esquema, del tipo "Did you mean …?" (falla 31), porque ayudan a desarrollar.
+
+En `production` se desactivan la introspección, el explorador y las sugerencias. `npm run test:seguridad` prueba los dos modos, así que no hace falta cambiar Compose para verificarlo.
+
+Para levantarlo en `production` a mano:
+
+1. En `docker-compose.yml`, cambiar `NODE_ENV: development` por `NODE_ENV: production`.
+2. En el mismo bloque `environment`, definir `CLAVE_INICIAL_ADMIN`, `CLAVE_INICIAL_VALENTINA`, `CLAVE_INICIAL_BARISTA`, `CLAVE_INICIAL_MOZO` y `CLAVE_INICIAL_CLIENTE`, porque en producción las claves no se generan y, sin ellas, las cuentas no se crean. Tienen que cumplir la política de contraseñas.
+3. Recrear la base: `docker compose down -v` y `docker compose up -d --build`.
+
+Esas claves no se suben al repositorio.
+
+### Bases creadas antes de un script nuevo
+
+Los scripts de `docker/initdb/` corren solo cuando el volumen de la base es
+nuevo. Si tu base ya existía, aplicá a mano los que se agregaron después:
+
+```bash
+docker compose exec -T db psql -U postgres -d origen < docker/initdb/03-pedidos-propietario.sql
+docker compose exec -T db psql -U postgres -d origen < docker/initdb/04-productos-nombre-unico.sql
+```
+
 ### Editar código
 
 El código está **montado desde el host** (`./src`, `./tests`, `./scripts`), así que
@@ -91,6 +115,12 @@ se edita con el IDE y el contenedor toma los cambios al reiniciar:
 ```bash
 docker compose restart app
 ```
+
+> **Después de cambiar código del servidor o tests, reiniciá antes de correr nada
+> en el contenedor** (`docker compose restart app`). Sin el reinicio, el contenedor
+> puede seguir viendo la copia anterior de los archivos y los tests fallan con
+> errores que no corresponden al código actual (por ejemplo, `X is not defined`
+> aunque `npm run typecheck` pase).
 
 ### Correr los tests
 
@@ -131,15 +161,32 @@ El objetivo es que termine en `✔` sin que se rompan los tests.
 
 ## 2. Usuarios de prueba
 
-| Usuario | Contraseña | Rol | Qué sirve para |
-|---|---|---|---|
-| `admin` | `admin` | admin | Credencial **por defecto** (falla de configuración) |
-| `valentina` | `origen2024` | admin | La dueña del negocio |
-| `barista` | `cafe123` | barista | Usuario legítimo no administrador |
-| `mozo` | `mozo123` | mozo | Personal de sala |
-| `cliente` | `cliente` | cliente | Para probar la **escalada de privilegios** |
+| Usuario | Rol | Qué sirve para |
+|---|---|---|
+| `admin` | admin | Administración del panel |
+| `valentina` | admin | La dueña del negocio |
+| `barista` | barista | Usuario legítimo no administrador |
+| `mozo` | mozo | Personal de sala |
+| `cliente` | cliente | Para probar que un rol sin permisos no entra al panel |
 
-Las contraseñas están en **texto plano** en la base (falla intencional).
+**Las contraseñas ya no son fijas.** El código no contiene ninguna clave
+(`src/inicializar.ts`):
+
+- La primera vez que arranca la app, cada cuenta que todavía no existe en la base
+  se crea con una **clave aleatoria**. La clave se guarda con bcrypt y se muestra
+  **una sola vez** en el log de la aplicación:
+
+  ```bash
+  docker compose logs app | grep 'clave generada'
+  ```
+
+- Para elegir la clave de una cuenta, definí `CLAVE_INICIAL_<USUARIO>` (por ejemplo
+  `CLAVE_INICIAL_ADMIN`) antes del primer arranque. Tiene que cumplir la política
+  de contraseñas; si no la cumple, la cuenta no se crea y el log dice por qué.
+- Con `NODE_ENV=production` no se generan claves: sin `CLAVE_INICIAL_<USUARIO>`
+  la cuenta no se crea.
+- Si una cuenta ya existe, no se toca. Para volver a generar las claves (y
+  perder los datos) usá `docker compose down -v` y levantá de nuevo.
 
 ---
 
@@ -187,15 +234,222 @@ cafeteria-origen/
 | GET | `/api/pedidos?mesa=` | Pedidos de todas las mesas |
 | GET | `/api/pedidos/:id` | Pedido con sus items |
 | PATCH | `/api/pedidos/:id/estado` | Cambiar estado |
-| GET | `/api/reportes/facturacion` | Total facturado |
-| GET | `/api/reportes/cantidad-vendida` | Unidades por tipo |
-| GET | `/api/reportes/mas-vendido` | Producto más vendido |
-| GET | `/api/reportes/ticket-promedio` | Ticket promedio |
-| GET | `/api/reportes/ventas-por-variedad?variedad=` | Ventas por origen |
-| GET | `/api/comentarios` · POST `/api/comentarios` | Reseñas |
-| POST | `/api/auth/login` · `/api/auth/logout` · GET `/api/auth/yo` | Sesión |
-| — | `/api/admin/*` | Panel (usuarios, productos, conexión, subida de archivos) |
+| POST | `/graphql`: `mutation login(usuario, contrasena)` · `mutation logout` · `query yo` | Sesión (ejemplos abajo) |
+| — | `/api/admin/*` | Panel (productos, subida de archivos, cambiar mi contraseña) |
 | GET | `/api/_diagnostico` | Diagnóstico del servidor |
+
+### GraphQL: sesión (`POST /graphql`)
+
+Iniciar y cerrar sesión y saber quién soy se hace por GraphQL. `login` abre la
+sesión (el servidor responde con la cookie de sesión), `logout` la cierra en el
+servidor y `yo` devuelve el usuario de la sesión actual.
+
+```graphql
+# Abre la sesión. Devuelve el usuario sin la contraseña. rol: ADMIN | BARISTA |
+# MOZO | CLIENTE. Cada intento cuenta contra el límite, también el que falla.
+mutation Login($usuario: String!, $contrasena: String!) {
+  login(usuario: $usuario, contrasena: $contrasena) { id usuario nombre rol }
+}
+# variables: { "usuario": "barista", "contrasena": "<la clave de la cuenta>" }
+# → { "data": { "login": { "id": "<id>", "usuario": "barista", "nombre": "Barista", "rol": "BARISTA" } } }
+
+# Cierra la sesión en el servidor (la cookie vieja deja de servir). Devuelve
+# true; llamarla sin sesión tampoco da error.
+mutation Logout {
+  logout
+}
+
+# El usuario de la sesión actual. Sin sesión devuelve null, no un error:
+# un visitante es válido.
+query Yo {
+  yo { id usuario nombre rol }
+}
+# sin sesión → { "data": { "yo": null } }
+```
+
+| Caso | `errors[0].extensions.code` |
+|---|---|
+| `login` con usuario o contraseña vacíos o demasiado largos | `BAD_USER_INPUT` |
+| `login` con usuario inexistente o contraseña incorrecta (mismo mensaje en los dos casos, para no revelar qué cuentas existen) | `UNAUTHENTICATED` |
+| `login` después de superar el máximo de intentos (5 por cuenta y 20 por IP cada 15 minutos) | `TOO_MANY_REQUESTS` |
+| `logout` y `yo` | nunca dan error de sesión |
+
+### GraphQL · administración (040)
+
+El panel de administración usa `POST /graphql`. Las cinco operaciones exigen
+sesión con rol **admin** en el servidor: sin sesión responden `UNAUTHENTICATED`
+y con otro rol `FORBIDDEN`.
+
+| Operación | Qué hace |
+|---|---|
+| `query usuarios` | Lista de usuarios (`id`, `usuario`, `nombre`, `rol`), nunca la contraseña |
+| `mutation cambiarRol(usuarioId, rol)` | Cambia el rol de **otro** usuario y cierra sus sesiones; el propio rol no se puede cambiar |
+| `query resumenVentas` | Facturación, pedidos, ticket promedio, más vendido y unidades por tipo |
+| `query reportePorOrigen(desde, hasta)` | Ventas por origen con detalle por producto; fechas opcionales `AAAA-MM-DD` |
+| `mutation probarConexion(host)` | Dice si hay conexión (`true`/`false`) con un servidor de la lista permitida |
+
+**Agregados al esquema de referencia:** `Usuario.nombre`, `ReporteOrigen.productos`
+y los tipos `VentaProductoOrigen`, `ProductoMasVendido`, `UnidadesPorTipo` y
+`ResumenVentas`, con su consulta `Query.resumenVentas`. La fuente de verdad es
+[`src/graphql/schema.graphql`](src/graphql/schema.graphql).
+
+**Cambio intencional:** la prueba de conexión ya no muestra la salida de `ping`.
+Solo responde sí o no, y únicamente para `127.0.0.1`, `localhost` y `db`.
+
+**Rutas REST quitadas** (ahora responden 404): `GET /api/admin/usuarios`,
+`PUT /api/admin/usuarios/:id`, `POST /api/admin/probar-conexion` y
+`/api/reportes/*` (`facturacion`, `cantidad-vendida`, `mas-vendido`,
+`ticket-promedio`, `ventas-por-variedad`). Ya no se puede editar la contraseña
+ni el nombre de usuario de otra cuenta: cada uno cambia la suya con
+`POST /api/admin/cambiar-contrasena`.
+
+#### Ejemplos de administración (sesión de admin)
+
+```graphql
+query Usuarios {
+  usuarios { id usuario nombre rol }
+}
+```
+
+```graphql
+mutation CambiarRol($usuarioId: ID!, $rol: Rol!) {
+  cambiarRol(usuarioId: $usuarioId, rol: $rol) { id usuario rol }
+}
+```
+
+Variables: `{ "usuarioId": "3", "rol": "BARISTA" }`. Con el id propio, o con una sesión que no es de admin, responde `FORBIDDEN`. Sin sesión, `UNAUTHENTICATED`.
+
+```graphql
+query ReportePorOrigen($desde: String, $hasta: String) {
+  reportePorOrigen(desde: $desde, hasta: $hasta) { origen unidades facturado }
+}
+```
+
+Variables: `{ "desde": "2026-12-01", "hasta": "2026-12-31" }`. Las dos fechas son opcionales y van en formato `AAAA-MM-DD`. Devuelve siempre los tres orígenes, con 0 si no hubo ventas.
+
+```graphql
+mutation ProbarConexion($host: String!) {
+  probarConexion(host: $host)
+}
+```
+
+Variables: `{ "host": "db" }`. Responde `true` o `false`. Solo acepta `127.0.0.1`, `localhost` y `db`. Cualquier otro host se rechaza y no se ejecuta nada.
+
+### Subida de imágenes (REST, spec 042)
+
+Es la única ruta REST del panel que deja la consigna: subir archivos por GraphQL agrega riesgos que no vale la pena asumir.
+
+- `POST /api/admin/imagenes`, con sesión de admin y el token de `GET /api/csrf-token` en la cabecera `X-CSRF-Token`.
+- Cuerpo JSON: `{ "nombre": "logo.png", "contenidoBase64": "iVBORw0KGgo…" }`.
+- Respuesta `200`: `{ "mensaje": "…", "url": "/uploads/<uuid>.png", "bytes": 68 }`. El nombre del archivo lo genera el servidor.
+- Solo acepta PNG válidos de hasta 2 MB. Cualquier otro archivo da `400` ("Sólo se aceptan PNG válidos de hasta 2 MB."). Sin sesión, `401`; con otro rol o sin token, `403`.
+- La ruta vieja `POST /api/admin/subir-archivo` responde `404`.
+- En el panel se usa con `window.subirImagen(nombre, contenidoBase64)` de `public/js/graphql.js`.
+
+### GraphQL: catálogo (`POST /graphql`)
+
+El sitio público ya pide el menú por GraphQL. `GET /api/productos` queda solo
+para el panel hasta que se migre el ABM de productos.
+
+```graphql
+# Menú filtrado. Todos los filtros son opcionales y se cumplen a la vez:
+# tipo (EXPRESO | FILTRADO | PASTELERIA), origen, texto (sin acentos ni
+# mayúsculas; busca en nombre y descripción) y precioMax (inclusivo).
+query Productos($filtro: FiltroProductos) {
+  productos(filtro: $filtro) { id tipo nombre descripcion tamanio gramosCafe precio variedad { nombre descripcion } }
+}
+# variables: { "filtro": { "tipo": "FILTRADO", "origen": "Etiopía", "precioMax": 7000 } }
+# → filtrado pocillo ($4.640) y filtrado mediano ($6.800) de Etiopía
+
+# Un producto, aunque esté dado de baja (activo: false). Si no existe o el id
+# no es válido, devuelve null, no un error.
+query Producto($id: ID!) {
+  producto(id: $id) { id nombre precio activo }
+}
+# variables: { "id": "5" } → Espresso Mediano Colombia, $7.360
+```
+
+Un filtro inválido (texto de más de 100 caracteres, origen de más de 40 o
+`precioMax` negativo) devuelve `errors[0].extensions.code = "BAD_USER_INPUT"`.
+
+### GraphQL: reseñas (`POST /graphql`)
+
+Las reseñas ya no usan `/api/comentarios`: leer es público, publicar exige sesión
+(cualquier rol) y eliminar es solo para admin.
+
+```graphql
+# Públicas, de la más nueva a la más vieja. creadaEn en ISO 8601.
+query Resenas {
+  resenas { id autor texto puntaje creadaEn }
+}
+
+# Requiere sesión. No hay argumento autor: sale del nombre visible de la
+# sesión ("Cliente" si no tiene). texto: 1 a 500 caracteres, se guarda tal
+# cual; puntaje: entero de 1 a 5.
+mutation CrearResena($texto: String!, $puntaje: Int!) {
+  crearResena(texto: $texto, puntaje: $puntaje) { id autor texto puntaje creadaEn }
+}
+# variables: { "texto": "Muy rico el expreso", "puntaje": 5 }
+
+# Solo admin. Baja definitiva; devuelve la reseña eliminada.
+mutation EliminarResena($id: ID!) {
+  eliminarResena(id: $id) { id }
+}
+# variables: { "id": "3" }
+```
+
+| Caso | `errors[0].extensions.code` |
+|---|---|
+| Publicar o eliminar sin sesión | `UNAUTHENTICATED` |
+| Eliminar con un rol que no es admin (aunque la reseña no exista) | `FORBIDDEN` |
+| Texto vacío o de más de 500 caracteres; puntaje fuera de 1..5 | `BAD_USER_INPUT` |
+| Eliminar una reseña que no existe | `NOT_FOUND` |
+
+### GraphQL: ABM de productos (`POST /graphql`)
+
+Estas tres mutations no están en el esquema de referencia del enunciado: las
+agrega la spec 012. Son solo para admin. Las rutas REST del panel
+(`/api/admin/productos`) siguen hasta que se migre esa sección del panel.
+
+```graphql
+# Alta. Un café lleva origen, tamanio, gramosCafe y precioPorGramo; una
+# pastelería no lleva ninguno. El precio final lo calcula el servidor.
+mutation CrearProducto($datos: ProductoNuevo!) {
+  crearProducto(datos: $datos) { id nombre tipo precio activo }
+}
+# variables: { "datos": { "nombre": "Filtrado Jarra Colombia", "tipo": "FILTRADO",
+#   "origen": "Colombia", "tamanio": "Jarra", "gramosCafe": 40,
+#   "precioBase": 3200, "precioPorGramo": 180 } }  → precio 10400
+
+# Modificación parcial: lo que no se manda se conserva. null en origen,
+# tamanio o gramosCafe los borra (para pasar un café a pastelería).
+# { "activo": true } reactiva un producto dado de baja.
+mutation ActualizarProducto($id: ID!, $cambios: CambiosProducto!) {
+  actualizarProducto(id: $id, cambios: $cambios) { id nombre precio activo }
+}
+# variables: { "id": "19", "cambios": { "precioBase": 2800 } }  → muffin a $2.800
+
+# Baja lógica (activo: false): sale del menú, los pedidos viejos lo siguen
+# nombrando. Repetirla no da error.
+mutation EliminarProducto($id: ID!) {
+  eliminarProducto(id: $id) { id activo }
+}
+```
+
+| Caso | `errors[0].extensions.code` |
+|---|---|
+| Sin sesión | `UNAUTHENTICATED` |
+| Rol que no es admin (aunque el producto no exista) | `FORBIDDEN` |
+| Id inexistente o inválido | `NOT_FOUND` |
+| Dato fuera de rango, incoherente con el tipo o nombre repetido (sin distinguir mayúsculas) | `BAD_USER_INPUT` |
+
+Para conectar el panel (`admin.js`) con `consultar()`:
+
+```js
+var OP_CREAR_PRODUCTO = 'mutation CrearProducto($datos: ProductoNuevo!) { crearProducto(datos: $datos) { id nombre tipo precio activo } }';
+var OP_ACTUALIZAR_PRODUCTO = 'mutation ActualizarProducto($id: ID!, $cambios: CambiosProducto!) { actualizarProducto(id: $id, cambios: $cambios) { id nombre precio activo } }';
+var OP_ELIMINAR_PRODUCTO = 'mutation EliminarProducto($id: ID!) { eliminarProducto(id: $id) { id activo } }';
+```
 
 ### Reglas de negocio
 
@@ -236,7 +490,7 @@ La tabla es un resumen; el **inventario detallado con archivo y línea** está e
 | 17 | **Enumeración de usuarios** en el login | `routes/auth.routes.ts` | AUTH-12 |
 | 18 | **Autorización ausente**: cualquier usuario entra al panel | `routes/admin.routes.ts` | AUTH-14 |
 | 19 | **Escalada de privilegios**: cualquiera se cambia el rol a admin | `routes/admin.routes.ts` | AUTH-15 |
-| 20 | **Inyección de comandos** en "probar conexión" | `routes/admin.routes.ts` | CMD-01/02/03 |
+| 20 | **Inyección de comandos** en "probar conexión" | `graphql/resolvers/Mutation.ts`, `services/conexion.service.ts` | CMD-01/02/03 |
 | 21 | **Exposición de secretos** por `/api/_diagnostico` | `routes/debug.routes.ts` | CFG-03/04 |
 | 22 | **Stack traces al cliente** | `middleware/errores.ts` | VAL-06 |
 | 23 | **Sin cabeceras de seguridad** (helmet, CSP) | `app.ts` | XSS-03 / CFG-01 |
@@ -271,4 +525,5 @@ El apunte es explícito: **se observa y se defiende, no se automatiza**.
 
 ## 7. Entregables del alumno
 
-Copiar el link del repositorio en [`Documento de Google Sheet`](https://docs.google.com/spreadsheets/d/1pDqMmQXn5BgECrv8xF_jXD2uE_Iyz9xq38HmnOxnvBU/edit?gid=0#gid=0)
+Copiar el link del repositorio en [`Documento de Google Sheet`](https://docs.google.com/spreadsheets/d/1pDqMmQXn5BgECrv8xF_jXD2uE_Iyz9xq38HmnOxnvBU/edit?gid=0#gid=0).
+Link al video explicativo del proyecto: https://youtu.be/xjLOewTOAA4.

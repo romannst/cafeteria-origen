@@ -1,0 +1,34 @@
+# Fragmento SDL de 011-resenas.
+# Se integra en src/graphql/schema.graphql.
+
+type Resena {
+  id: ID!
+  autor: String!      # nombre visible del usuario de la sesión, o "Cliente"; nunca el login
+  texto: String!      # tal cual se guardó; el front lo muestra con textContent
+  puntaje: Int!       # 1 a 5
+  creadaEn: String!   # ISO 8601
+}
+
+extend type Query {
+  "Todas las reseñas, de la más nueva a la más vieja. Pública."
+  resenas: [Resena!]!
+}
+
+extend type Mutation {
+  "Publica una reseña. Requiere sesión (cualquier rol). El autor sale de la sesión."
+  crearResena(texto: String!, puntaje: Int!): Resena!
+
+  "Elimina una reseña (baja definitiva, como en el TP4). Solo ADMIN. Devuelve la eliminada."
+  eliminarResena(id: ID!): Resena!
+}
+
+# Errores (extensions.code), en este orden:
+#   UNAUTHENTICATED  sin sesión o sesión vencida
+#   BAD_USER_INPUT   texto vacío o solo espacios | texto > 500 caracteres
+#                    | puntaje fuera de 1..5 | puntaje no entero (coerción de GraphQL)
+# Mandar un argumento `autor` es un error de validación de GraphQL: el argumento no existe.
+#
+# eliminarResena, en este orden:
+#   UNAUTHENTICATED  sin sesión
+#   FORBIDDEN        rol distinto de admin (aunque la reseña no exista)
+#   NOT_FOUND        id inexistente o que no es un entero positivo

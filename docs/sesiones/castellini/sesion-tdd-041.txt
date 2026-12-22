@@ -1,0 +1,2443 @@
+ ▐▛███▛█   Claude Code v2.1.353
+▝▜██████▀  Opus 5.5 with medium effort · Claude Pro
+ ▝▝   ▝▝   ~/Escritorio/TP_5/cafeteria-origen
+
+
+❯ Vamos a escribir la spec 041 con Spec-Kit, siguiendo AGENTS.md y la           
+  constitución. Ya estoy en la rama spec/castellini-041-batching: no crees otra 
+  rama. Es la falla 29 de la consigna, que dice: "PEGAR ACÁ EL TEXTO DE LA      
+  FALLA 29". Hoy src/graphql/servidor.ts no declara allowBatchedHttpRequests    
+  (Apollo 4 lo trae en false por defecto), así que la spec tiene que pedir:     
+  dejarlo explícito en false, un test que mande un array de operaciones (por    
+  ejemplo varios login) y compruebe que se rechaza sin ejecutar ninguna, y un   
+  control nuevo en scripts/check-security.ts que falle si la opción no está     
+  escrita en false. Antes de correr /speckit-specify mostrame qué controles GQL 
+  tiene hoy check-security.ts y cómo responde hoy el servidor a un array. Los   
+  CA en Dado/Cuando/Entonces. No toques código ni tests.                        
+
+  Listed 2 directories, ran 3 shell commands, recalled 2 memories · 2 failed (ctrl+o to expand)
+
+● Sigo sondeando cómo responde el servidor a un array; ahora armo la app
+  directamente desde src/ en vez de usar el helper de tests (ese importa
+  vitest).
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Antes de correr /speckit-specify te muestro las dos cosas que pediste. Todavía
+  no escribí la spec ni toqué código ni tests.
+
+  1. Controles GQL que tiene hoy scripts/check-security.ts
+
+  ┌────────┬───────────────────────────────┬───────────────────────┬─────────┐
+  │   ID   │           Qué busca           │        Archivo        │ Crítico │
+  ├────────┼───────────────────────────────┼───────────────────────┼─────────┤
+  │ GQL-01 │ csrfPrevention: true          │ servidor.ts           │ sí      │
+  ├────────┼───────────────────────────────┼───────────────────────┼─────────┤
+  │ GQL-02 │ introspection: !produccion    │ servidor.ts           │ sí      │
+  │        │ (falla 25)                    │                       │         │
+  ├────────┼───────────────────────────────┼───────────────────────┼─────────┤
+  │ GQL-03 │ includeStacktraceInErrorRespo │ servidor.ts           │ sí      │
+  │        │ nses: false                   │                       │         │
+  ├────────┼───────────────────────────────┼───────────────────────┼─────────┤
+  │ GQL-04 │ MAX_PROFUNDIDAD ≤ 6 y la      │ seguridad.ts          │ sí      │
+  │        │ comparación (falla 27)        │                       │         │
+  ├────────┼───────────────────────────────┼───────────────────────┼─────────┤
+  │ GQL-05 │ MAX_ALIAS y la comparación    │ seguridad.ts          │ sí      │
+  │        │ (falla 26)                    │                       │         │
+  ├────────┼───────────────────────────────┼───────────────────────┼─────────┤
+  │        │ se llama a                    │                       │         │
+  │ GQL-06 │ reservarIntentoDeLogin(       │ resolvers/Mutation.ts │ sí      │
+  │        │ (falla 26)                    │                       │         │
+  ├────────┼───────────────────────────────┼───────────────────────┼─────────┤
+  │ GQL-07 │ validationRules: …            │ servidor.ts           │ sí      │
+  │        │ reglasDeSeguridad(            │                       │         │
+  └────────┴───────────────────────────────┴───────────────────────┴─────────┘
+
+  Todos son de tipo presente con una expresión regular. El control nuevo sería
+  GQL-08: tipo: 'presente', archivos: ['src/graphql/servidor.ts'], patrón
+  /allowBatchedHttpRequests\s*:\s*false/, crítico. Hoy fallaría, que es lo
+  esperable mientras la spec esté en rojo. El comentario de la sección dice
+  "fallas 25 a 27", así que habría que sumarle la 29.
+
+  2. Cómo responde hoy el servidor a un array
+
+  Probé con un script aparte en
+  /tmp/claude-1000/s/170828745390/scratchpad/sonda-batch.ts, que no está en el
+  repo. Usa el crearManejadorGraphQL real, con produccion: true, y manda un
+  array de 3 login:
+
+  status 400 | content-type application/json; charset=utf-8
+  {"errors":[{"message":"Operation batching 
+  disabled.","extensions":{"code":"BAD_USER_INPUT"}}]}
+
+  - Apollo 4.13.0 ya lo rechaza por el valor por defecto. Como la base apuntaba
+    a una dirección inválida a propósito y no apareció ningún error de conexión,
+    ninguna operación se ejecutó.
+  - La respuesta es un único objeto con errors, no un array de resultados.
+  - El mensaje está en inglés. La regla 5 de AGENTS.md pide mensajes en
+    castellano.
+
+  Por eso un test que mande el array hoy pasaría en verde aunque la opción no
+  esté escrita. Lo que queda en rojo de entrada es GQL-08, salvo que la spec
+  pida un mensaje en castellano.
+
+  Antes de especificar necesito dos cosas
+
+  1. El texto de la falla 29. En lo que pegaste quedó el marcador "PEGAR ACÁ EL 
+     TEXTO DE LA FALLA 29". Pasame el texto de la consigna para citarlo en la
+     spec.
+  2. ¿El mensaje de error va en castellano? Hay dos opciones:
+     - (a) Aceptar el de Apollo y que los criterios de aceptación (CA) controlen
+       sólo el estado 400, el código BAD_USER_INPUT y que no se ejecute ninguna
+       operación.
+     - (b) Pedir que formatearError lo traduzca, por ejemplo a "No se aceptan
+       varias operaciones en una misma petición.". Así cumple la regla 5 y
+       además el test arranca en rojo de verdad.
+
+     Recomiendo la (b).
+
+  Con eso corro /speckit-specify en esta rama, sin crear otra, con los CA en
+  Dado/Cuando/Entonces. Los CA quedan numerados desde CA-1 y una vez escritos no
+  se renumeran, como pide una memoria de este proyecto.
+
+✻ Worked for 44s · done 9:57
+
+❯ 1) La falla 29 de la consigna dice: "PEGAR ACÁ EL TEXTO DEL PDF". 2) Opción   
+  (b): formatearError traduce el rechazo a "No se aceptan varias operaciones en 
+  una misma petición." con BAD_USER_INPUT, igual que hicimos con las fallas 25  
+  a 27. Además, mantené en la spec el control nuevo de check:security que       
+  exige allowBatchedHttpRequests: false escrito en servidor.ts. Corré           
+  /speckit-specify.                                                             
+
+● Skill(speckit-specify)
+  ⎿  Loaded skill
+
+  Listed 2 directories, ran 2 shell commands · 1 failed (ctrl+o to expand)
+
+● Aviso: no tengo PowerShell para correr el resolutor de plantillas. Estoy
+  revisando si hay capas extra (presets, overrides, extensions); si no hay, la
+  plantilla base es la plantilla completa.
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+● No hay capas overrides, presets ni extensions, así que uso la plantilla base.
+  Ahora verifico cómo se comporta con un array de una operación, uno vacío y en
+  modo desarrollo, y busco el documento de seguridad. · summary
+
+  Searched for 1 pattern, ran 1 shell command (ctrl+o to expand)
+
+● Escribo la spec y su checklist.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Write(specs/041-falla-29-batching/spec.md)
+  ⎿  Wrote 173 lines to specs/041-falla-29-batching/spec.md
+       1 # Feature Specification: Falla 29, varias operaciones en una mis
+         ma petición (batching)
+       2 
+       3 **Feature Branch**: `spec/castellini-041-batching`
+       4 
+       5 **Created**: 2026-12-19
+       6 
+       7 **Status**: Draft
+       8 
+       9 **Input**: User description: "Falla 29 del TP final. Texto de la
+     … +165 lines (~9 KB) (ctrl+o to expand)
+
+● Write(specs/041-falla-29-batching/checklists/requirements.md)
+  ⎿  Wrote 35 lines to
+     specs/041-falla-29-batching/checklists/requirements.md
+       1 # Specification Quality Checklist: Falla 29, varias operaciones
+         en una misma petición
+       2 
+       3 **Purpose**: Validate specification completeness and quality bef
+         ore proceeding to planning
+       4 **Created**: 2026-12-19
+       5 **Feature**: [spec.md](../spec.md)
+       6 
+       7 ## Content Quality
+       8 
+     … +27 lines (ctrl+o to expand)
+
+● La spec 041 está escrita en specs/041-falla-29-batching/spec.md, con su
+  checklist en specs/041-falla-29-batching/checklists/requirements.md. Falta una
+  sola cosa: el texto de la falla 29. En tu mensaje vino otra vez el marcador
+  "PEGAR ACÁ EL TEXTO DEL PDF", así que no lo inventé y dejé un [NEEDS 
+  CLARIFICATION] en el Input de la spec.
+
+  Trabajé en la rama actual, sin crear otra. No toqué código ni tests y no hice
+  commit. Además actualicé .specify/feature.json, que está en .gitignore, para
+  que /speckit-plan encuentre la carpeta.
+
+  Qué pide la spec:
+  - Rechazo de lotes (CA-1 a CA-4): cualquier array se rechaza con HTTP 400, un
+    único BAD_USER_INPUT y el mensaje "No se aceptan varias operaciones en una
+    misma petición.", sin data y sin verificar contraseñas.
+    - Pasa lo mismo con 3 login, con una consulta y una mutación mezcladas, con
+      un array de 1 operación y con uno vacío.
+    - Es igual en producción y en desarrollo.
+  - Uso normal (CA-5, CA-6): el login suelto sigue igual, y un lote rechazado no
+    gasta intentos del límite de la falla 26.
+  - Control, test y documento (CA-7 a CA-9):
+    - Control crítico GQL-08 en scripts/check-security.ts: falla si
+      allowBatchedHttpRequests: false no está escrito en servidor.ts.
+    - Test en la batería de seguridad.
+    - Sección de la falla 29 en informe/SEGURIDAD-GRAPHQL.md.
+  - De dónde sale el rojo: antes de escribir los CA probé un array de 1
+    operación, uno vacío y uno mixto. Hoy todos se rechazan con el mensaje en
+    inglés "Operation batching disabled.", así que lo que falla al principio es
+    el mensaje (CA-1 a CA-4) y el control GQL-08 (CA-7).
+
+  Conflicto con la constitución: dice que spec.md no nombra tecnología. Como
+  pediste dejar el control en la spec, FR-006, FR-007 y CA-7 nombran
+  allowBatchedHttpRequests, servidor.ts y GQL-08. Lo justifiqué en Assumptions
+  con el precedente de la spec 003 (GQL-02) y lo marqué como excepción en la
+  checklist. Tu revisor puede objetarlo en el PR.
+
+  Checklist: pasan todos los ítems salvo la cita que falta y esa excepción
+  técnica, que deja tres ítems sin tildar.
+
+  Pregunta 1: texto de la falla 29
+
+  Contexto: el campo Input de la spec dice [NEEDS CLARIFICATION: falta el texto 
+  de la falla 29 de la consigna…].
+
+  Qué necesito: la cita textual de la falla 29.
+
+  ┌────────┬─────────────────────┬──────────────────────────────────────────┐
+  │ Opción │      Respuesta      │               Qué implica                │
+  ├────────┼─────────────────────┼──────────────────────────────────────────┤
+  │ A      │ Me pegás el texto   │ Lo copio tal cual en el Input y reviso   │
+  │        │ del PDF             │ que los CA cubran todo lo que pide       │
+  ├────────┼─────────────────────┼──────────────────────────────────────────┤
+  │        │                     │ La spec queda en Draft y se puede pasar  │
+  │ B      │ Dejarlo pendiente   │ a /speckit-plan, pero el revisor no      │
+  │        │                     │ puede contrastar los CA con la consigna  │
+  ├────────┼─────────────────────┼──────────────────────────────────────────┤
+  │        │ Otra fuente, por    │                                          │
+  │ Custom │ ejemplo la ruta del │ Lo leo de ahí                            │
+  │        │  PDF en el repo     │                                          │
+  └────────┴─────────────────────┴──────────────────────────────────────────┘
+
+  Tu elección: quedo a la espera.
+
+  Cuando lo resuelvas, el paso siguiente es /speckit-plan, o /speckit-clarify si
+  querés revisar algo más. Los CA ya quedaron numerados del CA-1 al CA-9 y no
+  se van a renumerar.
+
+✻ Worked for 1m 47s · done 10:01
+
+❯ Mostrame solo la lista de CA de spec.md, numerados, y decime si dejaste       
+  alguna marca [NEEDS CLARIFICATION].                                           
+
+● Estos son los criterios de aceptación de specs/041-falla-29-batching/spec.md:
+
+  - CA-1: Dado el servidor en funcionamiento, Cuando alguien manda en una sola
+    petición una lista con 3 operaciones de login para la cuenta admin, cada una
+    con una contraseña distinta, Entonces la petición se rechaza como inválida
+    (HTTP 400) con un único error BAD_USER_INPUT y el mensaje fijo "No se
+    aceptan varias operaciones en una misma petición.". La respuesta no trae
+    data y no se verifica ninguna contraseña.
+  - CA-2: Dado el servidor en funcionamiento, Cuando alguien manda una lista que
+    mezcla una consulta y una mutación, Entonces recibe el mismo rechazo de
+    CA-1 y no se ejecuta ninguna de las dos.
+  - CA-3: Dado el servidor en funcionamiento, Cuando alguien manda una lista con
+    una sola operación, o una lista vacía, Entonces recibe el mismo rechazo de
+    CA-1. Lo que decide es que el cuerpo sea una lista, no cuántas operaciones
+    trae.
+  - CA-4: Dado el servidor en modo producción y también en modo desarrollo,
+    Cuando alguien manda la lista de CA-1, Entonces en los dos modos recibe el
+    mismo rechazo, con el mismo código y el mismo mensaje.
+  - CA-5: Dado el servidor en funcionamiento, Cuando alguien manda una sola
+    operación de login (no una lista) con la contraseña correcta, Entonces
+    inicia sesión igual que antes de esta corrección.
+  - CA-6: Dado que ya se rechazó una lista con 5 intentos de login con
+    contraseñas incorrectas para admin, Cuando admin hace un login suelto con la
+    contraseña correcta, Entonces inicia sesión: el lote rechazado no consumió
+    ningún intento del límite de la falla 26.
+  - CA-7: Dado la verificación de seguridad del proyecto (npm run 
+    check:security), Cuando se ejecuta, Entonces incluye un control crítico
+    nuevo, GQL-08. Pasa sólo si src/graphql/servidor.ts tiene escrito
+    allowBatchedHttpRequests: false, y da ✘ crítico si la opción no está escrita
+    o está en true.
+  - CA-8: Dado la batería de seguridad del proyecto (npm run test:seguridad),
+    Cuando se ejecuta, Entonces incluye al menos un test de la falla 29 que
+    falla si el servidor vuelve a aceptar listas de operaciones o si el rechazo
+    deja de usar el mensaje fijo en castellano.
+  - CA-9: Dado el documento de seguridad de GraphQL, Cuando se busca la falla
+    29, Entonces tiene las cuatro partes (qué es, cómo se observó en localhost
+    con la respuesta antes de la corrección, cómo se corrigió y qué test la
+    cubre) y además una reflexión sobre un proyecto real.
+
+  Marcas [NEEDS CLARIFICATION]: dejé una sola, en el campo Input del encabezado.
+  Ahí falta el texto de la falla 29 de la consigna, porque en los dos mensajes
+  vino el marcador del PDF en lugar del texto. Ningún criterio ni requisito
+  tiene marcas.
+
+✻ Crunched for 9s · done 10:01
+
+❯ La falla 29 de la consigna dice: "PEGAR EL TEXTO DEL PDF". Reemplazá la marca 
+  [NEEDS CLARIFICATION] con eso. Después mostrame los CA-1 a CA-6 y, si están   
+  bien, seguí con /speckit-plan y /speckit-tasks. Todavía no hagas commit.      
+
+● No reemplacé la marca y todavía no corrí /speckit-plan ni /speckit-tasks. El
+  texto que pegaste, "PEGAR EL TEXTO DEL PDF", es otra vez un marcador: es la
+  tercera vez que llega uno en lugar de la cita. Si lo pongo en el Input, la
+  spec citaría como consigna un texto que no lo es, y el revisor no podría
+  contrastar los CA con la falla real.
+
+  Estos son los CA-1 a CA-6 de specs/041-falla-29-batching/spec.md, sin cambios:
+
+  - CA-1: Dado el servidor en funcionamiento, Cuando alguien manda en una sola
+    petición una lista con 3 operaciones de login para la cuenta admin, cada una
+    con una contraseña distinta, Entonces la petición se rechaza como inválida
+    (HTTP 400) con un único error BAD_USER_INPUT y el mensaje fijo "No se
+    aceptan varias operaciones en una misma petición.". La respuesta no trae
+    data y no se verifica ninguna contraseña.
+  - CA-2: Dado el servidor en funcionamiento, Cuando alguien manda una lista que
+    mezcla una consulta y una mutación, Entonces recibe el mismo rechazo de
+    CA-1 y no se ejecuta ninguna de las dos.
+  - CA-3: Dado el servidor en funcionamiento, Cuando alguien manda una lista con
+    una sola operación, o una lista vacía, Entonces recibe el mismo rechazo de
+    CA-1. Lo que decide es que el cuerpo sea una lista, no cuántas operaciones
+    trae.
+  - CA-4: Dado el servidor en modo producción y también en modo desarrollo,
+    Cuando alguien manda la lista de CA-1, Entonces en los dos modos recibe el
+    mismo rechazo, con el mismo código y el mismo mensaje.
+  - CA-5: Dado el servidor en funcionamiento, Cuando alguien manda una sola
+    operación de login (no una lista) con la contraseña correcta, Entonces
+    inicia sesión igual que antes de esta corrección.
+  - CA-6: Dado que ya se rechazó una lista con 5 intentos de login con
+    contraseñas incorrectas para admin, Cuando admin hace un login suelto con la
+    contraseña correcta, Entonces inicia sesión: el lote rechazado no consumió
+    ningún intento del límite de la falla 26.
+
+  Mirándolos de nuevo, me parecen correctos. Cada uno se puede probar sin base
+  de datos, mockeando el servicio, y CA-1 a CA-4 hoy fallan sólo por el mensaje,
+  que es lo que corresponde a un commit en rojo.
+
+  ¿Cómo sigo? Hay dos opciones:
+  - (a) Me pegás el texto real de la falla 29, o la ruta del PDF si está en el
+    repo, y lo cito en la spec. Después corro /speckit-plan y /speckit-tasks.
+  - (b) Corro /speckit-plan y /speckit-tasks ahora y dejo la marca hasta que
+    tengas la cita. Si la consigna pide algo más, habría que ajustar la spec y
+    el plan después.
+
+  En ninguno de los dos casos hago commit.
+
+✻ Crunched for 15s · done 10:02
+
+❯ Seguí con /speckit-plan y /speckit-tasks dejando la marca                     
+
+● Skill(speckit-plan)
+  ⎿  Loaded skill
+
+  Searched for 1 pattern, ran 2 shell commands (ctrl+o to expand)
+
+● Write(specs/041-falla-29-batching/research.md)
+  ⎿  Wrote 58 lines to specs/041-falla-29-batching/research.md
+       1 # Research 041 — Falla 29, batching de operaciones
+       2 
+       3 Todo lo de este archivo se observó el 2026-12-19 en `localhost`,
+          con un script aparte (no
+       4 versionado) que monta `crearManejadorGraphQL` real sobre Express
+         , con la base apuntando a una
+       5 dirección inválida a propósito.
+       6 
+       7 ## R1. Qué hace hoy Apollo 4.13 con un cuerpo que es un array
+       8 
+     … +50 lines (ctrl+o to expand)
+
+● Write(specs/041-falla-29-batching/contracts/respuesta-batching.md)
+  ⎿  Wrote 36 lines to
+     specs/041-falla-29-batching/contracts/respuesta-batching.md
+       1 # Contrato — Rechazo de un lote de operaciones (falla 29)
+       2 
+       3 ## Petición
+       4 
+       5 `POST /graphql`, `Content-Type: application/json`, cuerpo que es
+          un **array JSON** (de
+       6 cualquier largo, incluido 0), por ejemplo:
+       7 
+       8 ```json
+       9 [
+     … +27 lines (ctrl+o to expand)
+
+● Write(specs/041-falla-29-batching/quickstart.md)
+  ⎿  Wrote 26 lines to specs/041-falla-29-batching/quickstart.md
+       1 # Quickstart 041 — Verificar la falla 29
+       2 
+       3 ## Tests (sin base de datos)
+       4 
+       5 ```bash
+       6 npx vitest run tests/seguridad/falla-29-batching.test.ts tests/u
+         nit/graphql/formatear-error.test.ts
+       7 npm run check:security        # tiene que mostrar ✔ GQL-08 y nin
+         gún ✘ crítico
+       8 ```
+     … +18 lines (ctrl+o to expand)
+● Ya escribí research.md, el contrato y quickstart.md. Ahora escribo plan.md y
+  después corro /speckit-tasks.
+
+● Write(specs/041-falla-29-batching/plan.md)
+  ⎿  Wrote 164 lines to specs/041-falla-29-batching/plan.md
+       1 # Implementation Plan: Falla 29, varias operaciones en una misma
+          petición (batching)
+       2 
+       3 **Branch**: `spec/castellini-041-batching` | **Date**: 2026-12-1
+         9 | **Spec**: [spec.md](spec.md)
+       4 
+       5 **Input**: Feature specification from `/specs/041-falla-29-batch
+         ing/spec.md`
+       6 
+       7 ## Summary
+     … +157 lines (ctrl+o to expand)
+
+● Skill(speckit-tasks)
+  ⎿  Loaded skill
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+● Write(specs/041-falla-29-batching/tasks.md)
+  ⎿  Wrote 164 lines to specs/041-falla-29-batching/tasks.md
+      1 # Tasks: Falla 29, varias operaciones en una misma petición (batc
+        hing)
+      2 
+      3 **Input**: Design documents from `/specs/041-falla-29-batching/`
+      4 
+      5 **Prerequisites**: plan.md, spec.md, research.md, quickstart.md,
+        contracts/respuesta-batching.md (no hay data-model.md: la falla n
+        o toca datos)
+      6 
+      7 **Tests**: obligatorios (constitución, principio II, y AGENTS.md
+     … +158 lines (~10 KB) (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Generé el plan y las tareas para la spec 041. La marca [NEEDS CLARIFICATION]
+  sigue en el Input de spec.md. No toqué código ni tests y no hice commit: lo
+  único nuevo en git status es specs/041-falla-29-batching/. Como en este equipo
+  no hay PowerShell, armé plan.md y tasks.md desde sus plantillas, sin los
+  scripts .ps1, y no hay hooks registrados.
+
+  Archivos nuevos en specs/041-falla-29-batching/:
+  - plan.md: el diseño, el Constitution Check y la justificación de la
+    excepción.
+  - research.md: lo que observé y las decisiones tomadas.
+  - contracts/respuesta-batching.md: el contrato de la respuesta.
+  - quickstart.md: cómo verificar la falla, a mano y con tests.
+  - tasks.md: 23 tareas.
+
+  No hay data-model.md porque la falla no toca datos.
+
+  Decisiones del plan:
+  - Traducción del mensaje: se hace en formatearError, igual que el mensaje de
+    introspección de la falla 25. Se compara el texto exacto Operation batching 
+    disabled. y se reemplaza por MENSAJE_BATCHING, con BAD_USER_INPUT.
+  - Prueba de CA-7: check-security.ts no exporta nada, así que el test lo
+    ejecuta como proceso y busca la línea ✔ GQL-08.
+  - Mensaje en los tests: va como texto literal, no importado. Así el commit en
+    rojo compila y falla por la conducta, como pide la constitución.
+
+  Tareas (23):
+
+  ┌────────────────────────────┬───────────┬────────────────────────────────┐
+  │            Fase            │  Tareas   │            Commits             │
+  ├────────────────────────────┼───────────┼────────────────────────────────┤
+  │ Preparación y base         │ T001–T002 │ —                              │
+  ├────────────────────────────┼───────────┼────────────────────────────────┤
+  │ US1, rechazar lotes (MVP)  │ T003–T010 │ test(rojo) y feat(verde)       │
+  ├────────────────────────────┼───────────┼────────────────────────────────┤
+  │ US2, operaciones sueltas   │ T011–T013 │ test: de regresión             │
+  ├────────────────────────────┼───────────┼────────────────────────────────┤
+  │ US3, GQL-08, opción        │ T014–T020 │ test(rojo), feat(verde) y docs │
+  │ explícita e informe        │           │                                │
+  ├────────────────────────────┼───────────┼────────────────────────────────┤
+  │ Cierre                     │ T021–T023 │ refactor, checklist de PR y    │
+  │                            │           │ cita de la consigna            │
+  └────────────────────────────┴───────────┴────────────────────────────────┘
+
+  Se pueden hacer en paralelo T007 con T003–T006, T014 con T015–T016, y el
+  informe (T020) una vez cerrada US1.
+
+  Para decidir antes del PR:
+  - CA-5 y CA-6 pasan desde el primer momento. Protegen contra regresiones,
+    porque hoy no hay nada pendiente en esa conducta. Las dejé en un commit
+    test: propio que el PR tiene que declarar así. Si tu revisor exige que todo
+    commit de tests esté en rojo, se pueden sumar al commit en rojo de US1.
+  - Posible conflicto con la spec 013 (falla 31). Las dos tocan la misma parte
+    de formatearError. Lo dejé anotado como riesgo en el plan.
+  - La cita de la consigna queda para T023. Cuando la tengas, si pide algo más,
+    los CA nuevos se agregan al final (CA-10 en adelante) sin renumerar los
+    existentes.
+
+✻ Brewed for 2m 21s · done 10:08
+
+❯ El texto de la falla 29 en la consigna (tabla de la página 8) es: "29 ·       
+  Batching sin límite · Cómo se explota: un arreglo de 500 operaciones en un    
+  solo POST · Defensa: batching deshabilitado, o un máximo de 5 operaciones por 
+  petición". Reemplazá la marca [NEEDS CLARIFICATION] con esa cita y agregá en  
+  la spec que elegimos la primera defensa (batching deshabilitado) y por qué    
+  no el máximo de 5. Mostrame la edición.                                       
+
+● Update(specs/041-falla-29-batching/spec.md)
+  ⎿  Added 3 lines, removed 3 lines
+       6 
+       7  **Status**: Draft
+       8 
+       9 -**Input**: User description: "Falla 29 del TP final. Texto de l
+         -a consigna:                                                    
+      10 -[NEEDS CLARIFICATION: falta el texto de la falla 29 de la consi
+         -gna. En el pedido quedó el                                     
+      11 -marcador «PEGAR ACÁ EL TEXTO DEL PDF»; hay que reemplazarlo por
+         - la cita textual del PDF].                                     
+       9 +**Input**: User description: "Falla 29 del TP final. Texto de l
+         +a consigna (tabla de la                                        
+      10 +página 8): «29 · Batching sin límite · Cómo se explota: un arre
+         +glo de 500 operaciones en un                                   
+      11 +solo POST · Defensa: batching deshabilitado, o un máximo de 5 o
+         +peraciones por petición».                                      
+      12  Hoy el servidor no declara si acepta varias operaciones en una
+          misma petición; lo rechaza
+      13  sólo porque ese es el valor por defecto de la biblioteca. Se pi
+          de dejarlo escrito
+      14  explícitamente como desactivado, rechazar con un mensaje en cas
+          tellano cualquier petición que
+
+● Update(specs/041-falla-29-batching/spec.md)
+  ⎿  Added 14 lines
+      155 
+      156  ## Assumptions
+      157 
+      158 +- **Defensa elegida**: de las dos que admite la consigna, se e
+          +lige la primera, **batching                                   
+      159 +  deshabilitado**, y no el máximo de 5 operaciones por petició
+          +n, porque:                                                    
+      160 +  - ningún cliente legítimo la necesita: el front manda siempr
+          +e una operación por petición,                                 
+      161 +    así que prohibir las listas no le quita nada a nadie;     
+      162 +  - con un máximo de 5 una sola petición todavía podría traer 
+          +5 login, y combinados con los                                 
+      163 +    alias de la falla 26 (hasta 5 por operación) serían 25 int
+          +entos por envío. El límite de                                 
+      164 +    intentos de la falla 26 los frenaría, pero se le volvería 
+          +a dar al atacante una forma de                                
+      165 +    empaquetar intentos que cuesta lo mismo que una petición; 
+      166 +  - la biblioteca ya trae el rechazo total y sólo hay que deja
+          +rlo escrito. Un máximo de 5 pide                              
+      167 +    código propio que cuente las operaciones antes de ejecutar
+          +las, y eso es más superficie para                             
+      168 +    equivocarse y para probar;                                
+      169 +  - una regla de "todo o nada" es más fácil de verificar con u
+          +n control automático (CA-7) que                               
+      170 +    un número que alguien puede subir sin querer.             
+      171 +                                                              
+      172  - Estado observado antes de esta spec (2026-12-19, en `localho
+           st`): una lista de 3 login, una
+      173    lista de 1, una lista vacía y una lista mixta responden, en
+           producción y en desarrollo,
+      174    HTTP 400 con
+
+● Update(specs/041-falla-29-batching/checklists/requirements.md)
+  ⎿  Added 1 line, removed 1 line
+      13 
+      14  ## Requirement Completeness
+      15 
+      16 -- [ ] No [NEEDS CLARIFICATION] markers remain — falta el texto 
+         -de la falla 29 de la consigna (Input)                          
+      16 +- [x] No [NEEDS CLARIFICATION] markers remain (cita de la consi
+         +gna agregada el 2026-12-19)                                    
+      17  - [x] Requirements are testable and unambiguous
+      18  - [x] Success criteria are measurable
+      19  - [ ] Success criteria are technology-agnostic (no implementati
+          on details) — SC-004 habla de la verificación de seguridad, que
+           es parte de la consigna
+
+● Update(specs/041-falla-29-batching/checklists/requirements.md)
+  ⎿  Added 1 line, removed 1 line
+      32  ## Notes
+      33 
+      34  - Los tres ítems técnicos sin tildar son una excepción delibera
+          da, pedida por el responsable y con precedente en la spec 003 (
+          `GQL-02`). Se justifica en Assumptions y se revisa en el PR.
+      35 -- Único bloqueo real: reemplazar el marcador del Input por la c
+         -ita textual de la falla 29 del PDF.                            
+      35 +- La cita de la falla 29 ya está en el Input; la elección de la
+         + defensa se justifica en Assumptions.                          
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Hice las dos ediciones en specs/041-falla-29-batching/spec.md, a mano y sin
+  renumerar ningún CA. No hice commit.
+
+  1. Input: la marca quedó reemplazada por la cita.
+
+  -**Input**: User description: "Falla 29 del TP final. Texto de la consigna:
+  -[NEEDS CLARIFICATION: falta el texto de la falla 29 de la consigna. En el 
+  pedido quedó el
+  -marcador «PEGAR ACÁ EL TEXTO DEL PDF»; hay que reemplazarlo por la cita 
+  textual del PDF].
+  +**Input**: User description: "Falla 29 del TP final. Texto de la consigna 
+  (tabla de la
+  +página 8): «29 · Batching sin límite · Cómo se explota: un arreglo de 500 
+  operaciones en un
+  +solo POST · Defensa: batching deshabilitado, o un máximo de 5 operaciones por
+  petición».
+   Hoy el servidor no declara si acepta varias operaciones en una misma
+  petición; …
+
+  2. Assumptions: agregué un primer ítem con la defensa elegida.
+
+   ## Assumptions
+
+  +- **Defensa elegida**: de las dos que admite la consigna, se elige la 
+  primera, **batching
+  +  deshabilitado**, y no el máximo de 5 operaciones por petición, porque:
+  +  - ningún cliente legítimo la necesita: el front manda siempre una operación
+  por petición,
+  +    así que prohibir las listas no le quita nada a nadie;
+  +  - con un máximo de 5 una sola petición todavía podría traer 5 login, y 
+  combinados con los
+  +    alias de la falla 26 (hasta 5 por operación) serían 25 intentos por 
+  envío. El límite de
+  +    intentos de la falla 26 los frenaría, pero se le volvería a dar al 
+  atacante una forma de
+  +    empaquetar intentos que cuesta lo mismo que una petición;
+  +  - la biblioteca ya trae el rechazo total y sólo hay que dejarlo escrito. Un
+  máximo de 5 pide
+  +    código propio que cuente las operaciones antes de ejecutarlas, y eso es 
+  más superficie para
+  +    equivocarse y para probar;
+  +  - una regla de "todo o nada" es más fácil de verificar con un control 
+  automático (CA-7) que
+  +    un número que alguien puede subir sin querer.
+  +
+   - Estado observado antes de esta spec (2026-12-19, en `localhost`): …
+
+  En checklists/requirements.md marqué como cumplido el ítem "No [NEEDS
+  CLARIFICATION] markers remain" y actualicé la nota del final.
+
+  Pendientes:
+  - Tres documentos todavía dan la cita por faltante. Son plan.md (línea
+    "Pendiente" del Technical Context), research.md (R5) y tasks.md (T023). ¿Los
+    actualizo? T023 quedaría hecha.
+  - Propuesta de un CA-10. La consigna describe el ataque como "un arreglo de
+    500 operaciones", y los CA actuales prueban con 0, 1, 3 y 5. Iría al final
+    de la lista, sin renumerar: Dado el servidor en funcionamiento, Cuando
+    alguien manda un arreglo de 500 login en un solo POST, Entonces recibe el
+    mismo rechazo de CA-1 y no se verifica ninguna contraseña. ¿Lo agrego, junto
+    con su tarea?
+
+✻ Churned for 23s · done 10:08
+
+❯ Sí, actualizá plan, research y tasks y agregá el CA-10                        
+
+  Read 1 file, ran 1 shell command (ctrl+o to expand)
+
+● Update(specs/041-falla-29-batching/spec.md)
+  ⎿  Added 3 lines
+      45  4. **CA-4** — **Dado** el servidor en modo producción y también
+           en modo desarrollo, **Cuando**
+      46     alguien manda la lista de CA-1, **Entonces** en los dos modo
+          s recibe el mismo rechazo, con
+      47     el mismo código y el mismo mensaje.
+      48 +5. **CA-10** — **Dado** el servidor en funcionamiento, **Cuando
+         +** alguien manda un arreglo de                                 
+      49 +   500 operaciones de login en un solo POST (el ataque que desc
+         +ribe la consigna), **Entonces**                                
+      50 +   recibe el mismo rechazo de CA-1 y no se verifica ninguna con
+         +traseña.                                                       
+      51 
+      52  ---
+      53 
+
+● Update(specs/041-falla-29-batching/spec.md)
+  ⎿  Added 1 line, removed 1 line
+      147 
+      148  ### Measurable Outcomes
+      149 
+      150 -- **SC-001**: 0 de las listas de operaciones de la batería (co
+          -n 0, 1, 3 y 5 operaciones, en                                 
+      150 +- **SC-001**: 0 de las listas de operaciones de la batería (co
+          +n 0, 1, 3, 5 y 500 operaciones, en                            
+      151    producción y en desarrollo) llegan a ejecutar alguna operaci
+           ón.
+      152  - **SC-002**: 100 % de los rechazos de lotes devuelven el mism
+           o código y el mismo mensaje en
+      153    castellano.
+
+● Update(specs/041-falla-29-batching/spec.md)
+  ⎿  Added 1 line, removed 1 line
+      178    `{"errors":[{"message":"Operation batching disabled.","exten
+           sions":{"code":"BAD_USER_INPUT"}}]}`
+      179    y sin ejecutar nada. Es decir: la protección ya existe por e
+           l valor por defecto de la
+      180    biblioteca, pero no está escrita, no está controlada y el me
+           nsaje está en inglés. Por eso
+      181 -  el commit en rojo falla por el mensaje (CA-1 a CA-4) y por e
+          -l control `GQL-08` (CA-7).                                    
+      181 +  el commit en rojo falla por el mensaje (CA-1 a CA-4 y CA-10)
+          + y por el control `GQL-08` (CA-7).                            
+      182  - **Excepción a la regla de no nombrar tecnología en `spec.md`
+           **: FR-006, FR-007 y CA-7 nombran
+      183    la opción, el archivo y el control a pedido expreso del resp
+           onsable, porque lo que se exige
+      184    es justamente que esa línea esté escrita. Lo mismo hace la s
+           pec 003 con `GQL-02`. El resto
+
+● Update(specs/041-falla-29-batching/checklists/requirements.md)
+  ⎿  Added 1 line, removed 1 line
+      24 
+      25  ## Feature Readiness
+      26 
+      27 -- [x] All functional requirements have clear acceptance criteri
+         -a (FR-001→CA-1..3, FR-002→CA-1, FR-003→CA-4, FR-004→CA-1/CA-6, 
+         -FR-005→CA-5, FR-006/007→CA-7, FR-008→CA-8, FR-009→CA-9)        
+      27 +- [x] All functional requirements have clear acceptance criteri
+         +a (FR-001→CA-1..3/CA-10, FR-002→CA-1, FR-003→CA-4, FR-004→CA-1/
+         +CA-6, FR-005→CA-5, FR-006/007→CA-7, FR-008→CA-8, FR-009→CA-9)  
+      28  - [x] User scenarios cover primary flows
+      29  - [x] Feature meets measurable outcomes defined in Success Crit
+          eria
+      30  - [ ] No implementation details leak into specification — misma
+           excepción que arriba
+
+● Update(specs/041-falla-29-batching/plan.md)
+  ⎿  Added 3 lines, removed 2 lines
+      40  **Scale/Scope**: 2 líneas de configuración, 1 constante y 1 ram
+          a en `formatearError`,
+      41  1 control, 1 archivo de tests nuevo y casos en 1 existente, 1 s
+          ección del informe
+      42 
+      43 -**Pendiente**: el texto de la falla 29 de la consigna (`[NEEDS 
+         -CLARIFICATION]` en el Input de                                 
+      44 -la spec, dejado a pedido del responsable). No bloquea el diseño
+         - (research R5).                                                
+      43 +**Consigna**: la cita de la falla 29 (tabla de la página 8) est
+         +á en el Input de la spec. Admite                               
+      44 +dos defensas; se elige "batching deshabilitado" y no "máximo de
+         + 5 operaciones por petición"                                   
+      45 +(spec, Assumptions; research R5).                              
+      46 
+      47  ## Constitution Check
+      48 
+
+● Update(specs/041-falla-29-batching/plan.md)
+  ⎿  Added 3 lines
+      140    - CA-2: consulta + mutación → mismo rechazo, `autenticar` no
+            llamado.
+      141    - CA-3: `it.each` con lista de 1 y lista vacía.
+      142    - CA-4: `it.each([true, false])` sobre `produccion`.
+      143 +  - CA-10: arreglo de 500 login (el ataque de la consigna) → m
+          +ismo rechazo, `autenticar` no                                 
+      144 +    llamado. El cuerpo pesa unos 70 KB: queda bajo el límite d
+          +e 100 KB de `express.json()`                                  
+      145 +    que usa `crearAppDePrueba`, así que el rechazo es el de Ap
+          +ollo y no un 413.                                             
+      146    - CA-5: login suelto con la contraseña correcta → `data.logi
+           n.usuario === 'admin'`.
+      147    - CA-6: lote de 5 login malos; después login suelto correcto
+            entra y `autenticar` se llamó
+      148      1 vez.
+
+● Update(specs/041-falla-29-batching/research.md)
+  ⎿  Added 11 lines, removed 3 lines
+      53 
+      54  ## R5. Texto de la consigna
+      55 
+      56 -- Sigue pendiente (marca `[NEEDS CLARIFICATION]` en el Input de
+         - `spec.md`, dejada a pedido del                                
+      57 -  responsable). El plan no depende de ella; si la consigna pide
+         - algo más, se ajusta la spec y                                 
+      58 -  después este plan.                                           
+      56 +- **Cita** (tabla de la página 8): «29 · Batching sin límite · 
+         +Cómo se explota: un arreglo de                                 
+      57 +  500 operaciones en un solo POST · Defensa: batching deshabili
+         +tado, o un máximo de 5                                         
+      58 +  operaciones por petición». Está en el Input de `spec.md`.    
+      59 +- **Decisión**: batching deshabilitado.                        
+      60 +- **Razón**: el front no lo usa; es lo que la biblioteca ya tra
+         +e y sólo hay que escribirlo; un                                
+      61 +  "todo o nada" se controla con `GQL-08` sin un número que se p
+         +ueda subir sin querer.                                         
+      62 +- **Alternativa descartada**: máximo de 5 operaciones por petic
+         +ión. Necesita código propio que                                
+      63 +  cuente las operaciones antes de ejecutar, y todavía deja empa
+         +quetar 5 login (25 con los alias                               
+      64 +  de la falla 26) por envío. Detalle en Assumptions de `spec.md
+         +`.                                                             
+      65 +- **Consecuencia**: el ataque de la consigna (500 operaciones) 
+         +se cubre con CA-10, agregado al                                
+      66 +  final sin renumerar.                                         
+
+● Antes de dejar esa nota sobre el tamaño, la verifico: 500 operaciones pueden
+  quedar cerca del límite de express.json().
+  Ran 1 shell command (ctrl+o to expand)
+
+● Update(specs/041-falla-29-batching/plan.md)
+  ⎿  Added 6 lines, removed 2 lines
+      141    - CA-3: `it.each` con lista de 1 y lista vacía.
+      142    - CA-4: `it.each([true, false])` sobre `produccion`.
+      143    - CA-10: arreglo de 500 login (el ataque de la consigna) → m
+           ismo rechazo, `autenticar` no
+      144 -    llamado. El cuerpo pesa unos 70 KB: queda bajo el límite d
+          -e 100 KB de `express.json()`                                  
+      145 -    que usa `crearAppDePrueba`, así que el rechazo es el de Ap
+          -ollo y no un 413.                                             
+      144 +    llamado. Con el `LOGIN` de `tests/helpers-graphql.ts` el c
+          +uerpo pesa 97 891 bytes (medido),                             
+      145 +    apenas bajo el límite por defecto de 100 KB de `express.js
+          +on()` que usa                                                 
+      146 +    `crearAppDePrueba`: no agrandar la operación ni las variab
+          +les, porque pasaría a ser un 413                              
+      147 +    de Express y no el rechazo de Apollo (el test lo detectarí
+          +a, porque exige 400 y el mensaje).                            
+      148 +    La app real (`src/app.ts`) acepta hasta 1 MB, así que el a
+          +taque de la consigna llega a                                  
+      149 +    Apollo y recibe este rechazo.                             
+      150    - CA-5: login suelto con la contraseña correcta → `data.logi
+           n.usuario === 'admin'`.
+      151    - CA-6: lote de 5 login malos; después login suelto correcto
+            entra y `autenticar` se llamó
+      152      1 vez.
+
+● Update(specs/041-falla-29-batching/tasks.md)
+  ⎿  Added 1 line
+      51  - [ ] T004 [US1] `CA-2: un lote que mezcla consulta y mutación
+          se rechaza entero` en `tests/seguridad/falla-29-batching.test.t
+          s`: `[{ query: '{ __typename }' }, LOGIN]`, mismo rechazo, `aut
+          enticar` no llamado
+      52  - [ ] T005 [US1] `CA-3` con `it.each` sobre una lista de 1 logi
+          n y una lista vacía en `tests/seguridad/falla-29-batching.test.
+          ts`: mismo rechazo
+      53  - [ ] T006 [US1] `CA-4` con `it.each([true, false])` sobre `cre
+          arAppDePrueba({ produccion })` en `tests/seguridad/falla-29-bat
+          ching.test.ts`: mismo estado, código y mensaje en los dos modos
+      54 +- [ ] T024 [US1] `CA-10: un arreglo de 500 login en un solo POS
+         +T se rechaza sin verificar ninguna contraseña` en `tests/seguri
+         +dad/falla-29-batching.test.ts`: 500 copias de `LOGIN` con varia
+         +bles `{ usuario: 'admin', contrasena: 'mala' + i }`, mismo rech
+         +azo de CA-1, `autenticar` no llamado. No agrandar la operación:
+         + el cuerpo ya está cerca del límite de `express.json()` (plan.m
+         +d, Tests, CA-10). Se agregó después con el número siguiente, po
+         +r eso va acá y no al final                                     
+      55  - [ ] T007 [P] [US1] En `tests/unit/graphql/formatear-error.tes
+          t.ts`: `CA-1: traduce "Operation batching disabled." a BAD_USER
+          _INPUT con el mensaje en castellano` (error con código `BAD_REQ
+          UEST`) y un caso de control: otro `BAD_REQUEST` conserva su men
+          saje
+      56  - [ ] T008 [US1] Correr `npx vitest run tests/seguridad/falla-2
+          9-batching.test.ts tests/unit/graphql/formatear-error.test.ts`
+          y comprobar que T003–T007 fallan **sólo** por el mensaje (`Oper
+          ation batching disabled.` ≠ texto esperado) y que `npm run type
+          check` pasa. Commit `test(rojo): 041 rechazo de lotes en castel
+          lano`
+      57 
+
+● Update(specs/041-falla-29-batching/tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      53  - [ ] T006 [US1] `CA-4` con `it.each([true, false])` sobre `cre
+          arAppDePrueba({ produccion })` en `tests/seguridad/falla-29-bat
+          ching.test.ts`: mismo estado, código y mensaje en los dos modos
+      54  - [ ] T024 [US1] `CA-10: un arreglo de 500 login en un solo POS
+          T se rechaza sin verificar ninguna contraseña` en `tests/seguri
+          dad/falla-29-batching.test.ts`: 500 copias de `LOGIN` con varia
+          bles `{ usuario: 'admin', contrasena: 'mala' + i }`, mismo rech
+          azo de CA-1, `autenticar` no llamado. No agrandar la operación:
+           el cuerpo ya está cerca del límite de `express.json()` (plan.m
+          d, Tests, CA-10). Se agregó después con el número siguiente, po
+          r eso va acá y no al final
+      55  - [ ] T007 [P] [US1] En `tests/unit/graphql/formatear-error.tes
+          t.ts`: `CA-1: traduce "Operation batching disabled." a BAD_USER
+          _INPUT con el mensaje en castellano` (error con código `BAD_REQ
+          UEST`) y un caso de control: otro `BAD_REQUEST` conserva su men
+          saje
+      56 -- [ ] T008 [US1] Correr `npx vitest run tests/seguridad/falla-2
+         -9-batching.test.ts tests/unit/graphql/formatear-error.test.ts` 
+         -y comprobar que T003–T007 fallan **sólo** por el mensaje (`Oper
+         -ation batching disabled.` ≠ texto esperado) y que `npm run type
+         -check` pasa. Commit `test(rojo): 041 rechazo de lotes en castel
+         -lano`                                                          
+      56 +- [ ] T008 [US1] Correr `npx vitest run tests/seguridad/falla-2
+         +9-batching.test.ts tests/unit/graphql/formatear-error.test.ts` 
+         +y comprobar que T003–T007 y T024 fallan **sólo** por el mensaje
+         + (`Operation batching disabled.` ≠ texto esperado) y que `npm r
+         +un typecheck` pasa. Commit `test(rojo): 041 rechazo de lotes en
+         + castellano`                                                   
+      57 
+      58  ### Implementación (verde)
+      59 
+
+● Update(specs/041-falla-29-batching/tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      110 
+      111  - [ ] T021 Refactor sólo si hace falta (por ejemplo, agrupar l
+           os mensajes fijos de `formatearError` en `src/graphql/segurida
+           d.ts`), con los tests en verde. Commit `refactor: 041 …` o se
+           omite
+      112  - [ ] T022 Checklist de PR de AGENTS.md: `npm run typecheck &&
+            npm test && npm run test:seguridad && npm run check:security`
+           . La parte heredada de `test:seguridad` usa PostgreSQL: correr
+           la con `docker compose exec app npm run test:seguridad` (reini
+           ciar `app` antes si se editaron tests)
+      113 -- [ ] T023 Reemplazar la marca `[NEEDS CLARIFICATION]` del Inp
+          -ut de `specs/041-falla-29-batching/spec.md` por la cita textua
+          -l de la falla 29 cuando esté disponible; si pide algo que los 
+          -CA no cubren, agregar CA nuevos **al final** (CA-10…) sin renu
+          -merar, y ajustar plan y tareas. Commit `docs(spec): 041 cita d
+          -e la consigna`                                                
+      113 +- [x] T023 Reemplazar la marca `[NEEDS CLARIFICATION]` del Inp
+          +ut de `specs/041-falla-29-batching/spec.md` por la cita textua
+          +l de la falla 29; justificar la defensa elegida en Assumptions
+          + y cubrir el ataque de la consigna con CA-10 (T024), sin renum
+          +erar. Hecho en la etapa de spec, antes del primer commit      
+      114 
+      115  ---
+      116 
+
+● Update(specs/041-falla-29-batching/tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      120 
+      121  - Setup (T001) → Foundational (T002) → US1 → US2 → US3 → Polis
+           h.
+      122  - US2 y US3 dependen sólo de T002; se ordenan después de US1 p
+           ara que cada commit en rojo/verde sea limpio.
+      123 -- T023 no bloquea nada y se hace cuando llegue el texto.      
+      123 +- T023 ya está hecha. T024 va con US1, entre T006 y T007 (los 
+          +IDs no se renumeran).                                         
+      124 
+      125  ### User Story Dependencies
+      126 
+
+● Update(specs/041-falla-29-batching/tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      134 
+      135  ### Parallel Opportunities
+      136 
+      137 -- T007 (`tests/unit/graphql/formatear-error.test.ts`) en paral
+          -elo con T003–T006.                                            
+      137 +- T007 (`tests/unit/graphql/formatear-error.test.ts`) en paral
+          +elo con T003–T006 y T024.                                     
+      138  - T014 (`scripts/check-security.ts`) en paralelo con T015–T016
+           .
+      139  - T020 (informe) en paralelo con cualquier tarea de código una
+            vez cerrada US1.
+      140 
+
+● Update(specs/041-falla-29-batching/tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      143  ## Parallel Example: User Story 1
+      144 
+      145  ```text
+      146 -Task: "T003–T006 casos CA-1..CA-4 en tests/seguridad/falla-29-
+          -batching.test.ts"                                             
+      146 +Task: "T003–T006 y T024 casos CA-1..CA-4 y CA-10 en tests/segu
+          +ridad/falla-29-batching.test.ts"                              
+      147  Task: "T007 caso unitario en tests/unit/graphql/formatear-erro
+           r.test.ts"
+      148  ```
+      149 
+
+● Confirmo con la sonda que un arreglo de 500 login, con el límite de JSON que
+  usan los tests, recibe el rechazo de Apollo y no un 413.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Actualicé spec.md, plan.md, research.md, tasks.md y la checklist, todo a mano
+  y sin renumerar CA ni tareas. No toqué código ni tests y no hice commit.
+
+  spec.md
+  - Agregué CA-10 como último criterio de US1, después de CA-4: Dado el servidor
+    en funcionamiento, Cuando alguien manda un arreglo de 500 operaciones de
+    login en un solo POST (el ataque que describe la consigna), Entonces recibe
+    el mismo rechazo de CA-1 y no se verifica ninguna contraseña.
+  - SC-001 ahora prueba listas de 0, 1, 3, 5 y 500 operaciones.
+  - En Assumptions, el commit en rojo falla ahora por el mensaje en CA-1 a CA-4
+    y CA-10.
+
+  plan.md
+  - La línea "Pendiente" pasó a "Consigna": dice que la cita está en la spec y
+    qué defensa se eligió.
+  - Sumé CA-10 a la sección de tests, con un aviso sobre el tamaño del cuerpo
+    (abajo).
+
+  research.md
+  - R5 ahora tiene la cita, la decisión (batching deshabilitado), la razón y la
+    alternativa descartada (máximo de 5).
+  - También dice que el ataque de 500 operaciones queda cubierto por CA-10.
+
+  tasks.md
+  - Agregué T024, el test de CA-10. Va en US1, entre T006 y T007, porque los
+    números de tarea no se reordenan.
+  - T008 ahora también espera a T024 en rojo, y lo sumé a las secciones de
+    tareas en paralelo.
+  - T023 quedó marcada como hecha.
+
+  Checklist: FR-001 ahora se cubre con CA-1 a CA-3 y CA-10.
+
+  Ya no queda ninguna marca [NEEDS CLARIFICATION] ni ningún marcador en la
+  carpeta de la spec.
+
+  Algo que encontré al medir: con el LOGIN de tests/helpers-graphql.ts, un
+  arreglo de 500 pesa 97 891 bytes. Eso queda apenas por debajo del límite de
+  100 KB de express.json() que usa crearAppDePrueba.
+  - Lo probé con la sonda: responde 400 con el rechazo de Apollo, no un 413.
+  - La app real (src/app.ts) acepta hasta 1 MB, así que ahí el ataque también
+    llega a Apollo.
+  - Dejé anotado en el plan y en T024 que no hay que agrandar la operación del
+    test. Si se agranda, el test fallaría, porque exige 400 y el mensaje en
+    castellano.
+
+✻ Churned for 44s · done 10:10
+
+❯ Hacé el commit "spec: 041 falla 29 batching" solo con la carpeta              
+  specs/041-falla-29-batching/, con el trailer Co-Authored-By. Antes mostrame   
+  git status y el git add; si hay algo fuera de esa carpeta (por ejemplo        
+  .specify/feature.json), decime qué es antes de incluirlo.                     
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Fuera de la carpeta no hay nada pendiente: .specify/feature.json está ignorado
+  por .specify/.gitignore y no entra. Hago el commit.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Hice el commit aa0c783 en spec/castellini-041-batching. Tiene sólo los 7
+  archivos de specs/041-falla-29-batching/ y termina con el trailer
+  Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>. No hice push.
+
+  git status antes del add: sólo había archivos sin seguimiento, todos dentro de
+  la carpeta.
+  ?? specs/041-falla-29-batching/checklists/requirements.md
+  ?? specs/041-falla-29-batching/contracts/respuesta-batching.md
+  ?? specs/041-falla-29-batching/plan.md
+  ?? specs/041-falla-29-batching/quickstart.md
+  ?? specs/041-falla-29-batching/research.md
+  ?? specs/041-falla-29-batching/spec.md
+  ?? specs/041-falla-29-batching/tasks.md
+
+  git add: git add specs/041-falla-29-batching/ preparó esos 7 archivos, con 690
+  líneas nuevas.
+
+  Fuera de la carpeta: sólo está .specify/feature.json, que guarda qué spec está
+  activa para los comandos de Spec-Kit. Lo ignora .specify/.gitignore, así que
+  no aparece como pendiente y no entró al commit.
+
+  Después del commit, el árbol de trabajo quedó limpio.
+
+✻ Crunched for 12s · done 10:11
+
+※ recap: La spec 041 de la falla 29 (batching) ya tiene spec, plan, tareas y la cita de la consigna, y quedó en el commit aa0c783 de la rama, sin push. Lo próximo es el commit test(rojo) de US1, con las tareas T002 a T008 y T024. (turn off recaps in /config)
+
+❯ Ya está commiteada la spec 041. Estoy en la rama                              
+  feat/castellini-041-batching. Seguí tasks.md de specs/041-falla-29-batching   
+  con TDD según AGENTS.md: primero los tests en rojo (y el control GQL-08 de    
+  check:security), corrélos y mostrame que fallan por comportamiento, no por    
+  imports ni tipos. No toques src/ hasta que te lo diga y no hagas commit sin   
+  que te lo pida.                                                               
+
+  Searched for 1 pattern, ran 2 shell commands (ctrl+o to expand)
+
+● Escribo el archivo de tests de la falla 29.
+
+● Write(tests/seguridad/falla-29-batching.test.ts)
+  ⎿  Wrote 119 lines to tests/seguridad/falla-29-batching.test.ts
+       1 /**
+       2  * Falla 29 · batching sin límite: un arreglo de operaciones en
+         un solo POST
+       3  * (la consigna habla de 500) empaqueta intentos de login u otra
+         s operaciones.
+       4  * Defensa elegida: batching deshabilitado (spec 041, Assumption
+         s).
+       5  *
+       6  * CA-8: este archivo forma parte de `npm run test:seguridad` (g
+         lob
+     … +113 lines (ctrl+o to expand)
+
+● Agrego el caso unitario a formatear-error.test.ts.
+
+● Update(tests/unit/graphql/formatear-error.test.ts)
+  ⎿  Added 20 lines
+      72      expect(resultado.message).toBe('La introspección del esquem
+          a no está habilitada.');
+      73    });
+      74 
+      75 +  it('CA-1 (spec 041): el rechazo de un lote de operaciones se 
+         +explica en castellano', () => {                                
+      76 +    const mensaje = 'Operation batching disabled.';            
+      77 +    const resultado = formatearError(                          
+      78 +      { message: mensaje, extensions: { code: 'BAD_REQUEST' } }
+         +,                                                              
+      79 +      new GraphQLError(mensaje, { extensions: { code: 'BAD_REQU
+         +EST' } })                                                      
+      80 +    );                                                         
+      81 +    expect(resultado.extensions).toEqual({ code: 'BAD_USER_INPU
+         +T' });                                                         
+      82 +    expect(resultado.message).toBe('No se aceptan varias operac
+         +iones en una misma petición.');                                
+      83 +  });                                                          
+      84 +                                                               
+      85 +  it('CA-1 (spec 041): otro BAD_REQUEST conserva su mensaje', (
+         +) => {                                                         
+      86 +    const mensaje = 'POST body missing, invalid Content-Type, o
+         +r JSON object has no keys.';                                   
+      87 +    const resultado = formatearError(                          
+      88 +      { message: mensaje, extensions: { code: 'BAD_REQUEST' } }
+         +,                                                              
+      89 +      new GraphQLError(mensaje, { extensions: { code: 'BAD_REQU
+         +EST' } })                                                      
+      90 +    );                                                         
+      91 +    expect(resultado.extensions).toEqual({ code: 'BAD_USER_INPU
+         +T' });                                                         
+      92 +    expect(resultado.message).toBe(mensaje);                   
+      93 +  });                                                          
+      94 +                                                               
+      95    it('CA-8: el código propio de una regla de validación gana so
+          bre el que pone Apollo', () => {
+      96      const propio = new GraphQLError('Demasiados alias.', { exte
+          nsions: { code: 'TOO_MANY_REQUESTS' } });
+      97      const envuelto = new GraphQLError('Demasiados alias.', {
+
+● Update(scripts/check-security.ts)
+  ⎿  Added 1 line, removed 1 line
+      584      critico: false,
+      585    },
+      586    // ---------------------------------------------------------
+           ----------------
+      587 -  // 9. GRAPHQL (fallas 25 a 27 del TP final: plataforma y ses
+          -ión)                                                          
+      587 +  // 9. GRAPHQL (fallas 25 a 27 y 29 del TP final: plataforma 
+          +y sesión)                                                     
+      588    // ---------------------------------------------------------
+           ----------------
+      589    {
+      590      id: 'GQL-01',
+
+● Update(scripts/check-security.ts)
+  ⎿  Added 10 lines
+      656      patron: /validationRules\s*:[^,]*reglasDeSeguridad\s*\(/,
+      657      critico: true,
+      658    },
+      659 +  {                                                           
+      660 +    id: 'GQL-08',                                             
+      661 +    categoria: 'GraphQL',                                     
+      662 +    titulo: 'Apollo Server rechaza varias operaciones en una m
+          +isma petición (falla 29)',                                    
+      663 +    detalle: 'Escribir allowBatchedHttpRequests: false en new 
+          +ApolloServer(...), aunque sea el valor por defecto.',         
+      664 +    tipo: 'presente',                                         
+      665 +    archivos: ['src/graphql/servidor.ts'],                    
+      666 +    patron: /allowBatchedHttpRequests\s*:\s*false/,           
+      667 +    critico: true,                                            
+      668 +  },                                                          
+      669  ];
+      670 
+      671  /* ============================== evaluación =================
+           ============= */
+
+● Tests y control escritos. Ahora corro typecheck, los tests nuevos y
+  check:security.
+
+  Ran 2 shell commands (ctrl+o to expand)
+● Los tests están en rojo y fallan por comportamiento, no por imports ni tipos:
+  npm run typecheck sale con 0 y Vitest cargó los dos archivos. No toqué src/ ni
+  hice commit.
+
+  Qué escribí (tareas T002–T007, T024, T011–T012 y T014–T016 de tasks.md):
+  - tests/seguridad/falla-29-batching.test.ts, nuevo, con los tests de CA-1 a
+    CA-7 y CA-10. CA-8 queda descrito en el comentario de cabecera.
+  - tests/unit/graphql/formatear-error.test.ts: dos casos nuevos para la
+    traducción del mensaje de batching.
+  - scripts/check-security.ts: el control GQL-08 y la falla 29 en el comentario
+    de la sección.
+
+  Resultado de los tests: 9 fallan y 17 pasan.
+
+  ┌───────────────────────┬────────┬────────────────────────────────────────┐
+  │         Test          │ Estado │                 Motivo                 │
+  ├───────────────────────┼────────┼────────────────────────────────────────┤
+  │ CA-1, CA-2, CA-3      │        │ El mensaje esperado es "No se aceptan  │
+  │ (×2), CA-4 (×2),      │ ✘      │ varias operaciones en una misma        │
+  │ CA-10                 │        │ petición." y el recibido "Operation    │
+  │                       │        │ batching disabled."                    │
+  ├───────────────────────┼────────┼────────────────────────────────────────┤
+  │ Unitario de           │        │                                        │
+  │ formatearError        │ ✘      │ Mismo motivo                           │
+  │ (traducción)          │        │                                        │
+  ├───────────────────────┼────────┼────────────────────────────────────────┤
+  │ CA-7                  │ ✘      │ La salida tiene la línea GQL-08, pero  │
+  │                       │        │ en ✘                                   │
+  ├───────────────────────┼────────┼────────────────────────────────────────┤
+  │ CA-5, CA-6            │ ✔      │ Regresión: nacen en verde, como estaba │
+  │                       │        │  previsto                              │
+  ├───────────────────────┼────────┼────────────────────────────────────────┤
+  │ Unitario "otro        │        │                                        │
+  │ BAD_REQUEST conserva  │ ✔      │ Caso de control                        │
+  │ su mensaje"           │        │                                        │
+  └───────────────────────┴────────┴────────────────────────────────────────┘
+
+  En los 7 casos HTTP, las comprobaciones previas al mensaje pasan: estado 400,
+  un solo error y BAD_USER_INPUT. Lo único que falla es el mensaje, que es
+  justamente la conducta pendiente. Como Vitest corta en la primera aserción
+  fallida, la de "autenticar no se llamó" todavía no llega a evaluarse en rojo;
+  se va a verificar en verde.
+
+  check:security sale con código 1 y muestra ✘ GQL-08 … no se encontró la 
+  implementación, con 44 de 45 controles críticos en verde.
+
+  El paso siguiente es el commit test(rojo) (T008 y T017) cuando me lo pidas.
+  Después, cuando me habilites src/, siguen T009 (traducir el mensaje en
+  src/graphql/seguridad.ts) y T018 (allowBatchedHttpRequests: false en
+  src/graphql/servidor.ts).
+
+✻ Churned for 1m 3s · done 10:20
+
+❯ Hacé el commit "test: 041 rechazo de lotes en castellano (rojo)" con los      
+  archivos de tests/ y scripts/check-security.ts, con el trailer                
+  Co-Authored-By; en el cuerpo aclará que en los casos HTTP ya pasan 400, un    
+  error y BAD_USER_INPUT, y que fallan el mensaje y GQL-08. Mostrame el git add 
+  antes. Después seguí con T009 y T018 en src/ y mostrame cada edición.         
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Commit a77ae3a hecho. Sigo con T009 en src/graphql/seguridad.ts.
+
+● Update(src/graphql/seguridad.ts)
+  ⎿  Added 4 lines
+      40 
+      41  const MENSAJE_INTROSPECCION = 'La introspección del esquema no 
+          está habilitada.';
+      42 
+      43 +/** Falla 29: Apollo rechaza un array de operaciones antes de e
+         +jecutar ninguna. */                                            
+      44 +const MENSAJE_BATCHING_APOLLO = 'Operation batching disabled.';
+      45 +export const MENSAJE_BATCHING = 'No se aceptan varias operacion
+         +es en una misma petición.';                                    
+      46 +                                                               
+      47  /** Baja por `originalError` hasta el error que realmente se la
+          nzó. */
+      48  function errorOriginal(error: unknown): unknown {
+      49    let actual = error;
+
+● Update(src/graphql/seguridad.ts)
+  ⎿  Added 3 lines, removed 1 line
+      78    if (typeof codigo === 'string' && CODIGOS_DE_ENTRADA_INVALIDA
+          .has(codigo)) {
+      79      const message = formateado.message.startsWith('GraphQL intr
+          ospection is not allowed')
+      80        ? MENSAJE_INTROSPECCION
+      81 -      : formateado.message;                                    
+      81 +      : formateado.message === MENSAJE_BATCHING_APOLLO         
+      82 +        ? MENSAJE_BATCHING                                     
+      83 +        : formateado.message;                                  
+      84      return { ...base, message, extensions: { code: 'BAD_USER_IN
+          PUT' } };
+      85    }
+      86 
+
+● Update(src/graphql/seguridad.ts)
+  ⎿  Added 1 line
+       4   *  - formatearError   : formato de errores; no filtra stack, S
+          QL ni detalle interno (falla 21-22).
+       5   *  - reglaLimiteProfundidad : máximo de niveles por operación
+          (falla 27).
+       6   *  - reglaLimiteAlias : máximo de alias por operación (falla 2
+          6).
+       7 + *  - MENSAJE_BATCHING : rechazo en castellano de un array de o
+         +peraciones (falla 29).                                         
+       8   *
+       9   * Los límites de costo y paginación (falla 28) los agrega Pers
+          ona 4 en este
+      10   * archivo; las sugerencias del esquema (falla 31) las desactiv
+          a Persona 2 en
+
+● Ahora T018 en src/graphql/servidor.ts.
+
+● Update(src/graphql/servidor.ts)
+  ⎿  Added 3 lines
+      40      resolvers,
+      41      introspection: !produccion,
+      42      csrfPrevention: true,
+      43 +    // Falla 29: un array de operaciones se rechaza entero. Es 
+         +el valor por                                                   
+      44 +    // defecto de Apollo 4, pero se escribe para que no dependa
+         + de él (GQL-08).                                               
+      45 +    allowBatchedHttpRequests: false,                           
+      46      includeStacktraceInErrorResponses: false,
+      47      validationRules: opciones.reglas ?? reglasDeSeguridad(),
+      48      formatError: formatearError,
+
+● Update(src/graphql/servidor.ts)
+  ⎿  Added 1 line
+       4   * Configuración de seguridad:
+       5   *  - introspection: false en producción y sin explorador (fall
+          a 25).
+       6   *  - csrfPrevention: exige Content-Type application/json o un
+          header propio (falla 8).
+       7 + *  - allowBatchedHttpRequests: false; un array de operaciones 
+         +se rechaza (falla 29).                                         
+       8   *  - includeStacktraceInErrorResponses: false + formatearError
+           (fallas 21-22).
+       9   *  - validationRules: límites de profundidad y de alias (falla
+          s 26-27).
+      10   *  - Las mutaciones nunca se aceptan por GET (lo hace Apollo:
+          responde 405).
+
+● Corro los tests en verde.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Encontré un fallo que yo mismo introduje: el comentario de cabecera contiene
+  allowBatchedHttpRequests: false;, que también encaja con el patrón de GQL-08,
+  así que el control seguiría en verde aunque la opción real se borrara. Lo
+  corrijo para que el comentario deje de coincidir. · summary
+
+● Update(src/graphql/servidor.ts)
+  ⎿  Added 1 line, removed 1 line
+       4   * Configuración de seguridad:
+       5   *  - introspection: false en producción y sin explorador (fall
+          a 25).
+       6   *  - csrfPrevention: exige Content-Type application/json o un
+          header propio (falla 8).
+       7 - *  - allowBatchedHttpRequests: false; un array de operaciones 
+         -se rechaza (falla 29).                                         
+       7 + *  - allowBatchedHttpRequests en false: un array de operacione
+         +s se rechaza (falla 29).                                       
+       8   *  - includeStacktraceInErrorResponses: false + formatearError
+           (fallas 21-22).
+       9   *  - validationRules: límites de profundidad y de alias (falla
+          s 26-27).
+      10   *  - Las mutaciones nunca se aceptan por GET (lo hace Apollo:
+          responde 405).
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Hice el commit en rojo y después T009 y T018: todo quedó en verde. Lo de src/
+  no está commiteado.
+
+  Commit a77ae3a — "test: 041 rechazo de lotes en castellano (rojo)", con el
+  trailer Co-Authored-By. Esto mostró el git add antes del commit:
+  M  scripts/check-security.ts
+  A  tests/seguridad/falla-29-batching.test.ts
+  M  tests/unit/graphql/formatear-error.test.ts
+   3 files changed, 150 insertions(+), 1 deletion(-)
+  El cuerpo aclara lo que pediste:
+  - En los casos HTTP (CA-1 a CA-4 y CA-10) ya pasan el 400, el único error y
+    BAD_USER_INPUT.
+  - Falla el mensaje (llega "Operation batching disabled.") y falla GQL-08
+    (CA-7).
+  - CA-5 y CA-6 nacen en verde porque son de regresión.
+
+  T009 — src/graphql/seguridad.ts
+  + *  - MENSAJE_BATCHING : rechazo en castellano de un array de operaciones 
+  (falla 29).
+   …
+  +/** Falla 29: Apollo rechaza un array de operaciones antes de ejecutar 
+  ninguna. */
+  +const MENSAJE_BATCHING_APOLLO = 'Operation batching disabled.';
+  +export const MENSAJE_BATCHING = 'No se aceptan varias operaciones en una 
+  misma petición.';
+   …
+       const message = formateado.message.startsWith('GraphQL introspection is
+  not allowed')
+         ? MENSAJE_INTROSPECCION
+  -      : formateado.message;
+  +      : formateado.message === MENSAJE_BATCHING_APOLLO
+  +        ? MENSAJE_BATCHING
+  +        : formateado.message;
+
+  T018 — src/graphql/servidor.ts
+  + *  - allowBatchedHttpRequests en false: un array de operaciones se rechaza 
+  (falla 29).
+   …
+       csrfPrevention: true,
+  +    // Falla 29: un array de operaciones se rechaza entero. Es el valor por
+  +    // defecto de Apollo 4, pero se escribe para que no dependa de él 
+  (GQL-08).
+  +    allowBatchedHttpRequests: false,
+       includeStacktraceInErrorResponses: false,
+
+  En la primera versión, el comentario de cabecera decía
+  allowBatchedHttpRequests: false;. Ese texto también coincide con el patrón de
+  GQL-08, así que el control habría seguido en ✔ aunque alguien borrara la
+  opción real. Lo cambié a "en false" y ahora el patrón coincide sólo con la
+  línea 46.
+
+  Verificación:
+  - npm run typecheck: sin errores.
+  - Los dos archivos de la falla: 26 de 26 tests pasan.
+  - npm test: 105 de 105.
+  - La parte Vitest de test:seguridad (tests/seguridad): 28 de 28.
+  - npm run check:security: ✔ GQL-08, con 45 de 45 controles críticos.
+  - No corrí la parte heredada de test:seguridad, porque necesita PostgreSQL.
+    Según una memoria de este proyecto, se corre dentro de Docker con docker 
+    compose exec app npm run test:seguridad, reiniciando app antes porque
+    cambiaron tests.
+
+  Queda para cuando me lo pidas:
+  - El commit feat(verde) con los dos archivos de src/.
+  - T020: la sección de la falla 29 en informe/SEGURIDAD-GRAPHQL.md.
+  - La corrida heredada en Docker.
+
+✻ Churned for 50s · done 10:24
+
+❯ Antes del commit: hacé docker compose restart app, comprobá que el contenedor 
+  ve los archivos nuevos, y corré dentro de Docker test:legacy y                
+  test:seguridad, más npx vitest run completo. Si todo da verde, hacé el commit 
+  "feat: 041 rechazo de lotes en castellano (verde)" solo con                   
+  src/graphql/seguridad.ts y src/graphql/servidor.ts, con el trailer y los      
+  totales en el cuerpo. Mostrame el git add antes. Después seguí con T020       
+  (sección de la falla 29 en informe/SEGURIDAD-GRAPHQL.md) y mostrame la        
+  edición.                                                                      
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● El contenedor ve las mismas versiones que el host. Corro las tres suites
+  dentro de Docker.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Todo en verde. Preparo el commit.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Saco la evidencia del "después" con el código final antes de escribir la
+  sección.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Update(informe/SEGURIDAD-GRAPHQL.md)
+  ⎿  Added 41 lines
+       67  - Un valor demasiado bajo rompería consultas legítimas del fro
+           nt. Elegimos 6 porque el esquema de referencia más profundo (p
+           edidos → ítems → producto → variedad) usa 4 niveles de datos.
+       68  - Cuando coinciden varias reglas en un mismo error, Apollo dev
+           uelve también los errores de validación del esquema; el client
+           e debe tomar `errors[0]`.
+       69 
+       70 +## Falla 29 · Batching sin límite (Nicolás Castellini)        
+       71 +                                                              
+       72 +**Qué es.** La consigna (tabla de la página 8) la describe así
+          +: «29 · Batching sin límite · Cómo se explota: un arreglo de 5
+          +00 operaciones en un solo POST · Defensa: batching deshabilita
+          +do, o un máximo de 5 operaciones por petición». Si el servidor
+          + acepta un array JSON como cuerpo, ejecuta cada elemento como 
+          +una operación aparte: 500 `login` viajan en un solo POST y cua
+          +lquier límite que se cuente por petición HTTP queda inútil. Es
+          + la misma idea que la falla 26, pero con una lista de operacio
+          +nes en vez de alias.                                          
+       73 +                                                              
+       74 +**Cómo se explota.**                                          
+       75 +```bash                                                       
+       76 +curl -s -i localhost:3000/graphql -H 'Content-Type: applicatio
+          +n/json' \                                                     
+       77 +  -d '[{"query":"{ __typename }"},{"query":"{ __typename }"}]'
+       78 +```                                                           
+       79 +En el ataque real, el array trae 500 copias de la mutación `lo
+          +gin` con contraseñas distintas.                               
+       80 +                                                              
+       81 +**Cómo se observó (antes de la corrección).** Apollo Server 4 
+          +ya trae `allowBatchedHttpRequests` en `false` por defecto, así
+          + que el array se rechazaba sin ejecutar nada, pero el código n
+          +o lo declaraba y el mensaje llegaba en inglés. Lo comprobamos 
+          +con arrays de 0, 1, 3 y 500 operaciones y con uno que mezcla c
+          +onsulta y mutación, en producción y en desarrollo, siempre con
+          + la misma respuesta:                                          
+       82 +```                                                           
+       83 +HTTP 400 {"errors":[{"message":"Operation batching disabled.",
+          +"extensions":{"code":"BAD_USER_INPUT"}}]}                     
+       84 +```                                                           
+       85 +La protección dependía de un valor por defecto: una actualizac
+          +ión de la biblioteca o un `true` escrito sin querer la habrían
+          + abierto, y nada lo habría detectado.                         
+       86 +                                                              
+       87 +**Qué hicimos.** De las dos defensas que admite la consigna, e
+          +legimos **batching deshabilitado** y no el máximo de 5 operaci
+          +ones por petición (justificación completa en `specs/041-falla-
+          +29-batching/spec.md`, Assumptions): el front manda siempre una
+          + operación por petición, el rechazo total ya lo trae Apollo y 
+          +un máximo de 5 pediría código propio y seguiría dejando empaqu
+          +etar 5 `login` (25 con los alias de la falla 26) por envío.   
+       88 +1. `src/graphql/servidor.ts` declara `allowBatchedHttpRequests
+          +: false` aunque coincida con el valor por defecto.            
+       89 +2. `formatearError` (`src/graphql/seguridad.ts`) traduce el me
+          +nsaje de Apollo a "No se aceptan varias operaciones en una mis
+          +ma petición." y conserva `BAD_USER_INPUT`, igual que hicimos c
+          +on la introspección de la falla 25.                           
+       90 +                                                              
+       91 +**Evidencia (ejecutada sobre el código final, array de 500 `lo
+          +gin`).**                                                      
+       92 +```                                                           
+       93 +HTTP 400 {"errors":[{"message":"No se aceptan varias operacion
+          +es en una misma petición.","extensions":{"code":"BAD_USER_INPU
+          +T"}}]}                                                        
+       94 +```                                                           
+       95 +No se verificó ninguna contraseña y no se consumió ningún inte
+          +nto del límite de la falla 26.                                
+       96 +                                                              
+       97 +**Cómo lo probamos.** `tests/seguridad/falla-29-batching.test.
+          +ts`:                                                          
+       98 +- CA-1 a CA-4 y CA-10: rechazo de arrays de 3, 1, 0 y 500 oper
+          +aciones y de uno mixto, en producción y en desarrollo, sin lla
+          +mar a `autenticar`.                                           
+       99 +- CA-5 y CA-6: el login suelto sigue funcionando, y un lote re
+          +chazado no gasta intentos.                                    
+      100 +- CA-7: ejecuta `npm run check:security` y exige `✔ GQL-08`.  
+      101 +                                                              
+      102 +Además, un caso unitario en `tests/unit/graphql/formatear-erro
+          +r.test.ts` y el control crítico `GQL-08` de `npm run check:sec
+          +urity`, que falla si `allowBatchedHttpRequests: false` no está
+          + escrito en `servidor.ts`.                                    
+      103 +                                                              
+      104 +**Costo y límites.**                                          
+      105 +- Si en algún momento un cliente legítimo necesitara batching 
+          +(por ejemplo, para ahorrar viajes en una red lenta), habría qu
+          +e pasar a la segunda defensa de la consigna: un máximo de oper
+          +aciones por petición, contado antes de ejecutar y combinado co
+          +n el límite de alias, porque los dos multiplican.             
+      106 +- `GQL-08` sólo mira el texto del archivo: no distingue una lí
+          +nea de código de un comentario que diga lo mismo. Por eso el c
+          +omentario de `servidor.ts` está redactado para que no coincida
+          +, y por eso la conducta la verifican los tests HTTP y no el co
+          +ntrol.                                                        
+      107 +- El rechazo ocurre antes de leer las operaciones, así que no 
+          +protege contra un único POST con una operación cara (eso lo cu
+          +bren las fallas 26, 27 y 28).                                 
+      108 +                                                              
+      109 +**Reflexión para un proyecto real.** El valor por defecto de u
+          +na biblioteca no es una decisión de seguridad hasta que alguie
+          +n lo escribe y lo controla. En un proyecto real dejaría explíc
+          +itas en la configuración todas las opciones con impacto en seg
+          +uridad, aunque coincidan con el valor por defecto, y sumaría u
+          +n test de conducta, no sólo uno que mire el texto, para que un
+          +a actualización de la dependencia no las cambie sin que nadie 
+          +lo note.                                                      
+      110 +                                                              
+      111  ## Semántica HTTP común a las tres
+      112  Los rechazos de validación y límites devuelven **HTTP 400** y
+           los errores de resolvers devuelven **HTTP 200**. Está document
+           ado para que el front y los tests no asuman un solo patrón.
+          \ No newline at end of file
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Todo dio verde, así que hice el commit feat y después escribí la sección de la
+  falla 29 en el informe (T020). El informe no está commiteado.
+
+  Docker: reinicié app y comparé con md5sum host y contenedor los 5 archivos que
+  cambiaron (los dos de src/, los dos de tests y check-security.ts). Son
+  idénticos.
+
+  Tests dentro de Docker:
+
+  ┌─────────────────────────┬──────────────────────────────────────┐
+  │          Suite          │              Resultado               │
+  ├─────────────────────────┼──────────────────────────────────────┤
+  │ npm run test:legacy     │ 28 de 28                             │
+  ├─────────────────────────┼──────────────────────────────────────┤
+  │ npm run test:seguridad  │ Vitest 28 de 28 y heredados 29 de 29 │
+  ├─────────────────────────┼──────────────────────────────────────┤
+  │ npx vitest run completo │ 13 archivos, 133 de 133              │
+  └─────────────────────────┴──────────────────────────────────────┘
+
+  Commit 7697b29 — "feat: 041 rechazo de lotes en castellano (verde)", con el
+  trailer. El git add mostró esto:
+  M  src/graphql/seguridad.ts
+  M  src/graphql/servidor.ts
+   2 files changed, 12 insertions(+), 1 deletion(-)
+  En el cuerpo puse los dos cambios y los totales: los de la tabla, más
+  typecheck sin errores y check:security con 45 de 45 controles críticos.
+
+  T020 — informe/SEGURIDAD-GRAPHQL.md: agregué 41 líneas, una sección nueva
+  "Falla 29 · Batching sin límite (Nicolás Castellini)" entre la falla 27 y
+  "Semántica HTTP común a las tres". Tiene estas partes:
+  - Qué es: la cita de la consigna y la relación con la falla 26.
+  - Cómo se explota: un curl con un array y la aclaración de que el ataque real
+    son 500 login.
+  - Cómo se observó (antes): Apollo ya lo rechazaba por defecto, pero con
+    Operation batching disabled. y sin que el código lo declarara. Incluye la
+    respuesta HTTP 400 de ese momento.
+  - Qué hicimos: por qué elegimos batching deshabilitado y no el máximo de 5, y
+    los dos cambios en servidor.ts y seguridad.ts.
+  - Evidencia: la respuesta con el código final ante 500 login, que acabo de
+    volver a medir: HTTP 400, BAD_USER_INPUT y el mensaje en castellano.
+  - Cómo lo probamos: qué CA cubre cada test, el caso unitario y GQL-08.
+  - Costo y límites:
+    - Si algún día hace falta batching, habría que pasar al máximo de
+      operaciones por petición.
+    - GQL-08 sólo mira el texto del archivo; por eso la conducta la verifican
+      los tests HTTP.
+    - El rechazo no protege contra una sola operación cara: eso lo cubren las
+      fallas 26 a 28.
+  - Reflexión para un proyecto real: escribir y controlar en la configuración
+    los valores por defecto que afectan la seguridad.
+
+  No toqué el título del informe ("Fallas 25, 26 y 27 (Julián Peralta)") ni el
+  encabezado "Semántica HTTP común a las tres", porque son de otro integrante.
+  Ahora quedan desactualizados: ¿los ajusto, o se lo dejás a Julián?
+
+  Quedan pendientes el commit del informe (docs: 041 falla 29 en el informe,
+  según tasks.md), T021 (refactor opcional) y T022 (checklist del PR), cuando me
+  lo pidas.
+
+✻ Crunched for 1m 37s · done 10:28
+
+❯ No toques el título ni la sección de Julián; yo le aviso. Hacé el commit      
+  "docs: 041 falla 29 en el informe" solo con informe/SEGURIDAD-GRAPHQL.md y    
+  specs/041-falla-29-batching/tasks.md (marcá las tareas hechas), con el        
+  trailer. T021 no hace falta si no hay nada que refactorizar: anotalo en       
+  tasks.md. Mostrame el git add antes.                                          
+
+  Read 1 file (ctrl+o to expand)
+
+● Update(specs/041-falla-29-batching/tasks.md)  ⎿  Added 1 line, removed 1 line
+      25 
+      26  **Purpose**: dejar registrado el punto de partida.
+      27 
+      28 -- [ ] T001 Correr `npm run typecheck && npm test && npm run che
+         -ck:security` y anotar en la descripción del PR que todo está en
+         - verde y que `scripts/check-security.ts` todavía no tiene `GQL-
+         -08` (punto de partida; sin cambios de archivos)                
+      28 +- [ ] T001 Correr `npm run typecheck && npm test && npm run che
+         +ck:security` y anotar en la descripción del PR que todo está en
+         + verde y que `scripts/check-security.ts` todavía no tiene `GQL-
+         +08` (punto de partida; sin cambios de archivos). → Observado en
+         + la etapa de spec (`check:security` 44/44, sin `GQL-08`); falta
+         + anotarlo en la descripción del PR                             
+      29 
+      30  ---
+      31 
+
+● Update(specs/041-falla-29-batching/tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      33 
+      34  **Purpose**: el archivo de tests que usan las tres historias.
+      35 
+      36 -- [ ] T002 Crear `tests/seguridad/falla-29-batching.test.ts` co
+         -n: comentario de cabecera (qué es la falla 29), `vi.mock('../..
+         -/src/services/usuarios.service')`, `autenticar` mockeado como e
+         -n `tests/seguridad/falla-26-alias-login.test.ts` (devuelve el u
+         -suario sólo con la contraseña correcta), `beforeEach` con `rein
+         -iciarLimitesDeLogin()` y `mockReset`, `afterEach(() => vi.resto
+         -reAllMocks())`, y un helper `lote(app, operaciones)` que hace `
+         -request(app).post('/graphql').send(operaciones)` con un array. 
+         -Sin casos todavía.                                             
+      36 +- [x] T002 Crear `tests/seguridad/falla-29-batching.test.ts` co
+         +n: comentario de cabecera (qué es la falla 29), `vi.mock('../..
+         +/src/services/usuarios.service')`, `autenticar` mockeado como e
+         +n `tests/seguridad/falla-26-alias-login.test.ts` (devuelve el u
+         +suario sólo con la contraseña correcta), `beforeEach` con `rein
+         +iciarLimitesDeLogin()` y `mockReset`, `afterEach(() => vi.resto
+         +reAllMocks())`, y un helper `lote(app, operaciones)` que hace `
+         +request(app).post('/graphql').send(operaciones)` con un array. 
+         +Sin casos todavía.                                             
+      37 
+      38  **Checkpoint**: el archivo existe y `npx vitest run tests/segur
+          idad/falla-29-batching.test.ts` corre (sin tests).
+      39 
+
+● Update(specs/041-falla-29-batching/tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      47 
+      48  ### Tests (rojo)
+      49 
+      50 -- [ ] T003 [US1] `CA-1: un lote de 3 login se rechaza sin verif
+         -icar ninguna contraseña` en `tests/seguridad/falla-29-batching.
+         -test.ts`: 400, `errors` de largo 1, `codigoDe(res.body) === 'BA
+         -D_USER_INPUT'`, mensaje literal, `res.body.data` indefinido, `u
+         -suarios.autenticar` no llamado (contrato en `contracts/respuest
+         -a-batching.md`)                                                
+      50 +- [x] T003 [US1] `CA-1: un lote de 3 login se rechaza sin verif
+         +icar ninguna contraseña` en `tests/seguridad/falla-29-batching.
+         +test.ts`: 400, `errors` de largo 1, `codigoDe(res.body) === 'BA
+         +D_USER_INPUT'`, mensaje literal, `res.body.data` indefinido, `u
+         +suarios.autenticar` no llamado (contrato en `contracts/respuest
+         +a-batching.md`)                                                
+      51  - [ ] T004 [US1] `CA-2: un lote que mezcla consulta y mutación
+          se rechaza entero` en `tests/seguridad/falla-29-batching.test.t
+          s`: `[{ query: '{ __typename }' }, LOGIN]`, mismo rechazo, `aut
+          enticar` no llamado
+      52  - [ ] T005 [US1] `CA-3` con `it.each` sobre una lista de 1 logi
+          n y una lista vacía en `tests/seguridad/falla-29-batching.test.
+          ts`: mismo rechazo
+      53  - [ ] T006 [US1] `CA-4` con `it.each([true, false])` sobre `cre
+          arAppDePrueba({ produccion })` en `tests/seguridad/falla-29-bat
+          ching.test.ts`: mismo estado, código y mensaje en los dos modos
+
+● Update(specs/041-falla-29-batching/tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      48  ### Tests (rojo)
+      49 
+      50  - [x] T003 [US1] `CA-1: un lote de 3 login se rechaza sin verif
+          icar ninguna contraseña` en `tests/seguridad/falla-29-batching.
+          test.ts`: 400, `errors` de largo 1, `codigoDe(res.body) === 'BA
+          D_USER_INPUT'`, mensaje literal, `res.body.data` indefinido, `u
+          suarios.autenticar` no llamado (contrato en `contracts/respuest
+          a-batching.md`)
+      51 -- [ ] T004 [US1] `CA-2: un lote que mezcla consulta y mutación 
+         -se rechaza entero` en `tests/seguridad/falla-29-batching.test.t
+         -s`: `[{ query: '{ __typename }' }, LOGIN]`, mismo rechazo, `aut
+         -enticar` no llamado                                            
+      51 +- [x] T004 [US1] `CA-2: un lote que mezcla consulta y mutación 
+         +se rechaza entero` en `tests/seguridad/falla-29-batching.test.t
+         +s`: `[{ query: '{ __typename }' }, LOGIN]`, mismo rechazo, `aut
+         +enticar` no llamado                                            
+      52  - [ ] T005 [US1] `CA-3` con `it.each` sobre una lista de 1 logi
+          n y una lista vacía en `tests/seguridad/falla-29-batching.test.
+          ts`: mismo rechazo
+      53  - [ ] T006 [US1] `CA-4` con `it.each([true, false])` sobre `cre
+          arAppDePrueba({ produccion })` en `tests/seguridad/falla-29-bat
+          ching.test.ts`: mismo estado, código y mensaje en los dos modos
+      54  - [ ] T024 [US1] `CA-10: un arreglo de 500 login en un solo POS
+          T se rechaza sin verificar ninguna contraseña` en `tests/seguri
+          dad/falla-29-batching.test.ts`: 500 copias de `LOGIN` con varia
+          bles `{ usuario: 'admin', contrasena: 'mala' + i }`, mismo rech
+          azo de CA-1, `autenticar` no llamado. No agrandar la operación:
+           el cuerpo ya está cerca del límite de `express.json()` (plan.m
+          d, Tests, CA-10). Se agregó después con el número siguiente, po
+          r eso va acá y no al final
+
+● Update(specs/041-falla-29-batching/tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      49 
+      50  - [x] T003 [US1] `CA-1: un lote de 3 login se rechaza sin verif
+          icar ninguna contraseña` en `tests/seguridad/falla-29-batching.
+          test.ts`: 400, `errors` de largo 1, `codigoDe(res.body) === 'BA
+          D_USER_INPUT'`, mensaje literal, `res.body.data` indefinido, `u
+          suarios.autenticar` no llamado (contrato en `contracts/respuest
+          a-batching.md`)
+      51  - [x] T004 [US1] `CA-2: un lote que mezcla consulta y mutación
+          se rechaza entero` en `tests/seguridad/falla-29-batching.test.t
+          s`: `[{ query: '{ __typename }' }, LOGIN]`, mismo rechazo, `aut
+          enticar` no llamado
+      52 -- [ ] T005 [US1] `CA-3` con `it.each` sobre una lista de 1 logi
+         -n y una lista vacía en `tests/seguridad/falla-29-batching.test.
+         -ts`: mismo rechazo                                             
+      52 +- [x] T005 [US1] `CA-3` con `it.each` sobre una lista de 1 logi
+         +n y una lista vacía en `tests/seguridad/falla-29-batching.test.
+         +ts`: mismo rechazo                                             
+      53  - [ ] T006 [US1] `CA-4` con `it.each([true, false])` sobre `cre
+          arAppDePrueba({ produccion })` en `tests/seguridad/falla-29-bat
+          ching.test.ts`: mismo estado, código y mensaje en los dos modos
+      54  - [ ] T024 [US1] `CA-10: un arreglo de 500 login en un solo POS
+          T se rechaza sin verificar ninguna contraseña` en `tests/seguri
+          dad/falla-29-batching.test.ts`: 500 copias de `LOGIN` con varia
+          bles `{ usuario: 'admin', contrasena: 'mala' + i }`, mismo rech
+          azo de CA-1, `autenticar` no llamado. No agrandar la operación:
+           el cuerpo ya está cerca del límite de `express.json()` (plan.m
+          d, Tests, CA-10). Se agregó después con el número siguiente, po
+          r eso va acá y no al final
+      55  - [ ] T007 [P] [US1] En `tests/unit/graphql/formatear-error.tes
+          t.ts`: `CA-1: traduce "Operation batching disabled." a BAD_USER
+          _INPUT con el mensaje en castellano` (error con código `BAD_REQ
+          UEST`) y un caso de control: otro `BAD_REQUEST` conserva su men
+          saje
+
+● Update(specs/041-falla-29-batching/tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      50  - [x] T003 [US1] `CA-1: un lote de 3 login se rechaza sin verif
+          icar ninguna contraseña` en `tests/seguridad/falla-29-batching.
+          test.ts`: 400, `errors` de largo 1, `codigoDe(res.body) === 'BA
+          D_USER_INPUT'`, mensaje literal, `res.body.data` indefinido, `u
+          suarios.autenticar` no llamado (contrato en `contracts/respuest
+          a-batching.md`)
+      51  - [x] T004 [US1] `CA-2: un lote que mezcla consulta y mutación
+          se rechaza entero` en `tests/seguridad/falla-29-batching.test.t
+          s`: `[{ query: '{ __typename }' }, LOGIN]`, mismo rechazo, `aut
+          enticar` no llamado
+      52  - [x] T005 [US1] `CA-3` con `it.each` sobre una lista de 1 logi
+          n y una lista vacía en `tests/seguridad/falla-29-batching.test.
+          ts`: mismo rechazo
+      53 -- [ ] T006 [US1] `CA-4` con `it.each([true, false])` sobre `cre
+         -arAppDePrueba({ produccion })` en `tests/seguridad/falla-29-bat
+         -ching.test.ts`: mismo estado, código y mensaje en los dos modos
+      53 +- [x] T006 [US1] `CA-4` con `it.each([true, false])` sobre `cre
+         +arAppDePrueba({ produccion })` en `tests/seguridad/falla-29-bat
+         +ching.test.ts`: mismo estado, código y mensaje en los dos modos
+      54  - [ ] T024 [US1] `CA-10: un arreglo de 500 login en un solo POS
+          T se rechaza sin verificar ninguna contraseña` en `tests/seguri
+          dad/falla-29-batching.test.ts`: 500 copias de `LOGIN` con varia
+          bles `{ usuario: 'admin', contrasena: 'mala' + i }`, mismo rech
+          azo de CA-1, `autenticar` no llamado. No agrandar la operación:
+           el cuerpo ya está cerca del límite de `express.json()` (plan.m
+          d, Tests, CA-10). Se agregó después con el número siguiente, po
+          r eso va acá y no al final
+      55  - [ ] T007 [P] [US1] En `tests/unit/graphql/formatear-error.tes
+          t.ts`: `CA-1: traduce "Operation batching disabled." a BAD_USER
+          _INPUT con el mensaje en castellano` (error con código `BAD_REQ
+          UEST`) y un caso de control: otro `BAD_REQUEST` conserva su men
+          saje
+      56  - [ ] T008 [US1] Correr `npx vitest run tests/seguridad/falla-2
+          9-batching.test.ts tests/unit/graphql/formatear-error.test.ts`
+          y comprobar que T003–T007 y T024 fallan **sólo** por el mensaje
+           (`Operation batching disabled.` ≠ texto esperado) y que `npm r
+          un typecheck` pasa. Commit `test(rojo): 041 rechazo de lotes en
+           castellano`
+
+● Update(specs/041-falla-29-batching/tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      51  - [x] T004 [US1] `CA-2: un lote que mezcla consulta y mutación
+          se rechaza entero` en `tests/seguridad/falla-29-batching.test.t
+          s`: `[{ query: '{ __typename }' }, LOGIN]`, mismo rechazo, `aut
+          enticar` no llamado
+      52  - [x] T005 [US1] `CA-3` con `it.each` sobre una lista de 1 logi
+          n y una lista vacía en `tests/seguridad/falla-29-batching.test.
+          ts`: mismo rechazo
+      53  - [x] T006 [US1] `CA-4` con `it.each([true, false])` sobre `cre
+          arAppDePrueba({ produccion })` en `tests/seguridad/falla-29-bat
+          ching.test.ts`: mismo estado, código y mensaje en los dos modos
+      54 -- [ ] T024 [US1] `CA-10: un arreglo de 500 login en un solo POS
+         -T se rechaza sin verificar ninguna contraseña` en `tests/seguri
+         -dad/falla-29-batching.test.ts`: 500 copias de `LOGIN` con varia
+         -bles `{ usuario: 'admin', contrasena: 'mala' + i }`, mismo rech
+         -azo de CA-1, `autenticar` no llamado. No agrandar la operación:
+         - el cuerpo ya está cerca del límite de `express.json()` (plan.m
+         -d, Tests, CA-10). Se agregó después con el número siguiente, po
+         -r eso va acá y no al final                                     
+      54 +- [x] T024 [US1] `CA-10: un arreglo de 500 login en un solo POS
+         +T se rechaza sin verificar ninguna contraseña` en `tests/seguri
+         +dad/falla-29-batching.test.ts`: 500 copias de `LOGIN` con varia
+         +bles `{ usuario: 'admin', contrasena: 'mala' + i }`, mismo rech
+         +azo de CA-1, `autenticar` no llamado. No agrandar la operación:
+         + el cuerpo ya está cerca del límite de `express.json()` (plan.m
+         +d, Tests, CA-10). Se agregó después con el número siguiente, po
+         +r eso va acá y no al final                                     
+      55  - [ ] T007 [P] [US1] En `tests/unit/graphql/formatear-error.tes
+          t.ts`: `CA-1: traduce "Operation batching disabled." a BAD_USER
+          _INPUT con el mensaje en castellano` (error con código `BAD_REQ
+          UEST`) y un caso de control: otro `BAD_REQUEST` conserva su men
+          saje
+      56  - [ ] T008 [US1] Correr `npx vitest run tests/seguridad/falla-2
+          9-batching.test.ts tests/unit/graphql/formatear-error.test.ts`
+          y comprobar que T003–T007 y T024 fallan **sólo** por el mensaje
+           (`Operation batching disabled.` ≠ texto esperado) y que `npm r
+          un typecheck` pasa. Commit `test(rojo): 041 rechazo de lotes en
+           castellano`
+      57 
+
+● Update(specs/041-falla-29-batching/tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      52  - [x] T005 [US1] `CA-3` con `it.each` sobre una lista de 1 logi
+          n y una lista vacía en `tests/seguridad/falla-29-batching.test.
+          ts`: mismo rechazo
+      53  - [x] T006 [US1] `CA-4` con `it.each([true, false])` sobre `cre
+          arAppDePrueba({ produccion })` en `tests/seguridad/falla-29-bat
+          ching.test.ts`: mismo estado, código y mensaje en los dos modos
+      54  - [x] T024 [US1] `CA-10: un arreglo de 500 login en un solo POS
+          T se rechaza sin verificar ninguna contraseña` en `tests/seguri
+          dad/falla-29-batching.test.ts`: 500 copias de `LOGIN` con varia
+          bles `{ usuario: 'admin', contrasena: 'mala' + i }`, mismo rech
+          azo de CA-1, `autenticar` no llamado. No agrandar la operación:
+           el cuerpo ya está cerca del límite de `express.json()` (plan.m
+          d, Tests, CA-10). Se agregó después con el número siguiente, po
+          r eso va acá y no al final
+      55 -- [ ] T007 [P] [US1] En `tests/unit/graphql/formatear-error.tes
+         -t.ts`: `CA-1: traduce "Operation batching disabled." a BAD_USER
+         -_INPUT con el mensaje en castellano` (error con código `BAD_REQ
+         -UEST`) y un caso de control: otro `BAD_REQUEST` conserva su men
+         -saje                                                           
+      55 +- [x] T007 [P] [US1] En `tests/unit/graphql/formatear-error.tes
+         +t.ts`: `CA-1: traduce "Operation batching disabled." a BAD_USER
+         +_INPUT con el mensaje en castellano` (error con código `BAD_REQ
+         +UEST`) y un caso de control: otro `BAD_REQUEST` conserva su men
+         +saje                                                           
+      56  - [ ] T008 [US1] Correr `npx vitest run tests/seguridad/falla-2
+          9-batching.test.ts tests/unit/graphql/formatear-error.test.ts`
+          y comprobar que T003–T007 y T024 fallan **sólo** por el mensaje
+           (`Operation batching disabled.` ≠ texto esperado) y que `npm r
+          un typecheck` pasa. Commit `test(rojo): 041 rechazo de lotes en
+           castellano`
+      57 
+      58  ### Implementación (verde)
+
+● Update(specs/041-falla-29-batching/tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      53  - [x] T006 [US1] `CA-4` con `it.each([true, false])` sobre `cre
+          arAppDePrueba({ produccion })` en `tests/seguridad/falla-29-bat
+          ching.test.ts`: mismo estado, código y mensaje en los dos modos
+      54  - [x] T024 [US1] `CA-10: un arreglo de 500 login en un solo POS
+          T se rechaza sin verificar ninguna contraseña` en `tests/seguri
+          dad/falla-29-batching.test.ts`: 500 copias de `LOGIN` con varia
+          bles `{ usuario: 'admin', contrasena: 'mala' + i }`, mismo rech
+          azo de CA-1, `autenticar` no llamado. No agrandar la operación:
+           el cuerpo ya está cerca del límite de `express.json()` (plan.m
+          d, Tests, CA-10). Se agregó después con el número siguiente, po
+          r eso va acá y no al final
+      55  - [x] T007 [P] [US1] En `tests/unit/graphql/formatear-error.tes
+          t.ts`: `CA-1: traduce "Operation batching disabled." a BAD_USER
+          _INPUT con el mensaje en castellano` (error con código `BAD_REQ
+          UEST`) y un caso de control: otro `BAD_REQUEST` conserva su men
+          saje
+      56 -- [ ] T008 [US1] Correr `npx vitest run tests/seguridad/falla-2
+         -9-batching.test.ts tests/unit/graphql/formatear-error.test.ts` 
+         -y comprobar que T003–T007 y T024 fallan **sólo** por el mensaje
+         - (`Operation batching disabled.` ≠ texto esperado) y que `npm r
+         -un typecheck` pasa. Commit `test(rojo): 041 rechazo de lotes en
+         - castellano`                                                   
+      56 +- [x] T008 [US1] Correr `npx vitest run tests/seguridad/falla-2
+         +9-batching.test.ts tests/unit/graphql/formatear-error.test.ts` 
+         +y comprobar que T003–T007 y T024 fallan **sólo** por el mensaje
+         + (`Operation batching disabled.` ≠ texto esperado) y que `npm r
+         +un typecheck` pasa. Commit `test(rojo): 041 rechazo de lotes en
+         + castellano`. → Hecho en `a77ae3a` ("test: 041 rechazo de lotes
+         + en castellano (rojo)"), un solo commit en rojo con los tests d
+         +e US1, US2 y US3 y el control `GQL-08` (T013 y T017)           
+      57 
+      58  ### Implementación (verde)
+      59 
+
+● Update(specs/041-falla-29-batching/tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      57 
+      58  ### Implementación (verde)
+      59 
+      60 -- [ ] T009 [US1] En `src/graphql/seguridad.ts`: exportar `MENSA
+         -JE_BATCHING` y, en la rama de `CODIGOS_DE_ENTRADA_INVALIDA` de 
+         -`formatearError`, reemplazar el mensaje cuando sea exactamente 
+         -`Operation batching disabled.` (research.md R2); sumar la falla
+         - 29 al comentario de cabecera del archivo                      
+      60 +- [x] T009 [US1] En `src/graphql/seguridad.ts`: exportar `MENSA
+         +JE_BATCHING` y, en la rama de `CODIGOS_DE_ENTRADA_INVALIDA` de 
+         +`formatearError`, reemplazar el mensaje cuando sea exactamente 
+         +`Operation batching disabled.` (research.md R2); sumar la falla
+         + 29 al comentario de cabecera del archivo                      
+      61  - [ ] T010 [US1] Correr los tests de T008 y `npm run typecheck`
+          : en verde. Commit `feat(verde): 041 rechazo de lotes en castel
+          lano`
+      62 
+      63  **Checkpoint**: US1 completa; el rechazo ya responde en castell
+          ano en todos los modos.
+
+● Update(specs/041-falla-29-batching/tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      58  ### Implementación (verde)
+      59 
+      60  - [x] T009 [US1] En `src/graphql/seguridad.ts`: exportar `MENSA
+          JE_BATCHING` y, en la rama de `CODIGOS_DE_ENTRADA_INVALIDA` de
+          `formatearError`, reemplazar el mensaje cuando sea exactamente
+          `Operation batching disabled.` (research.md R2); sumar la falla
+           29 al comentario de cabecera del archivo
+      61 -- [ ] T010 [US1] Correr los tests de T008 y `npm run typecheck`
+         -: en verde. Commit `feat(verde): 041 rechazo de lotes en castel
+         -lano`                                                          
+      61 +- [x] T010 [US1] Correr los tests de T008 y `npm run typecheck`
+         +: en verde. Commit `feat(verde): 041 rechazo de lotes en castel
+         +lano`. → Hecho en `7697b29` ("feat: 041 rechazo de lotes en cas
+         +tellano (verde)"), un solo commit en verde con T009 y T018 (T01
+         +9)                                                             
+      62 
+      63  **Checkpoint**: US1 completa; el rechazo ya responde en castell
+          ano en todos los modos.
+      64 
+
+● Update(specs/041-falla-29-batching/tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      72 
+      73  ### Tests (regresión: nacen en verde)
+      74 
+      75 -- [ ] T011 [US2] `CA-5: un login suelto con la contraseña corre
+         -cta inicia sesión` en `tests/seguridad/falla-29-batching.test.t
+         -s`: cuerpo objeto (no array) con `LOGIN`, `res.body.data.login.
+         -usuario === 'admin'`                                           
+      75 +- [x] T011 [US2] `CA-5: un login suelto con la contraseña corre
+         +cta inicia sesión` en `tests/seguridad/falla-29-batching.test.t
+         +s`: cuerpo objeto (no array) con `LOGIN`, `res.body.data.login.
+         +usuario === 'admin'`. → El test compara el objeto completo `{ i
+         +d: '1', usuario: 'admin_prueba', rol: 'ADMIN' }`: `usuarioDePru
+         +eba('admin')` arma el nombre `admin_prueba`, así que `'admin'` 
+         +era un error de esta tarea                                     
+      76  - [ ] T012 [US2] `CA-6: un lote rechazado no consume intentos d
+          el límite de login` en `tests/seguridad/falla-29-batching.test.
+          ts`: lote de 5 login malos para `admin`, luego login suelto con
+           la contraseña correcta → entra y `autenticar` se llamó exactam
+          ente 1 vez
+      77  - [ ] T013 [US2] Correr el archivo: T011 y T012 pasan desde el
+          primer momento (no hay conducta pendiente; research.md R1). Com
+          mit `test: 041 regresión de operaciones sueltas y límite de log
+          in` y declararlo así en el PR
+      78 
+
+● Update(specs/041-falla-29-batching/tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      73  ### Tests (regresión: nacen en verde)
+      74 
+      75  - [x] T011 [US2] `CA-5: un login suelto con la contraseña corre
+          cta inicia sesión` en `tests/seguridad/falla-29-batching.test.t
+          s`: cuerpo objeto (no array) con `LOGIN`, `res.body.data.login.
+          usuario === 'admin'`. → El test compara el objeto completo `{ i
+          d: '1', usuario: 'admin_prueba', rol: 'ADMIN' }`: `usuarioDePru
+          eba('admin')` arma el nombre `admin_prueba`, así que `'admin'`
+          era un error de esta tarea
+      76 -- [ ] T012 [US2] `CA-6: un lote rechazado no consume intentos d
+         -el límite de login` en `tests/seguridad/falla-29-batching.test.
+         -ts`: lote de 5 login malos para `admin`, luego login suelto con
+         - la contraseña correcta → entra y `autenticar` se llamó exactam
+         -ente 1 vez                                                     
+      76 +- [x] T012 [US2] `CA-6: un lote rechazado no consume intentos d
+         +el límite de login` en `tests/seguridad/falla-29-batching.test.
+         +ts`: lote de 5 login malos para `admin`, luego login suelto con
+         + la contraseña correcta → entra y `autenticar` se llamó exactam
+         +ente 1 vez                                                     
+      77  - [ ] T013 [US2] Correr el archivo: T011 y T012 pasan desde el
+          primer momento (no hay conducta pendiente; research.md R1). Com
+          mit `test: 041 regresión de operaciones sueltas y límite de log
+          in` y declararlo así en el PR
+      78 
+      79  **Checkpoint**: US1 y US2 verdes.
+
+● Update(specs/041-falla-29-batching/tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      74 
+      75  - [x] T011 [US2] `CA-5: un login suelto con la contraseña corre
+          cta inicia sesión` en `tests/seguridad/falla-29-batching.test.t
+          s`: cuerpo objeto (no array) con `LOGIN`, `res.body.data.login.
+          usuario === 'admin'`. → El test compara el objeto completo `{ i
+          d: '1', usuario: 'admin_prueba', rol: 'ADMIN' }`: `usuarioDePru
+          eba('admin')` arma el nombre `admin_prueba`, así que `'admin'`
+          era un error de esta tarea
+      76  - [x] T012 [US2] `CA-6: un lote rechazado no consume intentos d
+          el límite de login` en `tests/seguridad/falla-29-batching.test.
+          ts`: lote de 5 login malos para `admin`, luego login suelto con
+           la contraseña correcta → entra y `autenticar` se llamó exactam
+          ente 1 vez
+      77 -- [ ] T013 [US2] Correr el archivo: T011 y T012 pasan desde el 
+         -primer momento (no hay conducta pendiente; research.md R1). Com
+         -mit `test: 041 regresión de operaciones sueltas y límite de log
+         -in` y declararlo así en el PR                                  
+      77 +- [x] T013 [US2] Correr el archivo: T011 y T012 pasan desde el 
+         +primer momento (no hay conducta pendiente; research.md R1). Com
+         +mit `test: 041 regresión de operaciones sueltas y límite de log
+         +in` y declararlo así en el PR. → Sin commit propio: entraron en
+         + `a77ae3a`, cuyo cuerpo aclara que CA-5 y CA-6 nacen en verde p
+         +or ser de regresión                                            
+      78 
+      79  **Checkpoint**: US1 y US2 verdes.
+      80 
+
+● Update(specs/041-falla-29-batching/tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      88 
+      89  ### Tests y control (rojo)
+      90 
+      91 -- [ ] T014 [US3] En `scripts/check-security.ts`: agregar `GQL-0
+         -8` después de `GQL-07`, exactamente como en plan.md ("Diseño › 
+         -check-security.ts"), y cambiar el comentario de la sección a "f
+         -allas 25 a 27 y 29"                                            
+      91 +- [x] T014 [US3] En `scripts/check-security.ts`: agregar `GQL-0
+         +8` después de `GQL-07`, exactamente como en plan.md ("Diseño › 
+         +check-security.ts"), y cambiar el comentario de la sección a "f
+         +allas 25 a 27 y 29"                                            
+      92  - [ ] T015 [US3] `CA-7: check:security tiene GQL-08 y lo da por
+           cumplido` en `tests/seguridad/falla-29-batching.test.ts`: ejec
+          utar `node --import tsx scripts/check-security.ts` con `child_p
+          rocess` (capturando la salida aunque el código de salida sea 1)
+           y esperar `/✔ GQL-08/` (research.md R3)
+      93  - [ ] T016 [US3] `CA-8` en el comentario de cabecera de `tests/
+          seguridad/falla-29-batching.test.ts`: aclarar que el archivo fo
+          rma parte de `npm run test:seguridad` (glob `tests/seguridad`)
+          y que CA-1 a CA-4 fallan si se reactiva el batching o se pierde
+           el mensaje; verificar que `npx vitest run tests/seguridad` lo
+          incluye
+      94  - [ ] T017 [US3] Correr `npm run check:security` (debe mostrar
+          `✘ GQL-08` y salir con código 1) y el test de T015 (rojo). Comm
+          it `test(rojo): 041 control GQL-08`
+
+● Update(specs/041-falla-29-batching/tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      89  ### Tests y control (rojo)
+      90 
+      91  - [x] T014 [US3] En `scripts/check-security.ts`: agregar `GQL-0
+          8` después de `GQL-07`, exactamente como en plan.md ("Diseño ›
+          check-security.ts"), y cambiar el comentario de la sección a "f
+          allas 25 a 27 y 29"
+      92 -- [ ] T015 [US3] `CA-7: check:security tiene GQL-08 y lo da por
+         - cumplido` en `tests/seguridad/falla-29-batching.test.ts`: ejec
+         -utar `node --import tsx scripts/check-security.ts` con `child_p
+         -rocess` (capturando la salida aunque el código de salida sea 1)
+         - y esperar `/✔ GQL-08/` (research.md R3)                       
+      92 +- [x] T015 [US3] `CA-7: check:security tiene GQL-08 y lo da por
+         + cumplido` en `tests/seguridad/falla-29-batching.test.ts`: ejec
+         +utar `node --import tsx scripts/check-security.ts` con `child_p
+         +rocess` (capturando la salida aunque el código de salida sea 1)
+         + y esperar `/✔ GQL-08/` (research.md R3)                       
+      93  - [ ] T016 [US3] `CA-8` en el comentario de cabecera de `tests/
+          seguridad/falla-29-batching.test.ts`: aclarar que el archivo fo
+          rma parte de `npm run test:seguridad` (glob `tests/seguridad`)
+          y que CA-1 a CA-4 fallan si se reactiva el batching o se pierde
+           el mensaje; verificar que `npx vitest run tests/seguridad` lo
+          incluye
+      94  - [ ] T017 [US3] Correr `npm run check:security` (debe mostrar
+          `✘ GQL-08` y salir con código 1) y el test de T015 (rojo). Comm
+          it `test(rojo): 041 control GQL-08`
+      95 
+
+● Update(specs/041-falla-29-batching/tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      90 
+      91  - [x] T014 [US3] En `scripts/check-security.ts`: agregar `GQL-0
+          8` después de `GQL-07`, exactamente como en plan.md ("Diseño ›
+          check-security.ts"), y cambiar el comentario de la sección a "f
+          allas 25 a 27 y 29"
+      92  - [x] T015 [US3] `CA-7: check:security tiene GQL-08 y lo da por
+           cumplido` en `tests/seguridad/falla-29-batching.test.ts`: ejec
+          utar `node --import tsx scripts/check-security.ts` con `child_p
+          rocess` (capturando la salida aunque el código de salida sea 1)
+           y esperar `/✔ GQL-08/` (research.md R3)
+      93 -- [ ] T016 [US3] `CA-8` en el comentario de cabecera de `tests/
+         -seguridad/falla-29-batching.test.ts`: aclarar que el archivo fo
+         -rma parte de `npm run test:seguridad` (glob `tests/seguridad`) 
+         -y que CA-1 a CA-4 fallan si se reactiva el batching o se pierde
+         - el mensaje; verificar que `npx vitest run tests/seguridad` lo 
+         -incluye                                                        
+      93 +- [x] T016 [US3] `CA-8` en el comentario de cabecera de `tests/
+         +seguridad/falla-29-batching.test.ts`: aclarar que el archivo fo
+         +rma parte de `npm run test:seguridad` (glob `tests/seguridad`) 
+         +y que CA-1 a CA-4 fallan si se reactiva el batching o se pierde
+         + el mensaje; verificar que `npx vitest run tests/seguridad` lo 
+         +incluye                                                        
+      94  - [ ] T017 [US3] Correr `npm run check:security` (debe mostrar
+          `✘ GQL-08` y salir con código 1) y el test de T015 (rojo). Comm
+          it `test(rojo): 041 control GQL-08`
+      95 
+      96  ### Implementación (verde)
+
+● Update(specs/041-falla-29-batching/tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      91  - [x] T014 [US3] En `scripts/check-security.ts`: agregar `GQL-0
+          8` después de `GQL-07`, exactamente como en plan.md ("Diseño ›
+          check-security.ts"), y cambiar el comentario de la sección a "f
+          allas 25 a 27 y 29"
+      92  - [x] T015 [US3] `CA-7: check:security tiene GQL-08 y lo da por
+           cumplido` en `tests/seguridad/falla-29-batching.test.ts`: ejec
+          utar `node --import tsx scripts/check-security.ts` con `child_p
+          rocess` (capturando la salida aunque el código de salida sea 1)
+           y esperar `/✔ GQL-08/` (research.md R3)
+      93  - [x] T016 [US3] `CA-8` en el comentario de cabecera de `tests/
+          seguridad/falla-29-batching.test.ts`: aclarar que el archivo fo
+          rma parte de `npm run test:seguridad` (glob `tests/seguridad`)
+          y que CA-1 a CA-4 fallan si se reactiva el batching o se pierde
+           el mensaje; verificar que `npx vitest run tests/seguridad` lo
+          incluye
+      94 -- [ ] T017 [US3] Correr `npm run check:security` (debe mostrar 
+         -`✘ GQL-08` y salir con código 1) y el test de T015 (rojo). Comm
+         -it `test(rojo): 041 control GQL-08`                            
+      94 +- [x] T017 [US3] Correr `npm run check:security` (debe mostrar 
+         +`✘ GQL-08` y salir con código 1) y el test de T015 (rojo). Comm
+         +it `test(rojo): 041 control GQL-08`. → Comprobado (`✘ GQL-08`, 
+         +44/45, código de salida 1); sin commit propio: entró en `a77ae3
+         +a`                                                             
+      95 
+      96  ### Implementación (verde)
+      97 
+
+● Update(specs/041-falla-29-batching/tasks.md)
+  ⎿  Added 1 line, removed 1 line
+       95 
+       96  ### Implementación (verde)
+       97 
+       98 -- [ ] T018 [US3] En `src/graphql/servidor.ts`: agregar `allowB
+          -atchedHttpRequests: false,` en `new ApolloServer(...)` y la fa
+          -lla 29 en el comentario de cabecera ("Configuración de segurid
+          -ad")                                                          
+       98 +- [x] T018 [US3] En `src/graphql/servidor.ts`: agregar `allowB
+          +atchedHttpRequests: false,` en `new ApolloServer(...)` y la fa
+          +lla 29 en el comentario de cabecera ("Configuración de segurid
+          +ad"). → El comentario dice "allowBatchedHttpRequests en false"
+          + y no "…: false", para que el patrón de `GQL-08` coincida sólo
+          + con la línea de código                                       
+       99  - [ ] T019 [US3] Correr `npm run check:security` (`✔ GQL-08`,
+           sin ✘ críticos) y el archivo de tests completo: en verde. Comm
+           it `feat(verde): 041 allowBatchedHttpRequests explícito`
+      100 
+      101  ### Documentación
+
+● Update(specs/041-falla-29-batching/tasks.md)
+  ⎿  Added 1 line, removed 1 line
+       96  ### Implementación (verde)
+       97 
+       98  - [x] T018 [US3] En `src/graphql/servidor.ts`: agregar `allowB
+           atchedHttpRequests: false,` en `new ApolloServer(...)` y la fa
+           lla 29 en el comentario de cabecera ("Configuración de segurid
+           ad"). → El comentario dice "allowBatchedHttpRequests en false"
+            y no "…: false", para que el patrón de `GQL-08` coincida sólo
+            con la línea de código
+       99 -- [ ] T019 [US3] Correr `npm run check:security` (`✔ GQL-08`, 
+          -sin ✘ críticos) y el archivo de tests completo: en verde. Comm
+          -it `feat(verde): 041 allowBatchedHttpRequests explícito`      
+       99 +- [x] T019 [US3] Correr `npm run check:security` (`✔ GQL-08`, 
+          +sin ✘ críticos) y el archivo de tests completo: en verde. Comm
+          +it `feat(verde): 041 allowBatchedHttpRequests explícito`. → Co
+          +mprobado (`✔ GQL-08`, 45/45); sin commit propio: entró en `769
+          +7b29`                                                         
+      100 
+      101  ### Documentación
+      102 
+
+● Update(specs/041-falla-29-batching/tasks.md)  ⎿  Added 1 line, removed 1 line
+      100 
+      101  ### Documentación
+      102 
+      103 -- [ ] T020 [US3] En `informe/SEGURIDAD-GRAPHQL.md`: sección "F
+          -alla 29 · Varias operaciones en una misma petición" con qué es
+          -, cómo se observó (comando y respuesta de "Antes" de `quicksta
+          -rt.md`), cómo se corrigió, qué test la cubre y la reflexión so
+          -bre un proyecto real (CA-9); sumar la falla 29 a "Semántica HT
+          -TP común" si corresponde. Commit `docs: 041 falla 29 en el inf
+          -orme`                                                         
+      103 +- [x] T020 [US3] En `informe/SEGURIDAD-GRAPHQL.md`: sección "F
+          +alla 29 · Varias operaciones en una misma petición" con qué es
+          +, cómo se observó (comando y respuesta de "Antes" de `quicksta
+          +rt.md`), cómo se corrigió, qué test la cubre y la reflexión so
+          +bre un proyecto real (CA-9); sumar la falla 29 a "Semántica HT
+          +TP común" si corresponde. Commit `docs: 041 falla 29 en el inf
+          +orme`. → La sección se titula "Falla 29 · Batching sin límite"
+          +, como la consigna. No se tocaron el título del informe ni "Se
+          +mántica HTTP común a las tres", que son de otro integrante: el
+          + responsable le avisa                                         
+      104 
+      105  **Checkpoint**: las tres historias completas.
+      106 
+
+● Update(specs/041-falla-29-batching/tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      108 
+      109  ## Phase 6: Polish & Cross-Cutting Concerns
+      110 
+      111 -- [ ] T021 Refactor sólo si hace falta (por ejemplo, agrupar l
+          -os mensajes fijos de `formatearError` en `src/graphql/segurida
+          -d.ts`), con los tests en verde. Commit `refactor: 041 …` o se 
+          -omite                                                         
+      111 +- [x] T021 Refactor sólo si hace falta (por ejemplo, agrupar l
+          +os mensajes fijos de `formatearError` en `src/graphql/segurida
+          +d.ts`), con los tests en verde. Commit `refactor: 041 …` o se 
+          +omite. → Se omite, no hay nada que refactorizar: el cambio en 
+          +`src/` son 12 líneas, y con dos mensajes fijos (introspección 
+          +y batching) agruparlos no simplifica nada. Conviene revisarlo 
+          +cuando la spec 013 (falla 31) sume sus mensajes a la misma ram
+          +a de `formatearError`                                         
+      112  - [ ] T022 Checklist de PR de AGENTS.md: `npm run typecheck &&
+            npm test && npm run test:seguridad && npm run check:security`
+           . La parte heredada de `test:seguridad` usa PostgreSQL: correr
+           la con `docker compose exec app npm run test:seguridad` (reini
+           ciar `app` antes si se editaron tests)
+      113  - [x] T023 Reemplazar la marca `[NEEDS CLARIFICATION]` del Inp
+           ut de `specs/041-falla-29-batching/spec.md` por la cita textua
+           l de la falla 29; justificar la defensa elegida en Assumptions
+            y cubrir el ataque de la consigna con CA-10 (T024), sin renum
+           erar. Hecho en la etapa de spec, antes del primer commit
+      114 
+
+● Update(specs/041-falla-29-batching/tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      109  ## Phase 6: Polish & Cross-Cutting Concerns
+      110 
+      111  - [x] T021 Refactor sólo si hace falta (por ejemplo, agrupar l
+           os mensajes fijos de `formatearError` en `src/graphql/segurida
+           d.ts`), con los tests en verde. Commit `refactor: 041 …` o se
+           omite. → Se omite, no hay nada que refactorizar: el cambio en
+           `src/` son 12 líneas, y con dos mensajes fijos (introspección
+           y batching) agruparlos no simplifica nada. Conviene revisarlo
+           cuando la spec 013 (falla 31) sume sus mensajes a la misma ram
+           a de `formatearError`
+      112 -- [ ] T022 Checklist de PR de AGENTS.md: `npm run typecheck &&
+          - npm test && npm run test:seguridad && npm run check:security`
+          -. La parte heredada de `test:seguridad` usa PostgreSQL: correr
+          -la con `docker compose exec app npm run test:seguridad` (reini
+          -ciar `app` antes si se editaron tests)                        
+      112 +- [ ] T022 Checklist de PR de AGENTS.md: `npm run typecheck &&
+          + npm test && npm run test:seguridad && npm run check:security`
+          +. La parte heredada de `test:seguridad` usa PostgreSQL: correr
+          +la con `docker compose exec app npm run test:seguridad` (reini
+          +ciar `app` antes si se editaron tests). → Corrido el 2026-12-1
+          +9 antes de `7697b29`, todo en verde: `typecheck` sin errores, 
+          +`npx vitest run` 133/133 y `test:legacy` 28/28 en Docker, `tes
+          +t:seguridad` Vitest 28/28 + heredados 29/29 en Docker, `check:
+          +security` 45/45. Repetirlo justo antes de abrir el PR         
+      113  - [x] T023 Reemplazar la marca `[NEEDS CLARIFICATION]` del Inp
+           ut de `specs/041-falla-29-batching/spec.md` por la cita textua
+           l de la falla 29; justificar la defensa elegida en Assumptions
+            y cubrir el ataque de la consigna con CA-10 (T024), sin renum
+           erar. Hecho en la etapa de spec, antes del primer commit
+      114 
+      115  ---
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Hice el commit 21cdd04 "docs: 041 falla 29 en el informe", con el trailer. No
+  toqué el título del informe ni la sección de Julián. El árbol quedó limpio y
+  no hice push.
+
+  git add:
+  M  informe/SEGURIDAD-GRAPHQL.md
+  M  specs/041-falla-29-batching/tasks.md
+   2 files changed, 64 insertions(+), 23 deletions(-)
+
+  tasks.md: 22 de 24 tareas marcadas. Donde lo hecho se apartó de lo previsto,
+  dejé una nota:
+  - Commits agrupados: el plan preveía commits separados por historia. En
+    cambio, todo el rojo entró en a77ae3a (T008, T013 y T017) y todo el verde en
+    7697b29 (T010 y T019).
+  - T011: la tarea decía usuario === 'admin', pero el mock arma el nombre
+    admin_prueba. El test compara el objeto completo y la nota corrige la tarea.
+  - T018: el comentario de servidor.ts dice "en false" para que el patrón de
+    GQL-08 no coincida con él.
+  - T020: la sección se llama como en la consigna. Quedó anotado que el título y
+    "Semántica HTTP común a las tres" son de otro integrante y que vos le
+    avisás.
+  - T021: se omite porque no hay nada que refactorizar. Con dos mensajes fijos,
+    agruparlos no simplifica nada; conviene revisarlo cuando la spec 013 sume
+    los suyos.
+
+  Quedan dos tareas sin marcar:
+  - T001: el punto de partida se observó en la etapa de spec (check:security 44
+    de 44, sin GQL-08), pero falta anotarlo en la descripción del PR.
+  - T022: dejé registrados los totales de la corrida de hoy, que dio todo verde.
+    Hay que repetirla justo antes de abrir el PR.
+
+  La rama feat/castellini-041-batching tiene ahora cuatro commits: spec, rojo,
+  verde y docs.
+
+✻ Baked for 42s · done 10:32
+
+※ recap: La falla 29 (rechazar lotes de operaciones GraphQL) está completa en feat/castellini-041-batching, con cuatro commits: spec, rojo, verde y docs, todo en verde. Lo siguiente es repetir el checklist de AGENTS.md y abrir el PR, anotando el punto de partida. (turn off recaps in /config)
+
+❯ Abrí el PR #17 del código de la 041 (la spec está en el PR #16). Marcá T001 y 
+  T022 en specs/041-falla-29-batching/tasks.md con esa nota y hacé el commit    
+  "docs: 041 tareas cerradas", con el trailer. No hagas push.                   
+
+● Update(specs/041-falla-29-batching/tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      25 
+      26  **Purpose**: dejar registrado el punto de partida.
+      27 
+      28 -- [ ] T001 Correr `npm run typecheck && npm test && npm run che
+         -ck:security` y anotar en la descripción del PR que todo está en
+         - verde y que `scripts/check-security.ts` todavía no tiene `GQL-
+         -08` (punto de partida; sin cambios de archivos). → Observado en
+         - la etapa de spec (`check:security` 44/44, sin `GQL-08`); falta
+         - anotarlo en la descripción del PR                             
+      28 +- [x] T001 Correr `npm run typecheck && npm test && npm run che
+         +ck:security` y anotar en la descripción del PR que todo está en
+         + verde y que `scripts/check-security.ts` todavía no tiene `GQL-
+         +08` (punto de partida; sin cambios de archivos). → Observado en
+         + la etapa de spec (`check:security` 44/44, sin `GQL-08`); falta
+         + anotarlo en la descripción del PR                             
+      29 
+      30  ---
+      31 
+
+● Update(specs/041-falla-29-batching/tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      25 
+      26  **Purpose**: dejar registrado el punto de partida.
+      27 
+      28 -- [x] T001 Correr `npm run typecheck && npm test && npm run che
+         -ck:security` y anotar en la descripción del PR que todo está en
+         - verde y que `scripts/check-security.ts` todavía no tiene `GQL-
+         -08` (punto de partida; sin cambios de archivos). → Observado en
+         - la etapa de spec (`check:security` 44/44, sin `GQL-08`); falta
+         - anotarlo en la descripción del PR                             
+      28 +- [x] T001 Correr `npm run typecheck && npm test && npm run che
+         +ck:security` y anotar en la descripción del PR que todo está en
+         + verde y que `scripts/check-security.ts` todavía no tiene `GQL-
+         +08` (punto de partida; sin cambios de archivos). → Observado en
+         + la etapa de spec (`check:security` 44/44, sin `GQL-08`). PR de
+         +l código: #17; la spec está en el PR #16                       
+      29 
+      30  ---
+      31 
+
+● Update(specs/041-falla-29-batching/tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      109  ## Phase 6: Polish & Cross-Cutting Concerns
+      110 
+      111  - [x] T021 Refactor sólo si hace falta (por ejemplo, agrupar l
+           os mensajes fijos de `formatearError` en `src/graphql/segurida
+           d.ts`), con los tests en verde. Commit `refactor: 041 …` o se
+           omite. → Se omite, no hay nada que refactorizar: el cambio en
+           `src/` son 12 líneas, y con dos mensajes fijos (introspección
+           y batching) agruparlos no simplifica nada. Conviene revisarlo
+           cuando la spec 013 (falla 31) sume sus mensajes a la misma ram
+           a de `formatearError`
+      112 -- [ ] T022 Checklist de PR de AGENTS.md: `npm run typecheck &&
+          - npm test && npm run test:seguridad && npm run check:security`
+          -. La parte heredada de `test:seguridad` usa PostgreSQL: correr
+          -la con `docker compose exec app npm run test:seguridad` (reini
+          -ciar `app` antes si se editaron tests). → Corrido el 2026-12-1
+          -9 antes de `7697b29`, todo en verde: `typecheck` sin errores, 
+          -`npx vitest run` 133/133 y `test:legacy` 28/28 en Docker, `tes
+          -t:seguridad` Vitest 28/28 + heredados 29/29 en Docker, `check:
+          -security` 45/45. Repetirlo justo antes de abrir el PR         
+      112 +- [x] T022 Checklist de PR de AGENTS.md: `npm run typecheck &&
+          + npm test && npm run test:seguridad && npm run check:security`
+          +. La parte heredada de `test:seguridad` usa PostgreSQL: correr
+          +la con `docker compose exec app npm run test:seguridad` (reini
+          +ciar `app` antes si se editaron tests). → Corrido el 2026-12-1
+          +9 antes de `7697b29`, todo en verde: `typecheck` sin errores, 
+          +`npx vitest run` 133/133 y `test:legacy` 28/28 en Docker, `tes
+          +t:seguridad` Vitest 28/28 + heredados 29/29 en Docker, `check:
+          +security` 45/45. Repetirlo justo antes de abrir el PR         
+      113  - [x] T023 Reemplazar la marca `[NEEDS CLARIFICATION]` del Inp
+           ut de `specs/041-falla-29-batching/spec.md` por la cita textua
+           l de la falla 29; justificar la defensa elegida en Assumptions
+            y cubrir el ataque de la consigna con CA-10 (T024), sin renum
+           erar. Hecho en la etapa de spec, antes del primer commit
+      114 
+      115  ---
+
+● Update(specs/041-falla-29-batching/tasks.md)
+  ⎿  Added 1 line, removed 1 line
+      109  ## Phase 6: Polish & Cross-Cutting Concerns
+      110 
+      111  - [x] T021 Refactor sólo si hace falta (por ejemplo, agrupar l
+           os mensajes fijos de `formatearError` en `src/graphql/segurida
+           d.ts`), con los tests en verde. Commit `refactor: 041 …` o se
+           omite. → Se omite, no hay nada que refactorizar: el cambio en
+           `src/` son 12 líneas, y con dos mensajes fijos (introspección
+           y batching) agruparlos no simplifica nada. Conviene revisarlo
+           cuando la spec 013 (falla 31) sume sus mensajes a la misma ram
+           a de `formatearError`
+      112 -- [x] T022 Checklist de PR de AGENTS.md: `npm run typecheck &&
+          - npm test && npm run test:seguridad && npm run check:security`
+          -. La parte heredada de `test:seguridad` usa PostgreSQL: correr
+          -la con `docker compose exec app npm run test:seguridad` (reini
+          -ciar `app` antes si se editaron tests). → Corrido el 2026-12-1
+          -9 antes de `7697b29`, todo en verde: `typecheck` sin errores, 
+          -`npx vitest run` 133/133 y `test:legacy` 28/28 en Docker, `tes
+          -t:seguridad` Vitest 28/28 + heredados 29/29 en Docker, `check:
+          -security` 45/45. Repetirlo justo antes de abrir el PR         
+      112 +- [x] T022 Checklist de PR de AGENTS.md: `npm run typecheck &&
+          + npm test && npm run test:seguridad && npm run check:security`
+          +. La parte heredada de `test:seguridad` usa PostgreSQL: correr
+          +la con `docker compose exec app npm run test:seguridad` (reini
+          +ciar `app` antes si se editaron tests). → Corrido el 2026-12-1
+          +9 antes de `7697b29`, todo en verde: `typecheck` sin errores, 
+          +`npx vitest run` 133/133 y `test:legacy` 28/28 en Docker, `tes
+          +t:seguridad` Vitest 28/28 + heredados 29/29 en Docker, `check:
+          +security` 45/45. Después de esa corrida sólo cambiaron el info
+          +rme y este archivo. PR del código: #17; la spec está en el PR 
+          +#16                                                           
+      113  - [x] T023 Reemplazar la marca `[NEEDS CLARIFICATION]` del Inp
+           ut de `specs/041-falla-29-batching/spec.md` por la cita textua
+           l de la falla 29; justificar la defensa elegida en Assumptions
+            y cubrir el ataque de la consigna con CA-10 (T024), sin renum
+           erar. Hecho en la etapa de spec, antes del primer commit
+      114 
+      115  ---
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Hice el commit 412bdd4 "docs: 041 tareas cerradas", con el trailer y sólo con
+  tasks.md. No hice push y el árbol quedó limpio.
+
+  - T001: dice que el punto de partida se observó en la etapa de spec
+    (check:security 44 de 44, sin GQL-08) y que el PR del código es el #17 y la
+    spec está en el #16.
+  - T022: mantiene los totales de la corrida del 2026-12-19 y agrega que desde
+    entonces sólo cambiaron el informe y tasks.md, con la misma referencia a los
+    PR.
+
+  Las 24 tareas de tasks.md quedaron cerradas. Como no hice push, este commit
+  todavía no aparece en el PR #17.
+
+✻ Crunched for 11s · done 10:36

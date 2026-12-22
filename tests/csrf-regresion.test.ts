@@ -26,11 +26,6 @@ describe('CSRF: visitantes y operaciones del panel', () => {
         .set('X-CSRF-Token', token).set('Origin', 'http://sitio-ajeno.test').send(cuerpo)).status,
       403
     );
-    // El cuerpo vacío no debe alcanzar el servicio; logout no requiere DB.
-    assert.equal(
-      (await visitante.post('/api/auth/logout').set('X-CSRF-Token', token).send({})).status,
-      200
-    );
   });
 
   it('rechaza el cambio de contraseña sin token antes de llegar a la ruta', async () => {
@@ -39,27 +34,7 @@ describe('CSRF: visitantes y operaciones del panel', () => {
     assert.match(res.body.error, /CSRF/);
   });
 
-  it('rechaza un login desde un origen ajeno antes de autenticar', async () => {
-    const res = await request(app).post('/api/auth/login')
-      .set('Origin', 'http://sitio-ajeno.test')
-      .send({ username: 'ficticio', password: 'ficticia' });
-    assert.equal(res.status, 403);
-  });
-
-  it('exige token en login y rechaza tokens malformados sin error interno', async () => {
-    const http = request.agent(app);
-    const token = (await http.get('/api/csrf-token')).body.token;
-    for (const recibido of [undefined, 'é'.repeat(64), 'a'.repeat(63), 'z'.repeat(64)]) {
-      const res = await http.post('/api/auth/login').send({ _csrf: recibido });
-      assert.equal(res.status, 403);
-      assert.match(res.body.error, /CSRF/);
-    }
-    // Sin credenciales, un token correcto llega a la validación del login.
-    assert.equal((await http.post('/api/auth/login')
-      .set('X-CSRF-Token', token).send({})).status, 400);
-  });
-
-  it('el formulario de login del panel solicita y envía el token', async () => {
+  it('el formulario de login del panel envía la operación Login a /graphql con variables', async () => {
     const nodos = new Map<string, any>();
     const nodo = (selector: string) => {
       if (!nodos.has(selector)) nodos.set(selector, {
@@ -68,27 +43,35 @@ describe('CSRF: visitantes y operaciones del panel', () => {
       });
       return nodos.get(selector);
     };
-    const llamadas: string[] = [];
+    const llamadas: { url: string; config: any }[] = [];
     let terminar!: (config: any) => void;
     const envio = new Promise<any>(resolve => { terminar = resolve; });
-    vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../src/public/js/admin.js'), 'utf8'), {
+    const contexto = vm.createContext({
       document: { readyState: 'complete', querySelector: nodo },
-      window: { location: { search: '' } },
+      window: { location: { search: '' } } as any,
       URLSearchParams,
       fetch: async (url: string, config: any) => {
-        llamadas.push(url);
-        if (url === '/api/auth/login') terminar(config);
-        return {
-          ok: url === '/api/csrf-token',
-          status: url === '/api/csrf-token' ? 200 : 401,
-          json: async () => url === '/api/csrf-token' ? { token: 'token-de-prueba' } : {},
-        };
+        llamadas.push({ url, config });
+        const esLogin = JSON.parse(config.body).query.includes('mutation Login');
+        if (esLogin) terminar(config);
+        const cuerpo = esLogin
+          ? { errors: [{ message: 'Usuario o contraseña incorrectos.', extensions: { code: 'UNAUTHENTICATED' } }] }
+          : { data: { yo: null } };
+        return { ok: true, status: 200, json: async () => cuerpo };
       },
     });
+    // graphql.js define window.consultar; admin.js la usa para iniciar sesión.
+    for (const archivo of ['graphql.js', 'admin.js']) {
+      vm.runInContext(fs.readFileSync(path.join(__dirname, '../src/public/js', archivo), 'utf8'), contexto);
+    }
     nodo('#form-login').submit({ preventDefault() {} });
     const config = await envio;
-    assert.equal(config.headers['X-CSRF-Token'], 'token-de-prueba');
+    const cuerpo = JSON.parse(config.body);
     assert.equal(config.method, 'POST');
-    assert.ok(llamadas.indexOf('/api/csrf-token') < llamadas.indexOf('/api/auth/login'));
+    assert.equal(config.headers['Content-Type'], 'application/json');
+    assert.deepEqual(cuerpo.variables, { usuario: 'dato-ficticio', contrasena: 'dato-ficticio' });
+    // Los valores del usuario viajan en variables, nunca dentro del texto de la operación.
+    assert.ok(!cuerpo.query.includes('dato-ficticio'));
+    assert.ok(llamadas.every((llamada) => llamada.url === '/graphql'));
   });
 });

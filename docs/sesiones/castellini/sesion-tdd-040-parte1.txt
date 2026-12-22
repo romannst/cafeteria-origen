@@ -1,0 +1,918 @@
+ ▐▛███▛█   Claude Code v2.1.351
+▝▜██████▀  Opus 5.5 with medium effort · Claude Pro
+ ▝▝   ▝▝   ~\OneDrive\Desktop\TP_Final\cafeteria-origen
+
+
+❯ Implementá solo las fases 1 y 2 de specs/040-administracion/tasks.md (T001 a  
+  T008), en la rama actual feat/castellini-040-administracion, sin crear otras  
+  ramas. Corré npm run typecheck y npm test al final. Después hacé un único     
+  commit "chore: 040 esqueletos y esquema" con el trailer Co-Authored-By, y     
+  frená: no sigas con la fase 3 hasta que te lo pida.                           
+
+  Searched for 2 patterns, read 11 files (ctrl+o to expand)
+
+● T002: verifico la línea de base antes de tocar nada.
+
+  Searched for 2 patterns, ran 1 shell command (ctrl+o to expand)
+
+● Línea de base en verde. T003: codegen.ts no tiene enumValues de TipoProducto,
+  así que T005 lo agrega. Ahora T004 (esquema):
+
+● Update(src\graphql\schema.graphql)
+  ⎿  Added 36 lines, removed 2 lines
+      41  }
+      42 
+      43  type Resena { id: ID!  autor: String!  texto: String!  puntaje:
+           Int!  creadaEn: String! }
+      44 -type Usuario { id: ID!  usuario: String!  rol: Rol! }          
+      45 -type ReporteOrigen { origen: String!  unidades: Int!  facturado
+         -: Int! }                                                       
+      44 +type Usuario { id: ID!  usuario: String!  nombre: String!  rol:
+         + Rol! }                                                        
+      45 
+      46 +type ReporteOrigen {                                           
+      47 +  origen: String!          # "Brasil" | "Colombia" | "Etiopía",
+         + siempre los tres                                              
+      48 +  unidades: Int!                                               
+      49 +  facturado: Int!          # pesos enteros, precio al que se ve
+         +ndió                                                           
+      50 +  productos: [VentaProductoOrigen!]!   # detalle por producto  
+      51 +}                                                              
+      52 +                                                               
+      53 +"Una fila del detalle por producto de un origen, dentro del per
+         +íodo pedido."                                                  
+      54 +type VentaProductoOrigen {                                     
+      55 +  nombre: String!                                              
+      56 +  unidades: Int!                                               
+      57 +  total: Int!              # pesos enteros                     
+      58 +}                                                              
+      59 +                                                               
+      60 +"Producto más vendido del resumen. No es un `Producto`: no llev
+         +a precio actual."                                              
+      61 +type ProductoMasVendido {                                      
+      62 +  productoId: ID!                                              
+      63 +  nombre: String!                                              
+      64 +  unidades: Int!                                               
+      65 +}                                                              
+      66 +                                                               
+      67 +type UnidadesPorTipo {                                         
+      68 +  tipo: TipoProducto!                                          
+      69 +  unidades: Int!                                               
+      70 +}                                                              
+      71 +                                                               
+      72 +"Indicadores del panel de administración."                     
+      73 +type ResumenVentas {                                           
+      74 +  facturacion: Int!                    # suma de los totales de
+         + los pedidos                                                   
+      75 +  pedidos: Int!                        # cantidad de pedidos   
+      76 +  ticketPromedio: Int!                 # facturacion / pedidos,
+         + redondeado; 0 sin pedidos                                     
+      77 +  masVendido: ProductoMasVendido       # null si no hay ventas 
+      78 +  unidadesPorTipo: [UnidadesPorTipo!]! # siempre EXPRESO, FILTR
+         +ADO, PASTELERIA                                                
+      79 +}                                                              
+      80 +                                                               
+      81  input FiltroProductos { tipo: TipoProducto  origen: String  tex
+          to: String  precioMax: Int }
+      82  input ItemPedidoInput { productoId: ID!  cantidad: Int! }
+      83  input NuevoPedidoInput { mesaId: Int  items: [ItemPedidoInput!]
+          ! }
+
+● Update(src\graphql\schema.graphql)
+  ⎿  Added 1 line
+      90    resenas: [Resena!]!
+      91    reportePorOrigen(desde: String, hasta: String): [ReporteOrige
+          n!]! # ADMIN
+      92    usuarios: [Usuario!]!
+              # ADMIN
+      93 +  resumenVentas: ResumenVentas!                                
+         +    # ADMIN                                                    
+      94    yo: Usuario
+      95  }
+      96 
+
+● Update(codegen.ts)
+  ⎿  Added 3 lines
+      18          contextType: '../contexto#Contexto',
+      19          enumsAsTypes: true,
+      20          useTypeImports: true,
+      21 +        enumValues: {                                          
+      22 +          TipoProducto: { EXPRESO: 'espresso', FILTRADO: 'filtr
+         +ado', PASTELERIA: 'pasteleria' },                              
+      23 +        },                                                     
+      24          mappers: {
+      25            Usuario: '../../tipos#UsuarioSesion',
+      26          },
+
+  Searched for 2 patterns, ran 1 shell command (ctrl+o to expand)
+
+● Ahora T007 y T008 (los servicios), y T006 (validación) que usa sus tipos.
+
+● Write(src\services\conexion.service.ts)
+  ⎿  Wrote 19 lines to src\services\conexion.service.ts
+      1 /**
+      2  * Prueba de conexión con un servidor interno (040, research R6).
+      3  *
+      4  * Esqueleto: la conducta (spawn de `ping` sin shell, sin leer la
+         salida y con
+      5  * tiempo límite) se implementa en la US5 con su test en rojo ant
+        es.
+      6  */
+      7 
+      8 /** Únicos destinos que se pueden probar. Comparación exacta. */
+     … +11 lines (ctrl+o to expand)
+
+● Update(src\services\reportes.service.ts)
+  ⎿  Added 1 line, removed 1 line
+      1  import * as db from '../db';
+      2 -import type { Numerico } from '../tipos';                       
+      2 +import type { Numerico, TipoProducto, Variedad } from '../tipos'
+        +;                                                               
+      3 
+      4  export interface Facturacion {
+      5    facturado: Numerico;
+
+● Update(src\services\reportes.service.ts)
+  ⎿  Added 45 lines
+      100    );
+      101    return rows[0];
+      102  }
+      103 +                                                              
+      104 +// -----------------------------------------------------------
+          +------------------                                            
+      105 +// 040-administracion: reporte por origen y resumen del panel.
+      106 +// Esqueletos: la conducta se implementa en US3 y US4 con su t
+          +est en rojo antes.                                            
+      107 +// -----------------------------------------------------------
+          +------------------                                            
+      108 +                                                              
+      109 +/** Rango de fechas `AAAA-MM-DD` (hora de Argentina); sin lími
+          +te si falta. */                                               
+      110 +export interface RangoFechas {                                
+      111 +  desde?: string;                                             
+      112 +  hasta?: string;                                             
+      113 +}                                                             
+      114 +                                                              
+      115 +/** Una fila del detalle por producto de un origen. Montos en 
+          +pesos enteros. */                                             
+      116 +export interface VentaProductoOrigen {                        
+      117 +  nombre: string;                                             
+      118 +  unidades: number;                                           
+      119 +  total: number;                                              
+      120 +}                                                             
+      121 +                                                              
+      122 +/** Ventas de un origen: siempre Brasil, Colombia y Etiopía, e
+          +n ese orden. */                                               
+      123 +export interface ReporteOrigen {                              
+      124 +  origen: Variedad;                                           
+      125 +  unidades: number;                                           
+      126 +  facturado: number;                                          
+      127 +  productos: VentaProductoOrigen[];                           
+      128 +}                                                             
+      129 +                                                              
+      130 +/** Indicadores del panel. Todos los números son enteros. */  
+      131 +export interface ResumenVentas {                              
+      132 +  facturacion: number;                                        
+      133 +  pedidos: number;                                            
+      134 +  ticketPromedio: number;                                     
+      135 +  masVendido: { productoId: number; nombre: string; unidades: 
+          +number } | null;                                              
+      136 +  unidadesPorTipo: { tipo: TipoProducto; unidades: number }[];
+      137 +}                                                             
+      138 +                                                              
+      139 +/** Ventas por origen dentro del rango (US3). */              
+      140 +export async function ventasPorOrigen(_rango: RangoFechas): Pr
+          +omise<ReporteOrigen[]> {                                      
+      141 +  throw new Error('No implementado');                         
+      142 +}                                                             
+      143 +                                                              
+      144 +/** Resumen del panel en una sola llamada (US4). */           
+      145 +export async function resumenVentas(): Promise<ResumenVentas> 
+          +{                                                             
+      146 +  throw new Error('No implementado');                         
+      147 +}                                                             
+
+● Write(src\graphql\validacion-admin.ts)
+  ⎿  Wrote 30 lines to src\graphql\validacion-admin.ts
+       1 /**
+       2  * Validación de entrada (Zod) de las operaciones de administrac
+         ión (040,
+       3  * research R2). Un error de Zod se convierte en BAD_USER_INPUT
+         con un mensaje
+       4  * que nombra el dato y nunca repite el valor recibido.
+       5  *
+       6  * Esqueleto: por ahora devuelve la entrada sin validar. Cada fu
+         nción se
+       7  * implementa en su historia (US2, US3, US5) con su test en rojo
+     … +24 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Todo en verde. Hago el commit (sin marcar tareas en tasks.md, que no lo
+  pediste).
+
+  Committed c6c1cad (ctrl+o to expand)
+
+● Terminé las fases 1 y 2 en el commit c6c1cad chore: 040 esqueletos y esquema,
+  con el trailer, en feat/castellini-040-administracion. npm run typecheck pasa
+  y npm test da 103/103. Paré antes de la fase 3.
+
+  Fase 1
+  - T001: ya estaba hecho en 26c8829 spec: 040 administración, así que no hice
+    otro commit de spec.
+  - T002: lo que trae la PR #11 está presente (exigirRol,
+    errorGraphQL/errorDesdeZod, formatearError, tests/helpers-graphql.ts). Antes
+    de tocar nada, typecheck y tests ya pasaban.
+  - T003: codegen.ts no tenía enumValues de TipoProducto, así que lo agregué en
+    T005.
+
+  Fase 2
+  - T004: en schema.graphql agregué Usuario.nombre, ReporteOrigen.productos, los
+    tipos VentaProductoOrigen, ProductoMasVendido, UnidadesPorTipo y
+    ResumenVentas, y Query.resumenVentas. Fue dentro de los bloques que ya
+    existían, sin extend y sin cambiar ninguna firma existente.
+  - T005: agregué enumValues a codegen.ts y corrí npm run codegen, que regeneró
+    tipos.ts.
+  - T006: creé src/graphql/validacion-admin.ts con validarRango,
+    validarIdUsuario y validarHost. Por ahora devuelven la entrada sin
+    validarla.
+  - T007: creé src/services/conexion.service.ts con HOSTS_PERMITIDOS,
+    HostPermitido, TIEMPO_LIMITE_MS = 3000 y probarConexion, que por ahora
+    siempre devuelve false.
+  - T008: en reportes.service.ts declaré RangoFechas, VentaProductoOrigen,
+    ReporteOrigen y ResumenVentas. Las funciones ventasPorOrigen y resumenVentas
+    por ahora lanzan No implementado.
+
+  Decisiones que conviene revisar
+  - Dónde quedaron los tipos: RangoFechas está en reportes.service.ts y
+    HostPermitido en conexion.service.ts. validacion-admin.ts los importa de
+    ahí, así los servicios no dependen de graphql/.
+  - masVendido: reportes.service.ts ya tenía una interfaz ProductoMasVendido del
+    TP4, así que en ResumenVentas.masVendido escribí el tipo directamente en el
+    campo para no pisarla.
+  - Un as temporal: validarHost hoy convierte la entrada con as HostPermitido.
+    Desaparece en T051, cuando se implemente la validación real.
+  - Posible problema en la fase 7: en los tipos generados, ID de salida es
+    string, pero el servicio usa productoId: number, como pide el data-model.
+    Cuando el resolver de resumenVentas devuelva el servicio, el typecheck
+    podría fallar. En ese caso hará falta un mapper o un resolver
+    ProductoMasVendido.productoId.
+
+  No marqué las tareas como hechas en tasks.md. Además, ese archivo dice que la
+  rama es spec/castellini-040-administracion, pero trabajé en la actual como
+  pediste.
+
+✻ Brewed for 1m 57s · done 12:08 PM
+
+❯ Seguí con la fase 3 de tasks.md (T009 a T013). Primero escribí solo el test   
+  (T009), corrélo y mostrame que falla por la conducta (T010), y hacé el commit 
+  "test: 040 permisos de administración (rojo)". Después implementá T011 y      
+  T012, corré los tests hasta que pasen, y hacé el commit "feat: 040 permisos   
+  de administración (verde)". Los dos commits con el trailer Co-Authored-By,    
+  agregando los archivos uno por uno. No modifiques el test para que pase.      
+  Frená al terminar la fase 3.                                                  
+
+  Searched for 5 patterns, read 7 files (ctrl+o to expand)
+
+● Nota: en tasks.md la fase 3 es T010–T014 (T009 era el commit de la fase 2);
+  tomo tu T009→T010, T010→T011, T011/T012→T012/T013. Escribo el test:
+
+● Write(tests\seguridad\administracion-permisos.test.ts)
+  ⎿  Wrote 119 lines to tests\seguridad\administracion-permisos.test.ts
+      1 /**
+      2  * 040 · US6 · Solo un administrador puede administrar (fallas 18
+        /19 del TP4).
+      3  *
+      4  * Matriz 5 operaciones × 4 contextos (anónimo, cliente, mozo, ba
+        rista) con los
+      5  * servicios simulados: el rol se controla en cada resolver, ante
+        s de validar
+      6  * la entrada o buscar nada, y ningún servicio se llama.
+      7  */
+     … +112 lines (ctrl+o to expand)
+
+  Ran 1 shell command · 1 failed (ctrl+o to expand)
+
+● Los 23 casos compilan e importan bien, pero fallan en la aserción porque las
+  operaciones aún no tienen resolver; verifico que el test tipa y hago el commit
+  en rojo. · summary
+
+  Committed 0e36abe (ctrl+o to expand)
+
+● Ahora T012 y T013 (en tasks.md): los resolvers con exigirRol como primera
+  línea.
+
+● Write(src\graphql\resolvers\Query.ts)
+  ⎿  Added 17 lines
+       1 +import { exigirRol } from '../autorizacion';                   
+       2  import type { QueryResolvers } from '../generated/tipos';
+       3 
+       4  export const Query: QueryResolvers = {
+       5    // --- Persona 1: sesión ------------------------------------
+          ---------------
+       6    /** El usuario de la sesión actual o null (nunca error: un vi
+          sitante es válido). */
+       7    yo: (_padre, _args, ctx) => ctx.usuario,
+       8 +                                                               
+       9 +  // --- 040: administración (solo ADMIN; el rol se controla an
+         +tes que nada) --                                               
+      10 +  usuarios: (_padre, _args, ctx) => {                          
+      11 +    exigirRol(ctx, 'admin');                                   
+      12 +    throw new Error('No implementado');                        
+      13 +  },                                                           
+      14 +                                                               
+      15 +  reportePorOrigen: (_padre, _args, ctx) => {                  
+      16 +    exigirRol(ctx, 'admin');                                   
+      17 +    throw new Error('No implementado');                        
+      18 +  },                                                           
+      19 +                                                               
+      20 +  resumenVentas: (_padre, _args, ctx) => {                     
+      21 +    exigirRol(ctx, 'admin');                                   
+      22 +    throw new Error('No implementado');                        
+      23 +  },                                                           
+      24  };
+
+● Update(src\graphql\resolvers\Mutation.ts)  ⎿  Added 11 lines
+      40      ctx.usuario = null;
+      41      return true;
+      42    },
+      43 +                                                               
+      44 +  // --- 040: administración (solo ADMIN; el rol se controla an
+         +tes que nada) --                                               
+      45 +  cambiarRol: (_padre, _args, ctx) => {                        
+      46 +    exigirRol(ctx, 'admin');                                   
+      47 +    throw new Error('No implementado');                        
+      48 +  },                                                           
+      49 +                                                               
+      50 +  probarConexion: (_padre, _args, ctx) => {                    
+      51 +    exigirRol(ctx, 'admin');                                   
+      52 +    throw new Error('No implementado');                        
+      53 +  },                                                           
+      54  };
+
+● Update(src\graphql\resolvers\Mutation.ts)
+  ⎿  Added 1 line
+      1  import * as usuarios from '../../services/usuarios.service';
+      2  import type { UsuarioSesion } from '../../tipos';
+      3 +import { exigirRol } from '../autorizacion';                    
+      4  import { errorGraphQL } from '../errores';
+      5  import type { MutationResolvers } from '../generated/tipos';
+      6  import { devolverIntentoDeLogin, reservarIntentoDeLogin } from '
+         ../rate-limit-login';
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Verde en el primer intento, sin tocar el test. Corro también la parte Vitest
+  de seguridad para ver que no rompí nada ahí:
+
+  Committed e3f06ac, ran 1 shell command (ctrl+o to expand)
+
+● Terminé la fase 3: ahora las cinco operaciones de administración rechazan a
+  quien no es admin, y los 23 casos del test nuevo pasan sin haberlo modificado.
+  Ya no sigo hasta que me digas.
+
+  Numeración: en tasks.md la fase 3 va de T010 a T014, porque T009 era el commit
+  de la fase 2. Tomé tu T009 como el test (T010), tu T010 como la corrida en
+  rojo (T011) y tus T011–T012 como la implementación (T012–T013).
+
+  Rojo (0e36abe test: 040 permisos de administración (rojo))
+  - Creé tests/seguridad/administracion-permisos.test.ts, con 23 casos:
+    - CA-23: sin sesión, cada una de las 5 operaciones da UNAUTHENTICATED.
+    - CA-24: cliente, mozo y barista reciben FORBIDDEN en las 5 (15 casos).
+    - CA-25: un mozo con un usuario que no existe, una fecha imposible o un host
+      fuera de la lista recibe FORBIDDEN, no NOT_FOUND ni BAD_USER_INPUT.
+    - En todos se verifica además el mensaje, que la respuesta no trae data y
+      que no se llamó a ningún servicio ni a destruirSesionesDeUsuario. Los
+      cuatro módulos están reemplazados con vi.mock.
+  - Los 23 fallaban en la comparación del código de error (expected 
+    'INTERNAL_SERVER_ERROR' to be 'UNAUTHENTICATED' o 'FORBIDDEN'), porque esas
+    operaciones todavía no tenían resolver. O sea, fallaban por la conducta y no
+    por un import o un tipo que faltara; el typecheck pasaba.
+
+  Verde (e3f06ac feat: 040 permisos de administración (verde))
+  - En Query.ts agregué usuarios, reportePorOrigen y resumenVentas, y en
+    Mutation.ts cambiarRol y probarConexion. Todos llaman primero a
+    exigirRol(ctx, 'admin') y después, por ahora, lanzan No implementado.
+  - npm run typecheck pasa, el test nuevo da 23/23, npm test da 103/103 y la
+    parte Vitest de tests/seguridad da 41/41.
+
+  Agregué los archivos uno por uno en los dos commits, y los dos llevan el
+  trailer.
+
+  No corrí la parte de npm run test:seguridad que usa PostgreSQL (los tests
+  heredados con node:test), porque necesita la base levantada.
+
+✻ Churned for 1m 49s · done 12:12 PM
+
+❯ Seguí con la fase 4 de tasks.md (T014 a T018), igual que la fase 3: primero   
+  el test, confirmá el rojo y commit "test: 040 lista de usuarios (rojo)";      
+  después la implementación hasta el verde y commit "feat: 040 lista de         
+  usuarios (verde)". Recordá que pedir password devuelve BAD_USER_INPUT. Para   
+  los tests usá npx vitest run con el archivo, no npm run test:seguridad. No    
+  modifiques los tests para que pasen. Frená al terminar la fase 4.             
+
+● Numeración otra vez corrida: la fase 4 en tasks.md es T015–T019; uso esa. Miro
+  cómo el CA-7 de sesión prueba el pedido de password:
+
+  Read 3 files (ctrl+o to expand)
+
+● Write(tests\resolvers\administracion.test.ts)
+  ⎿  Wrote 83 lines to tests\resolvers\administracion.test.ts
+      1 /** 040 · resolvers de administración con `server.executeOperatio
+        n` (sin HTTP, sin base de datos). */
+      2 import type { ApolloServer } from '@apollo/server';
+      3 import { afterEach, beforeEach, describe, expect, it, vi } from '
+        vitest';
+      4 
+      5 import type { Contexto } from '../../src/graphql/contexto';
+      6 import { crearServidorApollo } from '../../src/graphql/servidor';
+      7 import * as usuarios from '../../src/services/usuarios.service';
+      8 import type { Rol, UsuarioPublico } from '../../src/tipos';
+     … +75 lines (ctrl+o to expand)
+
+  Ran 1 shell command · 1 failed (ctrl+o to expand)
+
+● Typecheck pasa; 2 fallan por aserción (la respuesta trae un error en lugar de
+  datos) y el pedido de password ya da BAD_USER_INPUT por la validación del
+  esquema. Confirmo qué error es:
+
+  Ran 1 shell command · 1 failed (ctrl+o to expand)
+
+● Es el No implementado del resolver, vuelto genérico por formatearError: rojo
+  por conducta. Commit rojo:
+
+  Committed e215335 (ctrl+o to expand)
+
+● Ahora T017 (Usuario.nombre) y T018 (Query.usuarios):
+
+● Update(src\graphql\resolvers\Usuario.ts)
+  ⎿  Added 2 lines
+      12  export const Usuario: UsuarioResolvers = {
+      13    id: (usuario) => String(usuario.id),
+      14    usuario: (usuario) => usuario.username,
+      15 +  /** La columna admite NULL pero el esquema dice `String!`: si
+         +n nombre, texto vacío. */                                      
+      16 +  nombre: (usuario) => usuario.nombre ?? '',                   
+      17    rol: (usuario) => ROL_A_ENUM[usuario.rol],
+      18  };
+
+● Update(src\graphql\resolvers\Query.ts)
+  ⎿  Added 2 lines, removed 1 line
+       7    yo: (_padre, _args, ctx) => ctx.usuario,
+       8 
+       9    // --- 040: administración (solo ADMIN; el rol se controla an
+          tes que nada) --
+      10 +  /** Todos los usuarios; `listar()` no selecciona la contraseñ
+         +a. */                                                          
+      11    usuarios: (_padre, _args, ctx) => {
+      12      exigirRol(ctx, 'admin');
+      12 -    throw new Error('No implementado');                        
+      13 +    return usuarios.listar();                                  
+      14    },
+      15 
+      16    reportePorOrigen: (_padre, _args, ctx) => {
+
+● Update(src\graphql\resolvers\Query.ts)
+  ⎿  Added 1 line
+      1 +import * as usuarios from '../../services/usuarios.service';    
+      2  import { exigirRol } from '../autorizacion';
+      3  import type { QueryResolvers } from '../generated/tipos';
+      4 
+
+  Committed d33f2ec, ran 1 shell command (ctrl+o to expand)
+
+● Terminé la fase 4: con sesión de admin, usuarios devuelve la lista de usuarios
+  con id, nombre de usuario, nombre y rol, sin la contraseña. Los tests nuevos
+  pasan sin haberlos tocado y paré antes de la fase 5. Como en la fase 3, la
+  numeración de tasks.md está corrida en uno: la fase 4 ahí es T015–T019 y seguí
+  esa.
+
+  Rojo (e215335 test: 040 lista de usuarios (rojo))
+  - Creé tests/resolvers/administracion.test.ts con el bloque
+    describe('usuarios'), que tiene tres tests:
+    - CA-1: el admin recibe los cuatro usuarios con el id como texto y el rol
+      como enum (ADMIN, BARISTA, …).
+    - CA-2 (a): pedir password da BAD_USER_INPUT, sin data y sin llamar a
+      listar.
+    - CA-2 (b): aunque el servicio devuelva un campo password: '$2a$…', la
+      respuesta no lo contiene. Además pide que la lista llegue completa, así el
+      test no pasa con una respuesta de error.
+  - CA-1 y CA-2 (b) fallaban porque el resolver todavía lanzaba No implementado,
+    que formatearError convierte en INTERNAL_SERVER_ERROR. O sea, fallaban por
+    la conducta; el typecheck pasaba.
+  - CA-2 (a) ya pasaba en el rojo. Pedir password lo rechaza la validación de
+    GraphQL antes de ejecutar cualquier resolver, así que no depende del código
+    de esta fase. Queda como protección por si alguien agrega el campo al tipo.
+
+  Verde (d33f2ec feat: 040 lista de usuarios (verde))
+  - T017: en Usuario.ts agregué el resolver nombre.
+  - T018: en Query.ts, usuarios ahora llama a exigirRol(ctx, 'admin') y después
+    devuelve usuarios.listar().
+  - El typecheck pasa, los tests de las fases 3 y 4 dan 26/26 con npx vitest run
+    y npm test da 106/106.
+
+  Agregué los archivos uno por uno en los dos commits y los dos llevan el
+  trailer.
+
+  Una decisión que conviene revisar: en la base usuarios.nombre puede ser NULL,
+  pero el esquema lo declara String!. Por eso el resolver devuelve
+  usuario.nombre ?? '': un usuario sin nombre aparece con texto vacío en lugar
+  de hacer fallar toda la lista. El data-model dice "tal cual" y no prevé este
+  caso, y no hay un test que lo cubra. Si prefieren otro valor, como el nombre
+  de usuario, se cambia en esa línea.
+
+✻ Worked for 1m 15s · done 12:16 PM
+
+❯ Seguí con la fase 5 de tasks.md (T019 a T027), igual que las anteriores:      
+  primero los tests (T019, T020 y T021), confirmá el rojo y commit "test: 040   
+  cambio de rol (rojo)"; después la implementación hasta el verde y commit      
+  "feat: 040 cambio de rol (verde)"; el refactor T027 solo si hace falta. Usá   
+  npx vitest run con los archivos, no npm run test:seguridad. No modifiques los 
+  tests para que pasen. Frená al terminar la fase 5.                            
+
+● Numeración corrida otra vez: en tasks.md la fase 5 es T020–T028 (tests
+  T020–T022, implementación T024–T026, refactor T028). Reviso lo que necesitan
+  los tests:
+
+  Searched for 4 patterns, read 7 files (ctrl+o to expand)
+
+● Escribo los tres tests: T020 (unidad), T021 (resolvers) y T022 (HTTP).
+
+● Write(tests\unit\graphql\validacion-admin.test.ts)
+  ⎿  Wrote 35 lines to tests\unit\graphql\validacion-admin.test.ts
+       1 /** 040 · validación de entrada (Zod) de las operaciones de admi
+         nistración. */
+       2 import { describe, expect, it } from 'vitest';
+       3 
+       4 import { validarIdUsuario } from '../../../src/graphql/validacio
+         n-admin';
+       5 
+       6 function falla(validar: () => unknown) {
+       7   try {
+       8     validar();
+     … +27 lines (ctrl+o to expand)
+
+● Update(tests\resolvers\administracion.test.ts)
+  ⎿  Added 1 line
+       4 
+       5  import type { Contexto } from '../../src/graphql/contexto';
+       6  import { crearServidorApollo } from '../../src/graphql/servidor
+          ';
+       7 +import { destruirSesionesDeUsuario } from '../../src/middleware
+         +/sesion';                                                      
+       8  import * as usuarios from '../../src/services/usuarios.service'
+          ;
+       9  import type { Rol, UsuarioPublico } from '../../src/tipos';
+      10  import { codigoDe, crearContextoDePrueba, ejecutar, usuarioDePr
+          ueba } from '../helpers-graphql';
+
+● Update(tests\resolvers\administracion.test.ts)
+  ⎿  Added 2 lines
+      15  vi.mock('../../src/middleware/sesion');
+      16 
+      17  const USUARIOS = 'query Usuarios { usuarios { id usuario nombre
+           rol } }';
+      18 +const CAMBIAR_ROL =                                            
+      19 +  'mutation CambiarRol($usuarioId: ID!, $rol: Rol!) { cambiarRo
+         +l(usuarioId: $usuarioId, rol: $rol) { id usuario nombre rol } }
+         +';                                                             
+      20 
+      21  /** Fila como la devuelve `usuarios.listar()`: id numérico y ro
+          l en minúscula. */
+      22  function filaDeBase(id: number, username: string, rol: Rol, nom
+          bre: string): UsuarioPublico {
+
+● Update(tests\resolvers\administracion.test.ts)
+  ⎿  Added 76 lines
+       84      expect(json).not.toContain('$2a$');
+       85    });
+       86  });
+       87 +                                                              
+       88 +describe('cambiarRol', () => {                                
+       89 +  it('CA-3: el admin cambia a mozo (id 3) a BARISTA y recibe e
+          +l usuario con el rol nuevo', async () => {                    
+       90 +    vi.mocked(usuarios.actualizar).mockResolvedValue(filaDeBas
+          +e(3, 'mozo', 'barista', 'Marta Moza'));                       
+       91 +                                                              
+       92 +    const resultado = await ejecutar(servidor, CAMBIAR_ROL, { 
+          +usuarioId: '3', rol: 'BARISTA' }, contextoAdmin());           
+       93 +                                                              
+       94 +    expect(resultado.errors).toBeUndefined();                 
+       95 +    expect(resultado.data).toEqual({ cambiarRol: { id: '3', us
+          +uario: 'mozo', nombre: 'Marta Moza', rol: 'BARISTA' } });     
+       96 +    expect(usuarios.actualizar).toHaveBeenCalledTimes(1);     
+       97 +    expect(usuarios.actualizar).toHaveBeenCalledWith(3, { rol:
+          + 'barista' });                                                
+       98 +  });                                                         
+       99 +                                                              
+      100 +  it('CA-4: al cambiar el rol se cierran todas las sesiones de
+          +l usuario modificado', async () => {                          
+      101 +    vi.mocked(usuarios.actualizar).mockResolvedValue(filaDeBas
+          +e(3, 'mozo', 'barista', 'Marta Moza'));                       
+      102 +                                                              
+      103 +    await ejecutar(servidor, CAMBIAR_ROL, { usuarioId: '3', ro
+          +l: 'BARISTA' }, contextoAdmin());                             
+      104 +                                                              
+      105 +    expect(destruirSesionesDeUsuario).toHaveBeenCalledTimes(1)
+          +;                                                             
+      106 +    expect(destruirSesionesDeUsuario).toHaveBeenCalledWith(3);
+      107 +  });                                                         
+      108 +                                                              
+      109 +  it.each(['BARISTA', 'ADMIN'])(                              
+      110 +    'CA-5: el admin no puede cambiar su propio rol (a %s): FOR
+          +BIDDEN y nada cambia',                                        
+      111 +    async (rol) => {                                          
+      112 +      const resultado = await ejecutar(servidor, CAMBIAR_ROL, 
+          +{ usuarioId: '1', rol }, contextoAdmin());                    
+      113 +                                                              
+      114 +      expect(codigoDe(resultado)).toBe('FORBIDDEN');          
+      115 +      expect(resultado.errors?.[0]?.message).toBe('No podés ca
+          +mbiar tu propio rol.');                                       
+      116 +      expect(resultado.data ?? null).toBeNull();              
+      117 +      expect(usuarios.actualizar).not.toHaveBeenCalled();     
+      118 +      expect(destruirSesionesDeUsuario).not.toHaveBeenCalled()
+          +;                                                             
+      119 +    }                                                         
+      120 +  );                                                          
+      121 +                                                              
+      122 +  it('CA-6: un usuario inexistente es NOT_FOUND y no se cierra
+          + ninguna sesión', async () => {                               
+      123 +    vi.mocked(usuarios.actualizar).mockResolvedValue(null);   
+      124 +                                                              
+      125 +    const resultado = await ejecutar(servidor, CAMBIAR_ROL, { 
+          +usuarioId: '9999', rol: 'MOZO' }, contextoAdmin());           
+      126 +                                                              
+      127 +    expect(codigoDe(resultado)).toBe('NOT_FOUND');            
+      128 +    expect(resultado.errors?.[0]?.message).toBe('Usuario no en
+          +contrado.');                                                  
+      129 +    expect(resultado.data ?? null).toBeNull();                
+      130 +    expect(destruirSesionesDeUsuario).not.toHaveBeenCalled(); 
+      131 +  });                                                         
+      132 +                                                              
+      133 +  it.each(['SUPERADMIN', 'admin'])(                           
+      134 +    'CA-7: el rol "%s" en variables no está en la lista cerrad
+          +a: BAD_USER_INPUT sin llamar a actualizar',                   
+      135 +    async (rol) => {                                          
+      136 +      const resultado = await ejecutar(servidor, CAMBIAR_ROL, 
+          +{ usuarioId: '3', rol }, contextoAdmin());                    
+      137 +                                                              
+      138 +      expect(codigoDe(resultado)).toBe('BAD_USER_INPUT');     
+      139 +      expect(usuarios.actualizar).not.toHaveBeenCalled();     
+      140 +      expect(destruirSesionesDeUsuario).not.toHaveBeenCalled()
+          +;                                                             
+      141 +    }                                                         
+      142 +  );                                                          
+      143 +                                                              
+      144 +  it('CA-7: un usuarioId que no es entero positivo es BAD_USER
+          +_INPUT sin llamar a actualizar', async () => {                
+      145 +    const resultado = await ejecutar(servidor, CAMBIAR_ROL, { 
+          +usuarioId: 'abc', rol: 'MOZO' }, contextoAdmin());            
+      146 +                                                              
+      147 +    expect(codigoDe(resultado)).toBe('BAD_USER_INPUT');       
+      148 +    expect(resultado.data ?? null).toBeNull();                
+      149 +    expect(usuarios.actualizar).not.toHaveBeenCalled();       
+      150 +    expect(destruirSesionesDeUsuario).not.toHaveBeenCalled(); 
+      151 +  });                                                         
+      152 +                                                              
+      153 +  it('CA-8: asignar el rol que ya tiene termina bien y devuelv
+          +e el usuario', async () => {                                  
+      154 +    vi.mocked(usuarios.actualizar).mockResolvedValue(filaDeBas
+          +e(2, 'barista', 'barista', 'Bruno Barista'));                 
+      155 +                                                              
+      156 +    const resultado = await ejecutar(servidor, CAMBIAR_ROL, { 
+          +usuarioId: '2', rol: 'BARISTA' }, contextoAdmin());           
+      157 +                                                              
+      158 +    expect(resultado.errors).toBeUndefined();                 
+      159 +    expect(resultado.data).toEqual({ cambiarRol: { id: '2', us
+          +uario: 'barista', nombre: 'Bruno Barista', rol: 'BARISTA' } })
+          +;                                                             
+      160 +    expect(usuarios.actualizar).toHaveBeenCalledWith(2, { rol:
+          + 'barista' });                                                
+      161 +  });                                                         
+      162 +});                                                           
+● Write(tests\integration\administracion-http.test.ts)
+  ⎿  Wrote 60 lines to tests\integration\administracion-http.test.ts
+       1 /** 040 · cambio de rol por HTTP con sesiones reales: el usuario
+          modificado pierde su sesión. */
+       2 import request from 'supertest';
+       3 import { afterEach, beforeEach, describe, expect, it, vi } from
+         'vitest';
+       4 
+       5 import { reiniciarLimitesDeLogin } from '../../src/graphql/rate-
+         limit-login';
+       6 import * as usuarios from '../../src/services/usuarios.service';
+       7 import type { Rol, UsuarioPublico } from '../../src/tipos';
+     … +53 lines (ctrl+o to expand)
+
+  Ran 1 shell command · 1 failed (ctrl+o to expand)
+
+● Typecheck pasa y los 15 fallan por aserción. Confirmo dónde falla el de HTTP:
+
+  Ran 1 shell command · 1 failed (ctrl+o to expand)
+
+● Falla en la línea 53: la mutación devuelve el error del No implementado (la
+  precondición FORBIDDEN de antes del cambio ya pasa). Rojo por conducta en los
+  tres archivos. Commit:
+
+  Committed 298fc41 (ctrl+o to expand)
+
+● Ahora T024 (validarIdUsuario), T025 (ENUM_A_ROL) y T026 (cambiarRol):
+
+● Update(src\graphql\validacion-admin.ts)
+  ⎿  Added 14 lines, removed 1 line
+      19    return { desde: entrada.desde ?? undefined, hasta: entrada.ha
+          sta ?? undefined };
+      20  }
+      21 
+      22 +/** Máximo de un `INTEGER` de PostgreSQL. */                   
+      23 +const MAX_ENTERO_PG = 2_147_483_647;                           
+      24 +const MENSAJE_ID_USUARIO = 'El identificador de usuario no es v
+         +álido.';                                                       
+      25 +                                                               
+      26 +/** Entero positivo sin signo, espacios, ceros a la izquierda n
+         +i decimales. */                                                
+      27 +export const IdUsuarioSchema = z                               
+      28 +  .string()                                                    
+      29 +  .regex(/^[1-9]\d{0,9}$/, MENSAJE_ID_USUARIO)                 
+      30 +  .transform(Number)                                           
+      31 +  .refine((id) => id <= MAX_ENTERO_PG, MENSAJE_ID_USUARIO);    
+      32 +                                                               
+      33  /** Id de usuario de `cambiarRol`: entero positivo de PostgreSQ
+          L. */
+      34  export function validarIdUsuario(entrada: string): number {
+      24 -  return Number(entrada);                                      
+      35 +  const resultado = IdUsuarioSchema.safeParse(entrada);        
+      36 +  if (!resultado.success) throw errorDesdeZod(resultado.error);
+      37 +  return resultado.data;                                       
+      38  }
+      39 
+      40  /** Host de `probarConexion`: uno de la lista blanca, comparaci
+          ón exacta. */
+
+● Update(src\graphql\validacion-admin.ts)
+  ⎿  Added 3 lines
+       6   * Esqueleto: por ahora devuelve la entrada sin validar. Cada f
+          unción se
+       7   * implementa en su historia (US2, US3, US5) con su test en roj
+          o antes.
+       8   */
+       9 +import { z } from 'zod';                                       
+      10 +                                                               
+      11  import type { HostPermitido } from '../services/conexion.servic
+          e';
+      12  import type { RangoFechas } from '../services/reportes.service'
+          ;
+      13 +import { errorDesdeZod } from './errores';                     
+      14 
+      15  export interface EntradaRango {
+      16    desde?: string | null;
+
+● Update(src\graphql\validacion-admin.ts)
+  ⎿  Added 3 lines, removed 2 lines
+       3   * research R2). Un error de Zod se convierte en BAD_USER_INPUT
+           con un mensaje
+       4   * que nombra el dato y nunca repite el valor recibido.
+       5   *
+       6 - * Esqueleto: por ahora devuelve la entrada sin validar. Cada f
+         -unción se                                                      
+       7 - * implementa en su historia (US2, US3, US5) con su test en roj
+         -o antes.                                                       
+       6 + * `validarIdUsuario` ya valida (US2). `validarRango` y `valida
+         +rHost` siguen                                                  
+       7 + * siendo esqueletos que devuelven la entrada; se implementan e
+         +n US3 y US5 con                                                
+       8 + * su test en rojo antes.                                      
+       9   */
+      10  import { z } from 'zod';
+      11 
+
+● Update(src\graphql\resolvers\Usuario.ts)
+  ⎿  Added 8 lines
+       9    cliente: 'CLIENTE',
+      10  };
+      11 
+      12 +/** Inverso de `ROL_A_ENUM`: el rol que llega del cliente, como
+         + se guarda en la base. */                                      
+      13 +export const ENUM_A_ROL: Record<RolGraphQL, Rol> = {           
+      14 +  ADMIN: 'admin',                                              
+      15 +  BARISTA: 'barista',                                          
+      16 +  MOZO: 'mozo',                                                
+      17 +  CLIENTE: 'cliente',                                          
+      18 +};                                                             
+      19 +                                                               
+      20  export const Usuario: UsuarioResolvers = {
+      21    id: (usuario) => String(usuario.id),
+      22    usuario: (usuario) => usuario.username,
+
+● Update(src\graphql\resolvers\Mutation.ts)
+  ⎿  Added 14 lines, removed 3 lines
+      43    },
+      44 
+      45    // --- 040: administración (solo ADMIN; el rol se controla an
+          tes que nada) --
+      46 -  cambiarRol: (_padre, _args, ctx) => {                        
+      47 -    exigirRol(ctx, 'admin');                                   
+      48 -    throw new Error('No implementado');                        
+      46 +  /**                                                          
+      47 +   * Cambia el rol de OTRO usuario (nunca el propio) y cierra t
+         +odas sus                                                       
+      48 +   * sesiones, para que la próxima operación use el rol nuevo. 
+      49 +   */                                                          
+      50 +  cambiarRol: async (_padre, { usuarioId, rol }, ctx) => {     
+      51 +    const yo = exigirRol(ctx, 'admin');                        
+      52 +    const id = validarIdUsuario(usuarioId);                    
+      53 +    if (id === yo.id) throw errorGraphQL('FORBIDDEN', 'No podés
+         + cambiar tu propio rol.');                                     
+      54 +                                                               
+      55 +    const usuario = await usuarios.actualizar(id, { rol: ENUM_A
+         +_ROL[rol] });                                                  
+      56 +    if (!usuario) throw errorGraphQL('NOT_FOUND', 'Usuario no e
+         +ncontrado.');                                                  
+      57 +                                                               
+      58 +    destruirSesionesDeUsuario(id);                             
+      59 +    return usuario;                                            
+      60    },
+      61 
+      62    probarConexion: (_padre, _args, ctx) => {
+
+● Update(src\graphql\resolvers\Mutation.ts)
+  ⎿  Added 3 lines
+       1 +import { destruirSesionesDeUsuario } from '../../middleware/ses
+         +ion';                                                          
+       2  import * as usuarios from '../../services/usuarios.service';
+       3  import type { UsuarioSesion } from '../../tipos';
+       4  import { exigirRol } from '../autorizacion';
+       5  import { errorGraphQL } from '../errores';
+       6  import type { MutationResolvers } from '../generated/tipos';
+       7  import { devolverIntentoDeLogin, reservarIntentoDeLogin } from
+          '../rate-limit-login';
+       8 +import { validarIdUsuario } from '../validacion-admin';        
+       9  import { validarLogin } from '../validacion-sesion';
+      10 +import { ENUM_A_ROL } from './Usuario';                        
+      11 
+      12  /** Una única respuesta para cualquier credencial que no sirva 
+          (falla 17 del TP4). */
+      13  export const CREDENCIALES_INVALIDAS = 'Usuario o contraseña inc
+          orrectos.';
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Verde sin tocar los tests. Corro la suite completa y la parte Vitest de
+  seguridad:
+
+  Committed 1f1d973, ran 1 shell command (ctrl+o to expand)
+
+● Terminé la fase 5: el admin ya puede cambiar el rol de otro usuario, nunca el
+  propio, y el usuario modificado pierde sus sesiones. Los tests pasan sin
+  haberlos tocado y paré antes de la fase 6. Seguí la numeración de tasks.md,
+  que para esta fase es T020–T028.
+
+  Rojo (298fc41 test: 040 cambio de rol (rojo))
+  - T020: creé tests/unit/graphql/validacion-admin.test.ts. Prueba que
+    validarIdUsuario acepta "1" y "2147483647" y rechaza "0", "-1", "abc",
+    "1.5", " 1", "" y "2147483648" con BAD_USER_INPUT. También prueba que el
+    mensaje no repite el valor; para "" ese control no aplica, porque un texto
+    vacío está contenido en cualquier mensaje.
+  - T021: agregué describe('cambiarRol') a
+    tests/resolvers/administracion.test.ts, con un test para cada criterio de
+    CA-3 a CA-8.
+  - T022: creé tests/integration/administracion-http.test.ts con sesiones
+    reales. Antes del cambio, mozo recibe FORBIDDEN; el admin le cambia el rol;
+    la siguiente operación de mozo recibe UNAUTHENTICATED con HTTP 200.
+  - Cómo quedó el rojo:
+    - Fallaron 15 casos, todos en la comparación del resultado y no por un
+      import o un tipo; el typecheck pasaba.
+    - En el test de HTTP la falla es la línea 53: la mutación devolvía el error
+      genérico de No implementado.
+    - Siete casos ya pasaban antes de implementar, por dos razones:
+      - Los dos ids válidos, porque el esqueleto devolvía Number(entrada).
+      - Los roles SUPERADMIN y admin: GraphQL los rechaza al leer las variables,
+        antes de llegar al resolver.
+
+  Verde (1f1d973 feat: 040 cambio de rol (verde))
+  - T024: en validacion-admin.ts, IdUsuarioSchema acepta un entero positivo sin
+    signo, espacios ni ceros a la izquierda, hasta 2.147.483.647, y
+    validarIdUsuario usa errorDesdeZod. El mensaje es "El identificador de
+    usuario no es válido.", sin repetir el valor.
+  - T025: en Usuario.ts exporté ENUM_A_ROL.
+  - T026: Mutation.cambiarRol hace los pasos en este orden:
+    a. Exige rol admin.
+    b. Valida el id.
+    c. Si el id es el propio, responde FORBIDDEN "No podés cambiar tu propio
+       rol.".
+    d. Llama a usuarios.actualizar(id, { rol }); si devuelve null, responde
+       NOT_FOUND "Usuario no encontrado.".
+    e. Llama a destruirSesionesDeUsuario(id) y devuelve el usuario.
+  - El typecheck pasa, los tests de las fases 3 a 5 dan 45/45, npm test da
+    125/125 y npx vitest run tests/seguridad da 41/41.
+
+  Agregué los archivos uno por uno en los dos commits y los dos llevan el
+  trailer.
+
+  No hice el refactor T028. Mover los dos mensajes a constantes exportadas
+  también obliga a cambiar los tests para que las usen, y el código ya se lee
+  bien como está. Si quieren hacerlo igual por coherencia con
+  CREDENCIALES_INVALIDAS, es un commit refactor: 040 cambio de rol chico, que no
+  cambia el resultado de ningún test.
+
+✻ Baked for 2m 27s · done 12:21 PM
